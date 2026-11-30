@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -65,7 +64,6 @@ import de.gematik.ti.erp.app.utils.compose.AnimatedElevationScaffold
 import de.gematik.ti.erp.app.utils.compose.NavigationBarMode
 import de.gematik.ti.erp.app.utils.extensions.LocalSnackbarScaffold
 import de.gematik.ti.erp.app.utils.extensions.showWithDismissButton
-import de.gematik.ti.erp.app.utils.letNotNull
 import de.gematik.ti.erp.app.utils.uistate.UiState
 import java.util.Locale
 
@@ -89,8 +87,6 @@ class UnknownOrderMessageDetailScreen(
         )
 
         LaunchedEffect(Unit) { messageController.init() }
-
-        var selectedMessage by remember { mutableStateOf<OrderUseCaseData.Message?>(null) }
 
         val order by messageController.order.collectAsStateWithLifecycle()
         val messages by messageController.messages.collectAsStateWithLifecycle()
@@ -120,17 +116,14 @@ class UnknownOrderMessageDetailScreen(
             }
         }
 
-        val onClickReplyMessage: (OrderUseCaseData.Message) -> Unit = remember(order) {
+        val onClickReplyMessage: (OrderUseCaseData.Message) -> Unit = remember(arguments.taskId) {
             { message ->
-                selectedMessage = message
-                letNotNull(order.data, selectedMessage) { orderDetail, selected ->
-                    navController.navigate(
-                        MessagesRoutes.MessageBottomSheetScreen.path(
-                            orderDetail = orderDetail,
-                            selectedMessage = selected
-                        )
+                navController.navigate(
+                    MessagesRoutes.MessageBottomSheetScreen.path(
+                        communicationId = message.communicationId,
+                        taskId = arguments.taskId
                     )
-                }
+                )
             }
         }
 

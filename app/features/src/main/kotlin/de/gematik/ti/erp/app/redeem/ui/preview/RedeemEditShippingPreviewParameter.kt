@@ -23,14 +23,15 @@
 package de.gematik.ti.erp.app.redeem.ui.preview
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import de.gematik.ti.erp.app.pharmacy.usecase.ShippingContactState
+import de.gematik.ti.erp.app.pharmacy.model.OrderOptionErpModel
+import de.gematik.ti.erp.app.redeem.model.RequiredContactFields
+import de.gematik.ti.erp.app.redeem.model.ContactValidationState
 import de.gematik.ti.erp.app.shippingInfo.model.ShippingInfoErpModel
 
 data class ShippingContactPreviewData(
     val name: String,
-    val validShippingContactState: ShippingContactState.ValidShippingContactState? = null,
-    val invalidShippingContactState: ShippingContactState.InvalidShippingContactState? = null,
-    val errorShippingContactState: ShippingContactState.InvalidShippingContactState? = null,
+    val contactValidationState: ContactValidationState,
+    val fieldRequirements: RequiredContactFields,
     val shippingContact: ShippingInfoErpModel
 )
 
@@ -40,59 +41,65 @@ class RedeemEditShippingPreviewParameter : PreviewParameterProvider<ShippingCont
         get() = sequenceOf(
             ShippingContactPreviewData(
                 name = "ValidShippingState",
-                validShippingContactState = ShippingContactState.ValidShippingContactState.OK,
+                contactValidationState = ContactValidationState.Valid(OrderOptionErpModel.Online),
+                fieldRequirements = RequiredContactFields.getRequiredFieldsForOrderOption(OrderOptionErpModel.Online),
                 shippingContact = ShippingInfoErpModel(
                     name = "John Doe",
+                    firstname = "John",
+                    lastname = "Doe",
+                    country = "DE",
                     street = "123 Main St",
-                    addressDetail = "Apt 4B",
                     zip = "12345",
                     city = "Metropolis",
-                    phone = "555-1234",
+                    phone = "+49 555 1234",
                     mail = "john.doe@example.com",
                     deliveryInfo = "Leave at the front door"
                 )
             ),
             ShippingContactPreviewData(
                 name = "InvalidShippingState",
-                invalidShippingContactState = ShippingContactState.InvalidShippingContactState(
-                    errorList = listOf(
-                        ShippingContactState.ShippingContactError.InvalidName,
-                        ShippingContactState.ShippingContactError.InvalidLine1,
-                        ShippingContactState.ShippingContactError.InvalidLine2,
-                        ShippingContactState.ShippingContactError.InvalidPostalCode,
-                        ShippingContactState.ShippingContactError.InvalidCity,
-                        ShippingContactState.ShippingContactError.InvalidPhoneNumber,
-                        ShippingContactState.ShippingContactError.InvalidMail,
-                        ShippingContactState.ShippingContactError.InvalidDeliveryInformation
+                contactValidationState = ContactValidationState.Invalid(
+                    selectedOrderOption = OrderOptionErpModel.Online,
+                    errors = setOf(
+                        ContactValidationState.Error.InvalidFirstName,
+                        ContactValidationState.Error.InvalidLastName,
+                        ContactValidationState.Error.InvalidStreet,
+                        ContactValidationState.Error.InvalidPostalCode,
+                        ContactValidationState.Error.InvalidCity,
+                        ContactValidationState.Error.InvalidPhoneNumber,
+                        ContactValidationState.Error.InvalidMail,
+                        ContactValidationState.Error.InvalidDeliveryInformation
                     )
                 ),
+                fieldRequirements = RequiredContactFields.getRequiredFieldsForOrderOption(OrderOptionErpModel.Online),
                 shippingContact = ShippingInfoErpModel(
                     name = "!@#$%^&*()",
+                    firstname = "!@#$",
+                    lastname = "%^&*()",
+                    country = "@@",
                     street = "@#@#",
-                    addressDetail = "#$#$#",
                     zip = "1",
                     city = "@",
                     phone = "#$#$",
-                    mail = "",
+                    mail = "not-an-email",
                     deliveryInfo = "!!#@!@#"
                 )
             ),
             ShippingContactPreviewData(
                 name = "ErrorShippingState",
-                errorShippingContactState = ShippingContactState.InvalidShippingContactState(
-                    errorList = listOf(
-                        ShippingContactState.ShippingContactError.EmptyName,
-                        ShippingContactState.ShippingContactError.EmptyLine1,
-                        ShippingContactState.ShippingContactError.EmptyPostalCode,
-                        ShippingContactState.ShippingContactError.EmptyCity,
-                        ShippingContactState.ShippingContactError.EmptyPhoneNumber,
-                        ShippingContactState.ShippingContactError.EmptyMail
+                contactValidationState = ContactValidationState.Invalid(
+                    selectedOrderOption = OrderOptionErpModel.Pickup,
+                    errors = setOf(
+                        ContactValidationState.Error.EmptyPhoneNumber
                     )
                 ),
+                fieldRequirements = RequiredContactFields.getRequiredFieldsForOrderOption(OrderOptionErpModel.Pickup),
                 shippingContact = ShippingInfoErpModel(
                     name = "",
+                    firstname = "",
+                    lastname = "",
+                    country = "",
                     street = "",
-                    addressDetail = "",
                     zip = "",
                     city = "",
                     phone = "",

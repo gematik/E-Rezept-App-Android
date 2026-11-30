@@ -38,6 +38,7 @@ import de.gematik.ti.erp.app.utils.extensions.BuildConfigExtension
 import de.gematik.ti.erp.app.vau.api.VauService
 import de.gematik.ti.erp.app.vau.interceptor.VauChannelInterceptor
 import kotlinx.serialization.json.Json
+import okhttp3.Dispatcher
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -167,6 +168,11 @@ val networkModule = DI.Module("Network Module") {
         val clientBuilder = instance<OkHttpClient>().newBuilder().apply {
             // Disable HTTP response caching in this client
             cache(null)
+            // Separate request queue for this client to prevent app hangs.
+            // When the login token must be refreshed, all requests of this client wait for it. The refresh itself
+            // needs to call the same server. With a shared queue (max 5 requests per server), the waiting requests can
+            // fill it up.
+            dispatcher(Dispatcher())
         }
 
         // Interceptor instances from DI

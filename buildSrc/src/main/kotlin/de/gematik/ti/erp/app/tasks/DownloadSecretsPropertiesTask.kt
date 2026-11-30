@@ -29,6 +29,8 @@ import de.gematik.ti.erp.app.utils.getToken
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.tasks.TaskContainer
+import org.gradle.kotlin.dsl.support.serviceOf
+import org.gradle.process.ExecOperations
 import java.io.ByteArrayOutputStream
 
 /**
@@ -51,8 +53,18 @@ internal fun TaskContainer.downloadSecretsProperties(project: Project) {
               ./gradlew ${TaskNames.downloadSecretsProperties} -P$API_TOKEN=<token>
         """.trimIndent()
 
+        // Capture everything we need from `project` at configuration time so that the
+        // task action (`doLast`) does not hold a reference to the `Project` instance,
+        // which is disallowed by the configuration cache.
+        val token = project.getToken()
+        val findPropertySecretsRawUrl = project.findProperty("SECRETS_RAW_URL") as? String
+        val ciOverridesFile = project.rootProject.file("ci/local/ci-overrides.properties")
+        val secretsFile = project.rootProject.file("ci/local/secrets.properties")
+        val localPropertiesFile = project.rootProject.file("local.properties")
+        val execOperations = project.serviceOf<ExecOperations>()
+
         doLast {
-            val token = project.getToken()
+            val resolvedToken = token
                 ?: throw GradleException(
                     """
                     Missing token – run the task as:
@@ -63,11 +75,10 @@ internal fun TaskContainer.downloadSecretsProperties(project: Project) {
 
             // Resolve SECRETS_RAW_URL: env var (Jenkins) → -P param → ci/local/ci-overrides.properties
             val ciOverridesProps = java.util.Properties().apply {
-                val f = project.rootProject.file("ci/local/ci-overrides.properties")
-                if (f.exists()) f.reader().use { load(it) }
+                if (ciOverridesFile.exists()) ciOverridesFile.reader().use { load(it) }
             }
             val secretsRawUrl = System.getenv("SECRETS_RAW_URL")
-                ?: (project.findProperty("SECRETS_RAW_URL") as? String)
+                ?: findPropertySecretsRawUrl
                 ?: ciOverridesProps.getProperty("SECRETS_RAW_URL")
                 ?: throw GradleException(
                     "SECRETS_RAW_URL not found. Set it as a Jenkins env var, " +
@@ -76,7 +87,7 @@ internal fun TaskContainer.downloadSecretsProperties(project: Project) {
 
             println("⬇️  Downloading secrets.properties from GitLab…")
 
-            val rawContent = project.downloadRawFileFromGitLab(token, secretsRawUrl)
+            val rawContent = downloadRawFileFromGitLab(execOperations, resolvedToken, secretsRawUrl)
 
             if (rawContent.contains("<html", ignoreCase = true) || rawContent.contains("<body", ignoreCase = true)) {
                 throw GradleException(
@@ -96,13 +107,10 @@ internal fun TaskContainer.downloadSecretsProperties(project: Project) {
                 )
             }
 
-            val secretsFile = project.rootProject.file("ci/local/secrets.properties")
-
             // Extract MAPS_API_KEY if present and write to local.properties
             val mapsApiKeyLine = rawContent.lines().find { it.trim().startsWith("MAPS_API_KEY=") }
             if (mapsApiKeyLine != null) {
                 val mapsApiKeyValue = mapsApiKeyLine.substringAfter("=").trim()
-                val localPropertiesFile = project.rootProject.file("local.properties")
 
                 // Read existing local.properties or create new content
                 val existingContent = if (localPropertiesFile.exists()) {
@@ -138,9 +146,9 @@ internal fun TaskContainer.downloadSecretsProperties(project: Project) {
 
 private val propertiesLineRegex = Regex("""^[A-Za-z0-9_.-]+\s*=.*$""")
 
-private fun Project.downloadRawFileFromGitLab(token: String, url: String): String =
+private fun downloadRawFileFromGitLab(execOperations: ExecOperations, token: String, url: String): String =
     ByteArrayOutputStream().use { outputStream ->
-        exec {
+        execOperations.exec {
             commandLine(
                 "curl",
                 "--silent",

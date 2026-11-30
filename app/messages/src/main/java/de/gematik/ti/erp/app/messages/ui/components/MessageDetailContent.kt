@@ -203,5 +203,7 @@ fun combineMessagesAndSort(
         )
     }
 
-    return (messageItems + invoiceItems + listOfNotNull(dispenseItem)).sortedByDescending { it.timestamp }
+    // Oldest first. The dispense request starts the order, so it always stays on top, even when a
+    // reply carries an earlier timestamp (e.g. a pharmacy clock running behind).
+    return listOfNotNull(dispenseItem) + (messageItems + invoiceItems).sortedBy { it.timestamp }
 }

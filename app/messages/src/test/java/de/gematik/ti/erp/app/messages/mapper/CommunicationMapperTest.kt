@@ -189,9 +189,9 @@ class CommunicationMapperTest {
 
         val message = listOf(buildModel(payload)).toMessageList(orderDetail).single()
 
-        assertEquals(3, message.payloads.size)
-        assertTrue(message.payloads.any { it is CommunicationReplyTextPayloadErpModel })
-        assertTrue(message.payloads.any { it is CommunicationReplyLinkPayloadErpModel })
+        assertEquals(2, message.payloads.size)
+        assertTrue(message.payloads.none { it is CommunicationReplyTextPayloadErpModel })
+        assertEquals("Ihre Bestellung ist bereit", message.payloads.filterIsInstance<CommunicationReplyLinkPayloadErpModel>().single().text)
         assertTrue(message.payloads.any { it is CommunicationReplyPickupCodeHRPayloadErpModel })
     }
 

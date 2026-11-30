@@ -82,5 +82,11 @@
         "text": "**🗞️ Dostępne powiadomienia push**\nPowiadomienia push można teraz otrzymywać w przypadku różnych zdarzeń, takich jak nowe e-recepty, zmiany statusu zrealizowanych e-recept czy wiadomości z apteki.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Wiadomości rozszerzone**\nSystem wiadomości został znacznie rozbudowany i stał się bardziej przyjazny dla użytkownika. Apteki mogą teraz ogłaszać, kiedy e-recepta jest gotowa do odbioru. Mogą również wysyłać wiadomości bezpośrednie, aktualne informacje o dostawie i opcjach płatności.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

@@ -37,11 +37,12 @@ fun String.formatJson(): String {
     }
 }
 
+/**
+ * Formats a phone number to the backend format `^00[0-9]+$`: a leading "+" becomes "00",
+ * all other non-digit characters (whitespace, separators) are removed.
+ */
 fun String.formatPhoneForBackend(): String {
     val clean = filterNot { it.isWhitespace() }
-    return if (clean.startsWith("+49")) {
-        "0049" + clean.removePrefix("+49")
-    } else {
-        clean
-    }
+    val digits = clean.filter { it.isDigit() }
+    return if (clean.startsWith("+") && digits.isNotEmpty()) "00$digits" else digits
 }

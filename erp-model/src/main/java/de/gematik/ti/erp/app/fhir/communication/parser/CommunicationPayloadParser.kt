@@ -102,8 +102,6 @@ object CommunicationPayloadParser {
         val infoText = communicationReplyPayloadV1ErpModel.infoText
 
         return when {
-            // TODO CommResV3 When there is more than 1 unique Element, don't return the Version1.
-            //  Split into two Messages so it is able to be shown in V3 Design
             listOfNotNull(pickUpCodeHR, pickUpCodeDMC, url).size > 1 -> communicationReplyPayloadV1ErpModel
             pickUpCodeHR != null -> CommunicationReplyPickupCodeHRPayloadErpModel(
                 version = 1,

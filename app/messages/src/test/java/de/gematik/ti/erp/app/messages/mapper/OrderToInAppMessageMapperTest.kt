@@ -404,6 +404,86 @@ class OrderToInAppMessageMapperTest {
         assertEquals("resourceId:${R.string.message_card_pickupcode_title}", inAppMessage.text)
     }
 
+    @Test
+    fun `maps message text for Unknown and NotAvailable reservation payloads instead of the status name`() {
+        val unknown = resourceIdMapper.map(
+            order(latestCommunicationMessage = reservationStatusReply(CommunicationAvailabilityResponseErpModel.Unknown))
+        )
+        val notAvailable = resourceIdMapper.map(
+            order(latestCommunicationMessage = reservationStatusReply(CommunicationAvailabilityResponseErpModel.NotAvailable))
+        )
+
+        assertEquals("resourceId:${R.string.message_card_reservation_state_unknown_title}", unknown.text)
+        assertEquals(InAppMessageStatus.PENDING, unknown.orderStatus)
+        assertEquals("resourceId:${R.string.message_card_reservation_state_not_available_title}", notAvailable.text)
+        assertEquals(InAppMessageStatus.NOT_AVAILABLE, notAvailable.orderStatus)
+    }
+
+    @Test
+    fun `maps message text for delivery status payload without text to the status title`() {
+        val inAppMessage = resourceIdMapper.map(
+            order(latestCommunicationMessage = deliveryStatusReply(CommunicationDeliveryStatusErpModel.PreparedWaiting, text = null))
+        )
+
+        assertEquals("resourceId:${R.string.message_card_delivery_status_preparing}", inAppMessage.text)
+    }
+
+    @Test
+    fun `maps message text for delivery status payload with text to the text`() {
+        val inAppMessage = resourceIdMapper.map(
+            order(latestCommunicationMessage = deliveryStatusReply(CommunicationDeliveryStatusErpModel.InTransport, text = "Kommt gleich"))
+        )
+
+        assertEquals("Kommt gleich", inAppMessage.text)
+    }
+
+    @Test
+    fun `maps message text for pickup code without text to the pickup code title`() {
+        val inAppMessage = resourceIdMapper.map(
+            order(
+                latestCommunicationMessage = LastMessage(
+                    lastMessageDetails = LastMessageDetails(content = null, pickUpCodeDMC = null, pickUpCodeHR = "1234", link = null),
+                    profile = CommunicationErpModel.CommunicationProfile.ErxCommunicationReply
+                )
+            )
+        )
+
+        assertEquals("resourceId:${R.string.orders_code_title}", inAppMessage.text)
+    }
+
+    @Test
+    fun `maps message text for pickup code with text to the text`() {
+        val inAppMessage = resourceIdMapper.map(
+            order(
+                latestCommunicationMessage = LastMessage(
+                    lastMessageDetails = LastMessageDetails(content = "Bitte kommen", pickUpCodeDMC = null, pickUpCodeHR = "1234", link = null),
+                    profile = CommunicationErpModel.CommunicationProfile.ErxCommunicationReply
+                )
+            )
+        )
+
+        assertEquals("Bitte kommen", inAppMessage.text)
+    }
+
+    private val resourceIdMapper = OrderToInAppMessageMapper(
+        object : MessagesStringProvider {
+            override fun getString(resourceId: Int, vararg args: Any): String = "resourceId:$resourceId"
+        }
+    )
+
+    // The content of a status reply is the status name, see CommunicationErpModel.toMessage
+    private fun reservationStatusReply(status: CommunicationAvailabilityResponseErpModel) = LastMessage(
+        lastMessageDetails = LastMessageDetails(status.name, null, null, null),
+        profile = CommunicationErpModel.CommunicationProfile.ErxCommunicationReply,
+        payload = CommunicationReplyReservationStatusPayloadErpModel(readyForCollection = status)
+    )
+
+    private fun deliveryStatusReply(status: CommunicationDeliveryStatusErpModel, text: String?) = LastMessage(
+        lastMessageDetails = LastMessageDetails(text ?: status.name, null, null, null),
+        profile = CommunicationErpModel.CommunicationProfile.ErxCommunicationReply,
+        payload = CommunicationReplyDeliveryStatusPayloadErpModel(deliveryStatus = status, text = text)
+    )
+
     private fun reservationStatusMessage(content: String) = LastMessage(
         lastMessageDetails = LastMessageDetails(
             content = content,

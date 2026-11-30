@@ -28,27 +28,11 @@ import de.gematik.ti.erp.app.utils.uistate.UiState
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.firstOrNull
 
 val falseStateFlow
     @Composable
     get() = MutableStateFlow(false).collectAsState()
-
-/**
- * Collects the results of a flow and calls the appropriate lambda based on the result type
- */
-suspend fun <R, T> Flow<Result<T>>.collectResult(
-    onSuccess: (value: T) -> R,
-    onFailure: (exception: Throwable) -> R
-) {
-    collectLatest { result ->
-        result.fold(
-            onSuccess = onSuccess,
-            onFailure = onFailure
-        )
-    }
-}
 
 /**
  * Updates the results of a flow to a UiState

@@ -42,15 +42,16 @@ import de.gematik.ti.erp.app.base.Controller
 import de.gematik.ti.erp.app.core.LifecycleEventObserver
 import de.gematik.ti.erp.app.medicationplan.model.MedicationPlanDosageInstructionErpModel
 import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleErpModel
-import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleNotificationErpModel
 import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleNotificationDosageErpModel
+import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleNotificationErpModel
 import de.gematik.ti.erp.app.medicationplan.model.parseInstruction
 import de.gematik.ti.erp.app.medicationplan.model.toMedicationSchedule
+import de.gematik.ti.erp.app.medicationplan.usecase.AreNotificationsEnabledUseCase
+import de.gematik.ti.erp.app.medicationplan.usecase.CheckAndScheduleMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeactivateMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeleteMedicationScheduleNotificationUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeleteMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.GetMedicationScheduleByTaskIdUseCase
-import de.gematik.ti.erp.app.medicationplan.usecase.CheckAndScheduleMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.SetMedicationScheduleNotificationDosageUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.SetMedicationScheduleNotificationTimeUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.SetOrCreateActiveMedicationScheduleUseCase
@@ -67,7 +68,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import org.kodein.di.compose.rememberInstance
 import java.util.UUID
-import kotlin.getValue
 
 class MedicationPlanScheduleDetailScreenController(
     private val getPrescriptionByTaskIdUseCase: GetPrescriptionByTaskIdUseCase,
@@ -80,6 +80,7 @@ class MedicationPlanScheduleDetailScreenController(
     private val setMedicationScheduleNotificationDosageUseCase: SetMedicationScheduleNotificationDosageUseCase,
     private val setMedicationScheduleNotificationTimeUseCase: SetMedicationScheduleNotificationTimeUseCase,
     private val checkAndScheduleMedicationScheduleUseCase: CheckAndScheduleMedicationScheduleUseCase,
+    private val areNotificationsEnabledUseCase: AreNotificationsEnabledUseCase,
     private val taskId: String
 ) : Controller() {
     val changeMedicationScheduleNotificationErpModelTimeEvent = ComposableEvent<MedicationScheduleNotificationErpModel>()
@@ -87,6 +88,7 @@ class MedicationPlanScheduleDetailScreenController(
     val changeMedicationScheduleNotificationErpModelDosageEvent = ComposableEvent<MedicationScheduleNotificationErpModel>()
     val changeAllowExactAlarmsEvent = ComposableEvent<Unit>()
     val deleteMedicationScheduleEvent = ComposableEvent<Unit>()
+    val notificationsDisabledEvent = ComposableEvent<Unit>()
 
     private val _dosageInstruction: MutableStateFlow<MedicationPlanDosageInstructionErpModel> =
         MutableStateFlow(MedicationPlanDosageInstructionErpModel.Empty)
@@ -96,6 +98,9 @@ class MedicationPlanScheduleDetailScreenController(
         _dosageInstruction
     val medicationScheduleErpModel: StateFlow<UiState<MedicationScheduleErpModel>> =
         _medicationScheduleErpModel
+
+    private val _notificationsEnabled = MutableStateFlow(areNotificationsEnabledUseCase())
+    val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled
 
     init {
         controllerScope.launch {
@@ -126,6 +131,10 @@ class MedicationPlanScheduleDetailScreenController(
                 }
             )
         }
+    }
+
+    fun refreshNotificationsEnabled() {
+        _notificationsEnabled.update { areNotificationsEnabledUseCase() }
     }
 
     internal fun activateSchedule() {
@@ -218,6 +227,10 @@ class MedicationPlanScheduleDetailScreenController(
     internal fun onTriggerShowDeleteDialogEvent() {
         deleteMedicationScheduleEvent.trigger(Unit)
     }
+
+    internal fun onTriggerShowNotificationsDisabledDialogEvent() {
+        notificationsDisabledEvent.trigger(Unit)
+    }
 }
 
 @Composable
@@ -234,6 +247,7 @@ fun rememberMedicationPlanScheduleDetailScreenController(
     val setMedicationScheduleNotificationDosageUseCase by rememberInstance<SetMedicationScheduleNotificationDosageUseCase>()
     val setMedicationScheduleNotificationTimeUseCase by rememberInstance<SetMedicationScheduleNotificationTimeUseCase>()
     val checkAndScheduleMedicationScheduleUseCase by rememberInstance<CheckAndScheduleMedicationScheduleUseCase>()
+    val areNotificationsEnabledUseCase by rememberInstance<AreNotificationsEnabledUseCase>()
     return remember {
         MedicationPlanScheduleDetailScreenController(
             getPrescriptionByTaskIdUseCase = getPrescriptionByTaskIdUseCase,
@@ -246,6 +260,7 @@ fun rememberMedicationPlanScheduleDetailScreenController(
             setMedicationScheduleNotificationDosageUseCase = setMedicationScheduleNotificationDosageUseCase,
             setMedicationScheduleNotificationTimeUseCase = setMedicationScheduleNotificationTimeUseCase,
             checkAndScheduleMedicationScheduleUseCase = checkAndScheduleMedicationScheduleUseCase,
+            areNotificationsEnabledUseCase = areNotificationsEnabledUseCase,
             taskId = taskId
         )
     }

@@ -22,6 +22,8 @@
 
 package de.gematik.ti.erp.app.messages.ui.screens
 
+import de.gematik.ti.erp.app.base.ui.RefreshWithLoginEffects
+import de.gematik.ti.erp.app.base.ui.RefreshResourcesBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -92,6 +96,7 @@ internal class EuRedeemMessageDetailsScreen(
     override val navBackStackEntry: NavBackStackEntry
 ) : Screen() {
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         val listState = rememberLazyListState()
@@ -111,25 +116,35 @@ internal class EuRedeemMessageDetailsScreen(
         val messages by controller.euMessages.collectAsStateWithLifecycle()
         val tasks by controller.euTasks.collectAsStateWithLifecycle()
 
-        EuRedeemMessageContent(
-            listState = listState,
-            messages = messages,
-            tasks = tasks,
-            euPharmacyName = euPharmacyName,
-            onBack = navController::popBackStack,
-            markEventsAsRead = {
-                controller.markEuEventsRead(it)
-            },
-            onPrescriptionClick = { taskId ->
-                navController.navigate(PrescriptionDetailRoutes.PrescriptionDetailScreen.path(taskId = taskId))
-            },
-            onShowCode = { accessCode ->
-                navController.navigate(EuRoutes.EuRedemptionCodeScreen.path(accessCode))
-            },
-            onRevokeAccess = {
-                navController.navigate(EuRoutes.EuDeleteAccessCodeBottomSheetScreen.path())
-            }
+        val pullToRefreshState = rememberPullToRefreshState()
+        RefreshWithLoginEffects(
+            controller = controller,
+            pullToRefreshState = pullToRefreshState,
+            navController = navController,
+            navBackStackEntry = navBackStackEntry
         )
+
+        RefreshResourcesBox(pullToRefreshState = pullToRefreshState) {
+            EuRedeemMessageContent(
+                listState = listState,
+                messages = messages,
+                tasks = tasks,
+                euPharmacyName = euPharmacyName,
+                onBack = navController::popBackStack,
+                markEventsAsRead = {
+                    controller.markEuEventsRead(it)
+                },
+                onPrescriptionClick = { taskId ->
+                    navController.navigate(PrescriptionDetailRoutes.PrescriptionDetailScreen.path(taskId = taskId))
+                },
+                onShowCode = { accessCode ->
+                    navController.navigate(EuRoutes.EuRedemptionCodeScreen.path(accessCode))
+                },
+                onRevokeAccess = {
+                    navController.navigate(EuRoutes.EuDeleteAccessCodeBottomSheetScreen.path())
+                }
+            )
+        }
     }
 }
 

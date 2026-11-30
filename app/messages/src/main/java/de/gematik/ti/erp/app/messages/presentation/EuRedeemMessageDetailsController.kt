@@ -21,9 +21,11 @@
  */
 package de.gematik.ti.erp.app.messages.presentation
 
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesController
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesDependencies
+import de.gematik.ti.erp.app.base.presentation.rememberRefreshResourcesDependencies
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import de.gematik.ti.erp.app.base.Controller
 import de.gematik.ti.erp.app.messages.domain.usecase.GetEuOrderMessagesUseCase
 import de.gematik.ti.erp.app.messages.domain.usecase.GetEuOrderTasksUseCase
 import de.gematik.ti.erp.app.messages.domain.usecase.MarkEuEventsReadUseCase
@@ -49,6 +51,7 @@ import org.kodein.di.compose.rememberInstance
  * @param threadEnd The end timestamp of the message thread to display
  * @param getEuOrderTasksUseCase Use case for retrieving prescription tasks associated with the order
  * @param markEuEventsReadUseCase Use case for marking message events as read
+ * @param refreshDependencies Dependencies of the pull to refresh with login, see [RefreshResourcesController]
  */
 class EuRedeemMessageDetailsController(
     private val orderId: String,
@@ -56,8 +59,9 @@ class EuRedeemMessageDetailsController(
     private val threadStart: Instant,
     private val threadEnd: Instant,
     private val getEuOrderTasksUseCase: GetEuOrderTasksUseCase,
-    private val markEuEventsReadUseCase: MarkEuEventsReadUseCase
-) : Controller() {
+    private val markEuEventsReadUseCase: MarkEuEventsReadUseCase,
+    refreshDependencies: RefreshResourcesDependencies
+) : RefreshResourcesController(refreshDependencies) {
 
     private val _euMessages = MutableStateFlow<UiState<List<EuOrderMessageUiModel>>>(UiState.Loading())
 
@@ -81,6 +85,14 @@ class EuRedeemMessageDetailsController(
      */
     fun init() {
         loadEuOrderMessages()
+        loadEuTasks()
+    }
+
+    /**
+     * Reloads the prescription tasks after new data was downloaded (pull to refresh).
+     * The messages need no reload, [loadEuOrderMessages] keeps collecting them.
+     */
+    override fun onRefreshed() {
         loadEuTasks()
     }
 
@@ -162,14 +174,18 @@ internal fun rememberEuRedeemMessageDetailsController(
     val getEuOrderMessagesUseCase by rememberInstance<GetEuOrderMessagesUseCase>()
     val getEuOrderTasksUseCase by rememberInstance<GetEuOrderTasksUseCase>()
     val markEuEventsReadUseCase by rememberInstance<MarkEuEventsReadUseCase>()
-    return remember(orderId, threadStart, threadEnd) {
+    val refreshDependencies = rememberRefreshResourcesDependencies()
+    val controller = remember(orderId, threadStart, threadEnd, refreshDependencies) {
         EuRedeemMessageDetailsController(
             orderId = orderId,
             threadStart = threadStart,
             threadEnd = threadEnd,
             getEuOrderMessagesUseCase = getEuOrderMessagesUseCase,
             getEuOrderTasksUseCase = getEuOrderTasksUseCase,
-            markEuEventsReadUseCase = markEuEventsReadUseCase
+            markEuEventsReadUseCase = markEuEventsReadUseCase,
+            refreshDependencies = refreshDependencies
         )
     }
+    controller.CancelScopeOnDispose()
+    return controller
 }

@@ -29,6 +29,7 @@ import de.gematik.ti.erp.app.authentication.usecase.ChooseAuthenticationDataUseC
 import de.gematik.ti.erp.app.base.NetworkStatusTracker
 import de.gematik.ti.erp.app.base.model.DownloadResourcesState
 import de.gematik.ti.erp.app.base.model.DownloadResourcesState.NotStarted
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesDependencies
 import de.gematik.ti.erp.app.base.usecase.DownloadAllResourcesUseCase
 import de.gematik.ti.erp.app.consent.repository.ConsentRepository
 import de.gematik.ti.erp.app.consent.usecase.GetConsentUseCase
@@ -219,13 +220,16 @@ class PrescriptionListControllerTest : TestWatcher() {
         getConsentUseCase = GetConsentUseCase(consentRepository)
 
         controllerUnderTest = PrescriptionListController(
-            getProfileByIdUseCase = getProfileByIdUseCase,
-            getProfilesUseCase = getProfilesUseCase,
-            chooseAuthenticationDataUseCase = chooseAuthenticationDataUseCase,
             snapshotStateUseCase = snapshotStateUseCase,
-            biometricAuthenticator = biometricAuthenticator,
-            getActiveProfileUseCase = getActiveProfileUseCase,
-            downloadAllResourcesUseCase = downloadAllResourcesUseCase,
+            refreshDependencies = RefreshResourcesDependencies(
+                getProfileByIdUseCase = getProfileByIdUseCase,
+                getProfilesUseCase = getProfilesUseCase,
+                getActiveProfileUseCase = getActiveProfileUseCase,
+                chooseAuthenticationDataUseCase = chooseAuthenticationDataUseCase,
+                networkStatusTracker = networkStatusTracker,
+                biometricAuthenticator = biometricAuthenticator,
+                downloadAllResourcesUseCase = downloadAllResourcesUseCase
+            ),
             activePrescriptionsUseCase = getActivePrescriptionsUseCase,
             archivedPrescriptionsUseCase = getArchivedPrescriptionsUseCase,
             getShowWelcomeDrawerUseCase = getShowWelcomeDrawerUseCase,
@@ -233,10 +237,10 @@ class PrescriptionListControllerTest : TestWatcher() {
             switchActiveProfileUseCase = switchActiveProfileUseCase,
             hasRedeemableTasksUseCase = hasRedeemableTasksUseCase,
             tracker = tracker,
-            networkStatusTracker = networkStatusTracker,
             getArchivedDigasUseCase = getArchivedDigasUseCase,
             archiveExpiredDigasUseCase = archiveExpiredDigasUseCase,
-            getConsentUseCase = getConsentUseCase
+            getConsentUseCase = getConsentUseCase,
+            dispatcher = dispatcher
         )
     }
 

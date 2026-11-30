@@ -1048,7 +1048,7 @@ fun ErpCommunicationEntity.toErpModel(): CommunicationErpModel {
         communicationId = communicationId,
         orderId = orderId,
         taskId = taskId,
-        senderTelematikId = telematikId,
+        senderTelematikId = senderIdentifier(),
         consumed = consumed,
         // payload is already the structured CommunicationPayloadErpModel here - Room applies
         // CommunicationPayloadConverter.toPayload() when reading the row, so no further parsing is needed.

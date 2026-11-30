@@ -50,9 +50,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import de.gematik.ti.erp.app.core.LifecycleEventObserver
 import de.gematik.ti.erp.app.core.R
 import de.gematik.ti.erp.app.error.ErrorScreenComponent
 import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleErpModel
@@ -85,6 +87,10 @@ class MedicationPlanScheduleListScreen(
         val listState = rememberLazyListState()
         val controller = rememberMedicationPlanScheduleListScreenController()
         val profilesWithSchedulesData by controller.profilesWithSchedules.collectAsStateWithLifecycle()
+        val notificationsEnabled by controller.notificationsEnabled.collectAsStateWithLifecycle()
+        LifecycleEventObserver { event ->
+            if (event == Lifecycle.Event.ON_RESUME) controller.refreshNotificationsEnabled()
+        }
         val onBack by rememberUpdatedState {
             navController.popBackStack()
         }
@@ -94,6 +100,7 @@ class MedicationPlanScheduleListScreen(
         }
         MedicationPlanScheduleListScreenScaffold(
             profilesWithSchedules = profilesWithSchedulesData,
+            notificationsEnabled = notificationsEnabled,
             listState = listState,
             onClickSchedule = { taskId ->
                 navController.navigate(MedicationPlanRoutes.MedicationPlanScheduleDetailScreen.path(taskId))
@@ -109,6 +116,7 @@ class MedicationPlanScheduleListScreen(
 @Composable
 private fun MedicationPlanScheduleListScreenScaffold(
     profilesWithSchedules: UiState<List<ProfileWithSchedules>>,
+    notificationsEnabled: Boolean,
     listState: LazyListState,
     onClickSchedule: (String) -> Unit,
     onOpenMedicationPlanOverview: () -> Unit,
@@ -154,6 +162,7 @@ private fun MedicationPlanScheduleListScreenScaffold(
                         listState = listState,
                         contentPadding = contentPadding,
                         profilesWithSchedules = profilesWithSchedules,
+                        notificationsEnabled = notificationsEnabled,
                         onClickSchedule = onClickSchedule,
                         onOpenMedicationPlanOverview = onOpenMedicationPlanOverview
                     )
@@ -168,6 +177,7 @@ private fun MedicationPlanScheduleListScreenContent(
     listState: LazyListState,
     contentPadding: PaddingValues,
     profilesWithSchedules: List<ProfileWithSchedules>,
+    notificationsEnabled: Boolean,
     onOpenMedicationPlanOverview: () -> Unit,
     onClickSchedule: (String) -> Unit
 ) {
@@ -181,6 +191,7 @@ private fun MedicationPlanScheduleListScreenContent(
             ProfileWithSchedulesComponent(
                 profile = profileWithSchedules.profile,
                 profileSchedules = profileWithSchedules.medicationSchedules,
+                notificationsEnabled = notificationsEnabled,
                 onOpenMedicationPlanOverview = onOpenMedicationPlanOverview,
                 onClickSchedule = onClickSchedule
             )
@@ -193,6 +204,7 @@ private fun MedicationPlanScheduleListScreenContent(
 private fun ProfileWithSchedulesComponent(
     profileSchedules: List<MedicationScheduleErpModel>,
     profile: ProfileErpModel,
+    notificationsEnabled: Boolean,
     onOpenMedicationPlanOverview: () -> Unit,
     onClickSchedule: (String) -> Unit
 ) {
@@ -211,6 +223,7 @@ private fun ProfileWithSchedulesComponent(
          */
         SchedulesSection(
             profileSchedules = profileSchedules,
+            notificationsEnabled = notificationsEnabled,
             onClickSchedule = onClickSchedule
         )
     }
@@ -246,11 +259,12 @@ private fun MedicationPlanOverviewSection(
 @Composable
 private fun SchedulesSection(
     profileSchedules: List<MedicationScheduleErpModel>,
+    notificationsEnabled: Boolean,
     onClickSchedule: (String) -> Unit
 ) {
     profileSchedules.forEach { schedule ->
         val info = when {
-            schedule.isActive -> stringResource(R.string.medication_plan_active)
+            schedule.isActive && notificationsEnabled -> stringResource(R.string.medication_plan_active)
             else -> stringResource(R.string.medication_plan_inactive)
         }
         ListItem(
@@ -294,6 +308,7 @@ fun MedicationPlanScheduleListScreenPreview(
         MedicationPlanScheduleListScreenScaffold(
             listState = listState,
             profilesWithSchedules = previewData.state,
+            notificationsEnabled = true,
             onClickSchedule = {},
             onOpenMedicationPlanOverview = {},
             onBack = {}

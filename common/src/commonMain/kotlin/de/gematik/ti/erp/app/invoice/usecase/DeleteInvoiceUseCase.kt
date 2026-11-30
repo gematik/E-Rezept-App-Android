@@ -22,20 +22,28 @@
 
 package de.gematik.ti.erp.app.invoice.usecase
 
-import de.gematik.ti.erp.app.invoice.mapper.mapUnitToInvoiceError
+import de.gematik.ti.erp.app.api.ApiCallException
+import de.gematik.ti.erp.app.api.HttpErrorState
+import de.gematik.ti.erp.app.api.httpErrorState
 import de.gematik.ti.erp.app.invoice.model.InvoiceResult
+import de.gematik.ti.erp.app.invoice.model.InvoiceResult.InvoiceError
 import de.gematik.ti.erp.app.invoice.repository.InvoiceRepository
 import de.gematik.ti.erp.app.profile.repository.ProfileIdentifier
 import de.gematik.ti.erp.app.profiles.repository.ProfileRepository
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
 
 class DeleteInvoiceUseCase(
     private val profileRepository: ProfileRepository,
     private val invoiceRepository: InvoiceRepository,
-    private val dispatchers: CoroutineDispatcher = Dispatchers.IO
+    private val dispatchers: CoroutineDispatcher = Dispatchers.IO,
+    private val syncLock: Mutex = InvoiceSyncLock.mutex
 ) {
     suspend operator fun invoke(
         taskId: String,
@@ -46,9 +54,36 @@ class DeleteInvoiceUseCase(
             if (!isSsoTokenValid) {
                 return@withContext Result.failure(InvoiceResult.UserNotLoggedInError(profileId))
             }
-            invoiceRepository.deleteRemoteInvoiceById(taskId = taskId, profileId = profileId)
-                .mapUnitToInvoiceError {
-                    invoiceRepository.deleteLocalInvoiceById(taskId = taskId)
+            syncLock.withLock {
+                try {
+                    invoiceRepository.deleteRemoteInvoiceById(taskId = taskId, profileId = profileId).fold(
+                        onSuccess = {
+                            invoiceRepository.deleteLocalInvoiceById(taskId = taskId)
+                            Result.success(InvoiceResult.InvoiceSuccess.SuccessOnDeletion)
+                        },
+                        onFailure = { error ->
+                            if (error.isAlreadyDeletedOnServer()) {
+                                invoiceRepository.deleteLocalInvoiceById(taskId = taskId)
+                                Result.success(InvoiceResult.InvoiceSuccess.SuccessOnDeletion)
+                            } else {
+                                Result.failure(error.toInvoiceError())
+                            }
+                        }
+                    )
+                } catch (e: Exception) {
+                    Napier.e { "ErrorOnDeletion: ${e.message}" }
+                    Result.failure(InvoiceError(HttpErrorState.ErrorWithCause(e.message ?: "Unknown error on invoice delete")))
                 }
+            }
+        }
+
+    private fun Throwable.isAlreadyDeletedOnServer(): Boolean =
+        (this as? ApiCallException)?.response?.code() in setOf(HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_GONE)
+
+    private fun Throwable.toInvoiceError(): InvoiceError =
+        when (this) {
+            is InvoiceError -> this
+            is ApiCallException -> InvoiceError(response.httpErrorState())
+            else -> InvoiceError(HttpErrorState.Unknown)
         }
 }

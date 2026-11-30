@@ -58,6 +58,10 @@ class DemoPharmacyRepository(
         // do nothing
     }
 
+    override suspend fun updatePharmacyData(pharmacy: PharmacyErpModel) {
+        // do nothing
+    }
+
     override suspend fun deleteOverviewPharmacy(overviewPharmacy: PharmacyErpModel) {
         // do nothing
     }

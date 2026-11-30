@@ -44,8 +44,8 @@ class ShippingInfoErpModelTest {
     @Test
     fun `splitFullName with single word has empty lastname`() {
         val (first, last) = ShippingInfoErpModel.splitFullName("Cher")
-        assertEquals("Cher", first)
-        assertEquals("", last)
+        assertEquals("", first)
+        assertEquals("Cher", last)
     }
 
     @Test

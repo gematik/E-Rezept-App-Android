@@ -35,7 +35,6 @@ class DemoShippingContactRepository : ShippingContactRepository {
             firstname = "Helga",
             lastname = "Schmetterling",
             street = "Schmetterlingweg 1",
-            addressDetail = "2 Stockwerk rechts",
             zip = "12345",
             city = "Berlin",
             country = "DE",

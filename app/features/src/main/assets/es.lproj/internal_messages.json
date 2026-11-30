@@ -82,5 +82,11 @@
         "text": "**🗞️ Notificaciones push disponibles**\nAhora se pueden recibir notificaciones push para diversos eventos. Estos incluyen nuevas recetas electrónicas, cambios de estado de recetas electrónicas ya canjeadas o mensajes de la farmacia.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Mensajes extendidos**\nEl sistema de mensajería se ha ampliado considerablemente y ahora es más fácil de usar. Las farmacias pueden avisar cuando una receta electrónica está lista para ser recogida. También pueden enviar mensajes directos, información actualizada sobre la entrega y opciones de pago.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

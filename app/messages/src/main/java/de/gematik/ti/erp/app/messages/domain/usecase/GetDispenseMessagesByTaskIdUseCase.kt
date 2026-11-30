@@ -41,6 +41,8 @@ class GetDispenseMessagesByTaskIdUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
+    private val pharmacyNameResolver = CachingPharmacyNameResolver(pharmacyRepository, communicationRepository)
+
     operator fun invoke(taskId: String): Flow<OrderUseCaseData.OrderDetail?> {
         return communicationRepository.loadDispReqCommunicationsByTaskId(taskId)
             .map { communications ->
@@ -69,9 +71,7 @@ class GetDispenseMessagesByTaskIdUseCase(
                 else -> null
             }
         )
-        val resolvedPharmacyName = pharmacyName?.takeIf { it.isNotBlank() } ?: resolvePharmacyName(
-            pharmacyRepository = pharmacyRepository,
-            communicationRepository = communicationRepository,
+        val resolvedPharmacyName = pharmacyName?.takeIf { it.isNotBlank() } ?: pharmacyNameResolver.resolve(
             communicationId = communicationId,
             telematikId = recipient
         )

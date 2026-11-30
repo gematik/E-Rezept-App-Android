@@ -22,6 +22,7 @@
 
 package de.gematik.ti.erp.app.messages.ui.components
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import de.gematik.ti.erp.app.core.R
 import de.gematik.ti.erp.app.datetime.annotatedStringResource
@@ -32,11 +33,13 @@ import de.gematik.ti.erp.app.datetime.annotatedStringResource
 internal fun ReceivedMessageCard(
     time: String,
     sender: String,
-    message: String
+    message: String,
+    messageActionContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     CommResV3ReceivedMessageBubbleCard(
         title = annotatedStringResource(R.string.message_card_received_title, sender, time).text,
         message = message,
+        messageActionContent = messageActionContent,
         affectedPrescriptionsContent = null
     )
 }

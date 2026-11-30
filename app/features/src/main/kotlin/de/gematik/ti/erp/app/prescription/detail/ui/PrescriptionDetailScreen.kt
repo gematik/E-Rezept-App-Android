@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -42,6 +43,7 @@ import de.gematik.ti.erp.app.authentication.observer.ChooseAuthenticationNavigat
 import de.gematik.ti.erp.app.cardwall.navigation.CardWallRoutes
 import de.gematik.ti.erp.app.consent.model.ConsentState
 import de.gematik.ti.erp.app.consent.model.ConsentState.Companion.isConsentGranted
+import de.gematik.ti.erp.app.core.LifecycleEventObserver
 import de.gematik.ti.erp.app.core.LocalActivity
 import de.gematik.ti.erp.app.core.R
 import de.gematik.ti.erp.app.demomode.DemoModeObserver
@@ -105,6 +107,10 @@ class PrescriptionDetailScreen(
         val onClickDeletePrescriptionEvent = ComposableEvent<Unit>()
         ChooseAuthenticationNavigationEventsListener(prescriptionDetailsController, navController, dialogScaffold = dialog)
         val euRedeemFeatureFlag by prescriptionDetailsController.euRedeemFeatureFlag.collectAsStateWithLifecycle()
+        val notificationsEnabled by prescriptionDetailsController.notificationsEnabled.collectAsStateWithLifecycle()
+        LifecycleEventObserver { event ->
+            if (event == Lifecycle.Event.ON_RESUME) prescriptionDetailsController.refreshNotificationsEnabled()
+        }
 
         UiStateMachine(
             state = profilePrescriptionData,
@@ -260,6 +266,7 @@ class PrescriptionDetailScreen(
                     scaffoldState = scaffoldState,
                     listState = listState,
                     isDemoMode = isDemoMode,
+                    notificationsEnabled = notificationsEnabled,
                     euRedeemFeatureFlag = euRedeemFeatureFlag,
                     onClickMedication = { medication ->
                         navController.navigate(
@@ -512,6 +519,7 @@ fun PrescriptionDetailScreenPreview(
             scaffoldState = scaffoldState,
             listState = listState,
             isDemoMode = false,
+            notificationsEnabled = true,
             prescription = previewData.prescription,
             medicationScheduleErpModel = null,
             invoiceCardState = InvoiceCardUiState.NoInvoice,

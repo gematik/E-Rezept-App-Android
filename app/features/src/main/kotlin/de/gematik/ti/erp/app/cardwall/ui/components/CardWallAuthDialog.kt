@@ -205,19 +205,21 @@ fun CardWallAuthenticationDialog(
         }
     }
 
-    LaunchedEffect(Unit) {
-        activity.nfcTagFlow
-            .retryOnNfcEnabled()
-            .onNfcNotEnabled {
-                showEnableNfcDialog = true
-            }
-            .filter {
-                // only let interrupted communications through
-                !(state.isFailure() && state != AuthenticationState.HealthCardCommunicationInterrupted)
-            }
-            .collect {
-                toggleAuth.emit(ToggleAuth.ToggleByHealthCard(it))
-            }
+    LaunchedEffect(showEnableNfcDialog) {
+        if (!showEnableNfcDialog) {
+            activity.nfcTagFlow
+                .retryOnNfcEnabled()
+                .onNfcNotEnabled {
+                    showEnableNfcDialog = true
+                }
+                .filter {
+                    // only let interrupted communications through
+                    !(state.isFailure() && state != AuthenticationState.HealthCardCommunicationInterrupted)
+                }
+                .collect {
+                    toggleAuth.emit(ToggleAuth.ToggleByHealthCard(it))
+                }
+        }
     }
 
     var showAuthDialog by remember { mutableStateOf(false) }

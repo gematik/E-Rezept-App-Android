@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapStyleOptions
@@ -103,10 +104,13 @@ data class PharmacySettings(
     val scrollGesturesEnabledDuringRotateOrZoom: Boolean = false,
     val tiltGesturesEnabled: Boolean = false,
     val zoomControlsEnabled: Boolean = false,
-    val zoomGesturesEnabled: Boolean = false
+    val zoomGesturesEnabled: Boolean = false,
+    // Lite mode draws a static bitmap instead of a live map, meant for maps inside scrolling lists
+    val liteMode: Boolean = false
 ) {
     companion object {
         val Default = PharmacySettings()
+        val Lite = PharmacySettings(liteMode = true)
         val FullScreen = PharmacySettings().copy(
             zoomControlsEnabled = false,
             zoomGesturesEnabled = true,
@@ -148,7 +152,13 @@ class MockMap : PharmacyMap {
     }
 }
 
-class GooglePharmacyMap : PharmacyMap {
+/**
+ * @param liteMode renders the map as a static image instead of a live map. Meant for small maps that are not
+ * interacted with, e.g. inside a list: a live map per item holds its own map view and tiles.
+ */
+class GooglePharmacyMap(
+    private val liteMode: Boolean = false
+) : PharmacyMap {
 
     private val cameraPositionStateFlow = MutableStateFlow<CameraPositionState?>(null)
 
@@ -239,6 +249,7 @@ class GooglePharmacyMap : PharmacyMap {
                     else -> it.clip(RoundedCornerShape(SizeDefaults.double))
                 }
             },
+            googleMapOptionsFactory = { GoogleMapOptions().liteMode(settings.liteMode) },
             onMapClick = { onClick?.invoke() },
             onMyLocationClick = { onClick?.invoke() },
             onPOIClick = { onClick?.invoke() },

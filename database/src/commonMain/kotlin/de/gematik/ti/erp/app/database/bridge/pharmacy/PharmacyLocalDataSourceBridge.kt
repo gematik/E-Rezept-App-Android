@@ -112,6 +112,18 @@ class PharmacyLocalDataSourceBridge(
         }
     }
 
+    override suspend fun updatePharmacyData(pharmacy: PharmacyErpModel) {
+        val operationName = getCurrentMethodName()
+        when {
+            useRoom -> pharmacyLocalDataSourceV2.updatePharmacyData(pharmacy)
+            else -> pharmacyLocalDataSourceV1.updatePharmacyData(pharmacy)
+        }.also {
+            run {
+                logger.logOperation(operationName, useRoom)
+            }
+        }
+    }
+
     override fun isPharmacyInFavorites(pharmacy: PharmacyErpModel): Flow<Boolean> {
         return when {
             useRoom -> pharmacyLocalDataSourceV2.isPharmacyInFavorites(pharmacy)

@@ -109,15 +109,16 @@ internal fun DeliveryMessageCard(
     position: PositionErpModel? = null,
     pharmacyMap: PharmacyMap? = null,
     serviceActions: List<DeliveryServiceAction> = emptyList(),
+    hintAction: (@Composable () -> Unit)? = null,
     onClickAction: () -> Unit = {}
 ) {
     val di = runCatching { LocalDi.current }.getOrNull()
-    val pharmacyMapFromDi = if (pharmacyMap == null && di != null) {
-        di.direct.instanceOrNull<PharmacyMap>()
-    } else {
+    // A message thread can hold many delivery cards, so a Google map is shown as a static lite mode map
+    val resolvedPharmacyMap = remember(pharmacyMap, di) {
         pharmacyMap
+            ?: di?.direct?.instanceOrNull<PharmacyMap>()?.takeUnless { it is GooglePharmacyMap }
+            ?: GooglePharmacyMap(liteMode = true)
     }
-    val resolvedPharmacyMap = pharmacyMap ?: pharmacyMapFromDi
 
     val cardIcon = if (isCourier) Icons.Outlined.DriveEta else Icons.Outlined.LocalShipping
     val hasHint = !hint.isNullOrBlank()
@@ -158,7 +159,7 @@ internal fun DeliveryMessageCard(
                     SpacerMedium()
                     DeliveryMapContent(
                         position = pos,
-                        pharmacyMap = resolvedPharmacyMap ?: GooglePharmacyMap(),
+                        pharmacyMap = resolvedPharmacyMap,
                         onClick = onClickAction
                     )
                 }
@@ -177,7 +178,7 @@ internal fun DeliveryMessageCard(
             }
         },
         hintContent = hint?.takeUnless { it.isBlank() }?.let {
-            { CommResV3HintContent(hint = it) }
+            { CommResV3HintContent(hint = it, hintAction = hintAction) }
         }
     )
 }
@@ -194,11 +195,14 @@ internal fun DeliveryStatusMessageCard(
     pharmacyMap: PharmacyMap? = null,
     onClickPhone: ((String) -> Unit)? = null,
     onClickMail: ((String) -> Unit)? = null,
-    onClickLocation: ((PositionErpModel) -> Unit)? = null
+    onClickLocation: ((PositionErpModel) -> Unit)? = null,
+    hintAction: (@Composable () -> Unit)? = null
 ) {
     val statusText = payload.deliveryStatus.getDeliveryStatusText()
     val statusDescription = payload.deliveryStatus.getDeliveryDescriptionText(payload)
-    val etaText = payload.inTransportETA?.toDeliveryEtaText()
+    // A delivered order has no expected delivery time anymore
+    val isDelivered = payload.deliveryStatus == CommunicationDeliveryStatusErpModel.Delivered
+    val etaText = payload.inTransportETA?.takeUnless { isDelivered }?.toDeliveryEtaText()
     val position = payload.inTransportPosition?.toPositionErpModel(fallbackCoordinates = pharmacyCoordinates)
     val hint = payload.text?.takeUnless { it.isBlank() }
     val isCourier = supplyOption == CommunicationSupplyOptionTypeErpModel.DELIVERY
@@ -249,14 +253,15 @@ internal fun DeliveryStatusMessageCard(
                 onClickLocation?.invoke(coordinates)
             }
         },
-        hint = hint
+        hint = hint,
+        hintAction = hintAction
     )
 }
 
 @Composable
 internal fun DeliveryMapContent(
     position: PositionErpModel,
-    pharmacyMap: PharmacyMap = GooglePharmacyMap(),
+    pharmacyMap: PharmacyMap = GooglePharmacyMap(liteMode = true),
     onClick: (() -> Unit)? = null
 ) {
     val positionState = remember(position) {
@@ -278,7 +283,7 @@ internal fun DeliveryMapContent(
             modifier = Modifier.fillMaxSize(),
             isFullScreen = false,
             positionState = positionState,
-            settings = PharmacySettings.Default,
+            settings = PharmacySettings.Lite,
             properties = PharmacyProperties.Default,
             contentPaddingValues = PaddingValues(),
             onZoomStateChanged = {},
@@ -306,8 +311,13 @@ private fun InTransportETA.toDeliveryEtaText(): String? {
     val zoneId = formatter.zoneId
     val fromDate = remember(from, zoneId) { java.time.Instant.ofEpochSecond(from).atZone(zoneId).toLocalDate() }
     val toDate = remember(to, zoneId) { java.time.Instant.ofEpochSecond(to).atZone(zoneId).toLocalDate() }
-    // A window spanning several days can't be expressed as a single date with a time range
-    if (fromDate != toDate) return null
+    if (fromDate != toDate) {
+        return stringResource(
+            R.string.message_card_delivery_eta_cross_date,
+            formatter.timestamp(fromInstant),
+            formatter.timestamp(toInstant)
+        )
+    }
 
     val fromTime = formatter.time(fromInstant)
     val toTime = formatter.time(toInstant)
@@ -358,14 +368,16 @@ private fun DeliveryIncidentAvailabilityText(isPharmacyOpen: Boolean) {
 
     Text(
         text = buildAnnotatedString {
-            append(prefix)
+            // Android drops the leading and trailing spaces of string resources, so the words are joined here
+            append(prefix.trim())
+            append(" ")
             pushStyle(
                 SpanStyle(
                     color = if (isPharmacyOpen) AppTheme.colors.green700 else AppTheme.colors.red700,
                     fontWeight = FontWeight.Bold
                 )
             )
-            append(statusText)
+            append(statusText.trim())
             pop()
             append(".")
         },

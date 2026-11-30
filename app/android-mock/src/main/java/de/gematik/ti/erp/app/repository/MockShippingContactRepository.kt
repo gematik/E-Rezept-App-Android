@@ -33,7 +33,6 @@ class MockShippingContactRepository : ShippingContactRepository {
             ShippingInfoErpModel(
                 name = "Helga Schmetterling",
                 street = "Schmetterlingweg 1",
-                addressDetail = "2 Stockwerk rechts",
                 zip = "12345",
                 city = "Berlin",
                 phone = "123456789",

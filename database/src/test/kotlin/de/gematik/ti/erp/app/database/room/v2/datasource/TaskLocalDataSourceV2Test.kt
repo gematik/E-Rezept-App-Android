@@ -304,6 +304,8 @@ class TaskLocalDataSourceV2Test {
     }
 
     private class FakeCommunicationDao(private val store: TaskStore) : CommunicationDao {
+        var updateConsumedByIdsCalls = 0
+
         override suspend fun upsertAll(items: List<ErpCommunicationEntity>) = items.forEach { store.putCommunication(it) }
         override suspend fun getByTaskId(taskId: String) = store.communications.values.filter { it.taskId == taskId }
         override suspend fun getById(id: String) = store.communications[id]
@@ -376,6 +378,40 @@ class TaskLocalDataSourceV2Test {
             return 1
         }
 
+        override suspend fun getGroupMembersToUpdate(
+            taskId: String,
+            orderId: String,
+            telematikId: String,
+            recipient: String,
+            consumed: Boolean
+        ): List<ErpCommunicationEntity> = store.communications.values.toList().filter {
+            it.taskId == taskId && it.orderId == orderId && it.telematikId == telematikId &&
+                it.recipient == recipient && it.consumed != consumed
+        }
+
+        override suspend fun updateConsumedByIds(communicationIds: List<String>, consumed: Boolean): Int {
+            updateConsumedByIdsCalls++
+            val targets = communicationIds.mapNotNull { store.communications[it] }
+            targets.forEach { store.putCommunication(it.copy(consumed = consumed)) }
+            return targets.size
+        }
+
+        override suspend fun markOrderAsRead(
+            orderId: String,
+            dispReqProfile: CommunicationProfileV1,
+            replyProfile: CommunicationProfileV1
+        ): Int {
+            val taskIds = store.communications.values.toList().filter { it.orderId == orderId }.map { it.taskId }.toSet()
+            val targets = store.communications.values.toList().filter {
+                !it.consumed && (
+                    (it.profile == dispReqProfile && it.orderId == orderId) ||
+                        (it.profile == replyProfile && it.taskId in taskIds)
+                    )
+            }
+            targets.forEach { store.putCommunication(it.copy(consumed = true)) }
+            return targets.size
+        }
+
         override suspend fun updatePharmacyName(communicationId: String, pharmacyName: String): Int {
             val existing = store.communications[communicationId] ?: return 0
             store.putCommunication(existing.copy(pharmacyName = pharmacyName))
@@ -394,14 +430,13 @@ class TaskLocalDataSourceV2Test {
         override suspend fun getOrderIdByTaskIdAndTelematikId(taskId: String, telematikId: String): String? =
             store.communications.values.find { it.taskId == taskId && it.telematikId == telematikId && it.orderId.isNotEmpty() }?.orderId
 
-        override suspend fun getOrderIdByTaskIdAndProfile(taskId: String, profile: CommunicationProfileV1): String? =
-            store.communications.values.find { it.taskId == taskId && it.profile == profile && it.orderId.isNotEmpty() }?.orderId
+        override suspend fun getOrderIdByTaskIdAndRecipient(taskId: String, recipient: String, profile: CommunicationProfileV1): String? =
+            store.communications.values
+                .filter { it.taskId == taskId && it.recipient == recipient && it.profile == profile && it.orderId.isNotEmpty() }
+                .maxByOrNull { it.timeStamp }?.orderId
 
         override suspend fun getTaskIdByOrderId(orderId: String): String? =
             store.communications.values.firstOrNull { it.orderId == orderId && it.taskId.isNotEmpty() }?.taskId
-
-        override suspend fun getOrderIdByTransactionId(transactionId: String, profile: CommunicationProfileV1): String? =
-            store.communications.values.firstOrNull { it.orderId == transactionId && it.profile == profile }?.orderId
 
         override fun observeRepliesForOrderIdFromSender(orderId: String, profile: CommunicationProfileV1): Flow<List<ErpCommunicationEntity>> =
             store.communicationFlow.map { list -> list.filter { it.orderId == orderId && it.profile == profile }.sortedByDescending { it.timeStamp } }

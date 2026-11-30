@@ -82,5 +82,11 @@
         "text": "**🗞️ Push Nachrichten verfügbar**\nPush Nachrichten können jetzt für verschiedene Ereignisse empfangen werden. Dazu gehören neue E-Rezepte, Statusänderungen eingelöster E-Rezepte oder Nachrichten der Apotheke.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Erweiterte Nachrichten**\nDie Nachrichten wurden umfassend erweitert und übersichtlicher gestaltet. Apotheken können jetzt mitteilen, ab wann ein E-Rezepte abholbereit ist. Weiterhin können sie Direktnachrichten, aktuelle Lieferinformationen und Zahlungsmöglichkeiten per Nachricht verschicken.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

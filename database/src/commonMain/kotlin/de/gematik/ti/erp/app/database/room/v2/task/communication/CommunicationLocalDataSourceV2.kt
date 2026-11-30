@@ -25,6 +25,8 @@ import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.communication.model.CommunicationProfileV1
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationPayloadErpModel
 import de.gematik.ti.erp.app.database.api.CommunicationLocalDataSource
+import de.gematik.ti.erp.app.database.room.v2.task.mappers.patientKvnr
+import de.gematik.ti.erp.app.database.room.v2.task.mappers.pharmacyTelematikId
 import de.gematik.ti.erp.app.database.room.v2.task.mappers.toErpCommunicationEntity
 import de.gematik.ti.erp.app.database.room.v2.task.mappers.toErpModel
 import de.gematik.ti.erp.app.fhir.FhirCommunicationBundleErpModel
@@ -32,6 +34,7 @@ import de.gematik.ti.erp.app.fhir.communication.model.FhirCommunicationEntryErpM
 import de.gematik.ti.erp.app.fhir.communication.model.FhirDispenseCommunicationEntryErpModel
 import de.gematik.ti.erp.app.fhir.communication.model.FhirReplyCommunicationEntryErpModel
 import de.gematik.ti.erp.app.fhir.communication.parser.CommunicationPayloadParser
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -56,6 +59,7 @@ class CommunicationLocalDataSourceV2(
             consumed = false,
             payload = null,
             profile = CommunicationProfileV1.ErxCommunicationDispReq,
+            recipient = pharmacyId,
             insuranceId = insuranceId,
             timeStamp = System.now()
         )
@@ -92,20 +96,38 @@ class CommunicationLocalDataSourceV2(
                 is FhirDispenseCommunicationEntryErpModel -> message.toDispenseRequestEntity(batch)
             }
         }
-        dao.upsertAll(mapped)
-        return mapped.size
+        logSyncedCommunications(entities.messages, mapped)
+        val persistable = mapped.filter { it.hasValidParents() }
+        val skipped = mapped.size - persistable.size
+        if (skipped > 0) {
+            Napier.w { "Skipped $skipped communication(s) without a matching local task/profile (foreign key would fail)" }
+        }
+        if (persistable.isEmpty()) return 0
+        dao.upsertAll(persistable)
+        return persistable.size
+    }
+
+    /**
+     * Checks that the task and profile of this communication exist locally, as required by the foreign keys.
+     * Communications without them are skipped, so they do not fail the whole sync.
+     */
+    private suspend fun ErpCommunicationEntity.hasValidParents(): Boolean {
+        if (taskId.isEmpty() || profileId.isEmpty()) return false
+        val task = dao.getTaskByTaskId(taskId) ?: return false
+        return task.parentProfileId == profileId
     }
 
     /**
      * Maps a pharmacy reply to its entity.
      *
-     * 1. The order is resolved first from the OrderID or the transactionID ([resolveOrderIdByTransactionId]).
-     * 2. The task is then resolved, using that order if the reply does not reference a task itself.
-     * 3. If no order is known yet, the task based fallbacks of [resolveReplyOrderId] are used.
+     * Replies are grouped into orders only by OrderID, taskId and the telematikId of the pharmacy.
+     * The transactionID of the payload is intentionally not used for grouping.
+     *
+     * 1. The task is resolved, using the OrderID if the reply does not reference a task itself.
+     * 2. If the reply has no OrderID, the order is resolved by task and pharmacy ([resolveReplyOrderId]).
      */
     private suspend fun FhirReplyCommunicationEntryErpModel.toReplyEntity(batch: SyncBatch): ErpCommunicationEntity {
-        val payload = payload?.let { CommunicationPayloadParser.extract(it, isRequest = false) }
-        val knownOrderId = orderId?.ifEmpty { null } ?: resolveOrderIdByTransactionId(payload?.transactionID, batch)
+        val knownOrderId = orderId?.ifEmpty { null }
         val task = resolveTaskContext(resolveTaskId(knownOrderId, batch))
         val telematikId = sender?.identifier.orEmpty()
         val orderId = knownOrderId ?: resolveReplyOrderId(task.taskId, telematikId, batch)
@@ -114,7 +136,7 @@ class CommunicationLocalDataSourceV2(
             task = task,
             orderId = orderId,
             profile = CommunicationProfileV1.ErxCommunicationReply,
-            payload = payload
+            payload = payload?.let { CommunicationPayloadParser.extract(it, isRequest = false) }
         )
     }
 
@@ -131,25 +153,12 @@ class CommunicationLocalDataSourceV2(
         )
 
     /**
-     * Resolves the order of a reply that has no OrderID through its [transactionId].
+     * Resolves the order of a reply without OrderID. A task can be redeemed at several pharmacies one after
+     * another (e.g. pharmacy A rejects it, then it is sent to pharmacy B), so the order is always matched by
+     * task *and* pharmacy ([telematikId] of the reply sender), in this order:
      *
-     * Dispense requests are sent with `transactionID = orderId`, so a reply carrying the same transactionID
-     * belongs to that order. The current sync batch is checked first, then the dispense requests already stored.
-     * Blank transactionIDs are ignored, since they would match every other communication without one.
-     *
-     * @return the orderId of the matching dispense request, or null if there is none
-     */
-    private suspend fun resolveOrderIdByTransactionId(transactionId: String?, batch: SyncBatch): String? {
-        if (transactionId.isNullOrBlank()) return null
-        return batch.dispenseRequestOrderIdsByTransactionId[transactionId]
-            ?: dao.getOrderIdByTransactionId(transactionId, CommunicationProfileV1.ErxCommunicationDispReq)
-    }
-
-    /**
-     * Resolves the order of a reply that could not be linked by OrderID or transactionID, in this order:
-     *
-     * 1. a dispense request for the same task in the current sync batch
-     * 2. a stored dispense request for the same task
+     * 1. a dispense request for the same task sent to the same pharmacy in the current sync batch
+     * 2. a stored dispense request for the same task sent to the same pharmacy
      * 3. any stored communication for the same task and pharmacy
      * 4. [syntheticOrderId] - happens e.g. when the dispense request was created (and later removed
      *    server-side) on a different device before this device ever synced. The synthetic id is stable, so
@@ -158,8 +167,8 @@ class CommunicationLocalDataSourceV2(
      */
     private suspend fun resolveReplyOrderId(taskId: String, telematikId: String, batch: SyncBatch): String {
         if (taskId.isEmpty()) return syntheticOrderId(taskId, telematikId)
-        return batch.dispenseRequestOrderIdForTask(taskId)
-            ?: dao.getOrderIdByTaskIdAndProfile(taskId, CommunicationProfileV1.ErxCommunicationDispReq)
+        return batch.dispenseRequestOrderIdFor(taskId, telematikId)
+            ?: dao.getOrderIdByTaskIdAndRecipient(taskId, telematikId, CommunicationProfileV1.ErxCommunicationDispReq)
             ?: dao.getOrderIdByTaskIdAndTelematikId(taskId, telematikId)
             ?: syntheticOrderId(taskId, telematikId)
     }
@@ -186,6 +195,10 @@ class CommunicationLocalDataSourceV2(
         return TaskContext(taskId = taskId, profileId = profileId, insuranceId = insuranceId)
     }
 
+    /**
+     * `telematikId` always holds the pharmacy and `kvnr` the patient: a dispense request is sent by the patient
+     * to the pharmacy, a reply by the pharmacy to the patient.
+     */
     private fun FhirCommunicationEntryErpModel.toEntity(
         task: TaskContext,
         orderId: String,
@@ -196,8 +209,8 @@ class CommunicationLocalDataSourceV2(
         orderId = orderId,
         taskId = task.taskId,
         profileId = task.profileId,
-        telematikId = sender?.identifier.orEmpty(),
-        kvnr = recipient?.identifier.orEmpty(),
+        telematikId = pharmacyTelematikId(profile, sender = sender?.identifier, recipient = recipient?.identifier),
+        kvnr = patientKvnr(profile, sender = sender?.identifier, recipient = recipient?.identifier),
         consumed = false,
         payload = payload,
         profile = profile,
@@ -298,22 +311,29 @@ class CommunicationLocalDataSourceV2(
     override suspend fun setCommunicationStatus(communicationId: String, consumed: Boolean) {
         val entity = dao.getById(communicationId) ?: return
 
-        // Find duplicates in Kotlin to avoid SQLite TypeConverter issues when comparing complex payloads
-        val duplicates = dao.getByTaskId(entity.taskId).filter {
-            it.orderId == entity.orderId &&
-                it.telematikId == entity.telematikId &&
-                it.recipient == entity.recipient &&
-                it.payload == entity.payload
-        }
+        // Only the duplicates that still need the change are loaded, and they are written in one statement: every
+        // single write makes all queries observing the communications reload.
+        // Payloads are compared in Kotlin to avoid SQLite TypeConverter issues when comparing complex payloads
+        val idsToUpdate = dao.getGroupMembersToUpdate(
+            taskId = entity.taskId,
+            orderId = entity.orderId,
+            telematikId = entity.telematikId,
+            recipient = entity.recipient,
+            consumed = consumed
+        ).filter { it.payload == entity.payload }
+            .map { it.communicationId }
 
-        if (duplicates.isNotEmpty()) {
-            duplicates.forEach { duplicate ->
-                dao.updateConsumedById(duplicate.communicationId, consumed)
-            }
-        } else {
-            // Fallback just in case
-            dao.updateConsumedById(communicationId, consumed)
+        idsToUpdate.chunked(MAX_IDS_PER_STATEMENT).forEach { ids ->
+            dao.updateConsumedByIds(ids, consumed)
         }
+    }
+
+    override suspend fun markOrderAsRead(orderId: String) {
+        dao.markOrderAsRead(
+            orderId = orderId,
+            dispReqProfile = CommunicationProfileV1.ErxCommunicationDispReq,
+            replyProfile = CommunicationProfileV1.ErxCommunicationReply
+        )
     }
 
     override suspend fun updatePharmacyName(communicationId: String, pharmacyName: String) {
@@ -333,6 +353,21 @@ class CommunicationLocalDataSourceV2(
         return flow.map { it > 0 }
     }
 
+    /**
+     * Logs which task and order every synced communication is saved to. Only identifiers of the communication,
+     * task, order and pharmacy are logged - never patient data or payloads. The message is only built when a
+     * logger is planted (internal debug builds).
+     */
+    private fun logSyncedCommunications(messages: List<FhirCommunicationEntryErpModel>, saved: List<ErpCommunicationEntity>) {
+        Napier.d(tag = SYNC_LOG_TAG) {
+            messages.zip(saved) { message, entity ->
+                val type = if (message is FhirReplyCommunicationEntryErpModel) "Reply" else "DispenseRequest"
+                "$type id=${message.id} pharmacy=${entity.telematikId} taskId=${entity.taskId} " +
+                    "orderId(server)=${message.orderId.orEmpty()} orderId(saved)=${entity.orderId} sent=${message.sent?.value}"
+            }.joinToString(separator = "\n", prefix = "Synced ${messages.size} communication(s)\n")
+        }
+    }
+
     /** The task a communication belongs to, together with the profile and insurance resolved from it. */
     private data class TaskContext(
         val taskId: String,
@@ -346,31 +381,28 @@ class CommunicationLocalDataSourceV2(
      */
     private class SyncBatch(private val messages: List<FhirCommunicationEntryErpModel>) {
 
-        /** OrderIds of the dispense requests in this batch, keyed by their (non blank) payload transactionID. */
-        val dispenseRequestOrderIdsByTransactionId: Map<String, String> by lazy {
-            messages
-                .filterIsInstance<FhirDispenseCommunicationEntryErpModel>()
-                .mapNotNull { dispenseRequest ->
-                    val orderId = dispenseRequest.orderId?.ifEmpty { null } ?: return@mapNotNull null
-                    val transactionId = dispenseRequest.payload
-                        ?.let { CommunicationPayloadParser.extract(it, isRequest = true)?.transactionID }
-                        ?.takeUnless { it.isBlank() }
-                        ?: return@mapNotNull null
-                    transactionId to orderId
-                }
-                .toMap()
-        }
-
         fun taskIdForOrder(orderId: String): String? =
             messages.firstOrNull { it.orderId == orderId && !it.taskId.isNullOrEmpty() }?.taskId
 
-        fun dispenseRequestOrderIdForTask(taskId: String): String? =
-            messages.firstOrNull {
-                it is FhirDispenseCommunicationEntryErpModel && it.taskId == taskId && !it.orderId.isNullOrEmpty()
-            }?.orderId
+        /** The latest dispense request of [taskId] sent to the pharmacy [telematikId]. */
+        fun dispenseRequestOrderIdFor(taskId: String, telematikId: String): String? =
+            messages
+                .filter {
+                    it is FhirDispenseCommunicationEntryErpModel &&
+                        it.taskId == taskId &&
+                        it.recipient?.identifier == telematikId &&
+                        !it.orderId.isNullOrEmpty()
+                }
+                .maxByOrNull { it.sent?.value ?: Instant.DISTANT_PAST }
+                ?.orderId
     }
 
     private companion object {
+        const val SYNC_LOG_TAG = "communication-sync"
+
+        // Stays below the limit of 999 bound parameters of SQLite on older Android versions
+        const val MAX_IDS_PER_STATEMENT = 500
+
         /**
          * Deterministic synthetic orderId used when no real OrderID can be resolved for a
          * reply (e.g. the dispense-request was created on another device and is unknown/removed here).

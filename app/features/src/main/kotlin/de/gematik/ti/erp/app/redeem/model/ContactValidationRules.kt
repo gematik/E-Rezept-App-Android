@@ -23,13 +23,18 @@
 package de.gematik.ti.erp.app.redeem.model
 
 import com.google.i18n.phonenumbers.PhoneNumberUtil
+import de.gematik.ti.erp.app.utils.formatPhoneForBackend
 
 object ContactValidationRules {
-    const val MAX_TEXT_LENGTH = 100
+    const val MAX_TEXT_LENGTH = 800
     const val MAX_NAME_PART_LENGTH = 45
     const val MAX_HINT_TEXT_LENGTH = 100
+    const val MIN_PHONE_LENGTH = 4
     const val MAX_PHONE_LENGTH = 32
+    const val MIN_MAIL_LENGTH = 5
     const val MAX_MAIL_LENGTH = 70
+
+    const val COUNTRY_CODE_LENGTH = 2
 
     const val MIN_STREET_LENGTH = 3
     const val MAX_STREET_LENGTH = 100
@@ -44,22 +49,22 @@ object ContactValidationRules {
     val StreetRegex = Regex("[\\p{L}0-9\\-.,:!@_%+'/\"\\s]{$MIN_STREET_LENGTH,$MAX_STREET_LENGTH}")
     val CityRegex = Regex("[\\p{L}0-9\\-.,:!@_%+'/\"\\s]{$MIN_CITY_LENGTH,$MAX_CITY_LENGTH}")
     val NamePartRegex = Regex("^[\\p{L}0-9\\-.,'\\s]{1,$MAX_NAME_PART_LENGTH}$")
-    val CountryRegex = Regex("^[A-Z]{2}$")
+    val CountryRegex = Regex("^[A-Z]{$COUNTRY_CODE_LENGTH}$")
     val HintRegex = Regex("[\\p{L}0-9\\-.,:!@_%+'/\"\\s]{1,$MAX_HINT_TEXT_LENGTH}")
     val PostalCodeRegex = Regex("^[a-zA-Z0-9\\s\\-]{$MIN_POSTAL_CODE_LENGTH,$MAX_POSTAL_CODE_LENGTH}$")
-    val PhoneRegex = Regex("^\\+[1-9][0-9\\-+'/\"\\s]{3,31}$")
-    val MailRegex = Regex("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{1,}\$")
+    val PhoneRegex = Regex("^\\+[1-9][0-9]+$")
+    val MailRegex = Regex("^(?=.{$MIN_MAIL_LENGTH,$MAX_MAIL_LENGTH}\$)[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{1,}\$")
+
+    private val allCallingCodes by lazy {
+        PhoneNumberUtil.getInstance().supportedCallingCodes.sortedByDescending { it.toString().length }
+    }
 
     fun isValidE164Phone(phone: String): Boolean {
         val cleanPhone = phone.filterNot { it.isWhitespace() }
-        if (cleanPhone.isBlank() || cleanPhone.length > MAX_PHONE_LENGTH) return false
-        if (!cleanPhone.matches(PhoneRegex)) return false
-        return try {
-            val phoneUtil = PhoneNumberUtil.getInstance()
-            val parsed = phoneUtil.parse(cleanPhone, null)
-            phoneUtil.isPossibleNumber(parsed) || cleanPhone.matches(PhoneRegex)
-        } catch (_: Exception) {
-            cleanPhone.matches(PhoneRegex)
-        }
+        if (!cleanPhone.matches(PhoneRegex) || cleanPhone.formatPhoneForBackend().length > MAX_PHONE_LENGTH) return false
+        val digits = cleanPhone.removePrefix("+")
+        val callingCode = allCallingCodes.firstOrNull { digits.startsWith(it.toString()) } ?: return false
+        val nationalDigits = digits.removePrefix(callingCode.toString())
+        return nationalDigits.length >= MIN_PHONE_LENGTH
     }
 }

@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Няма съобщения</string>
     <string name="a11y_messages_error_state">Грешка при зареждане на съобщенията</string>
     <string name="a11y_messages_loading">Съобщенията се зареждат</string>
+    <string name="a11y_messages_reveal_medication">Покажи лекарството</string>
     <string name="a11y_not_selected">не е избрано</string>
     <string name="a11y_onboarding_progress_description">Страница %1$d от %2$d</string>
     <string name="a11y_open_link_submit">Отваряне на връзката на външен уебсайт</string>
@@ -541,8 +542,11 @@
     <string name="edit_shipping_contact_calling_code_search">Код на държавата или търсене на държава</string>
     <string name="edit_shipping_contact_calling_code_title">Изберете код на държавата</string>
     <string name="edit_shipping_contact_city">Местоположение</string>
+    <string name="edit_shipping_contact_city_optional">Град (по избор)</string>
     <string name="edit_shipping_contact_country">страна</string>
+    <string name="edit_shipping_contact_country_optional">Държава (по избор)</string>
     <string name="edit_shipping_contact_delivery_information">Инструкции за доставка (по избор)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Инструкции за доставка (по избор)</string>
     <string name="edit_shipping_contact_empty_city">Моля, посочете местоживеене, за да се свържете с нас.</string>
     <string name="edit_shipping_contact_empty_country">Моля, въведете код на държавата.</string>
     <string name="edit_shipping_contact_empty_first_name">Моля, въведете собствено име.</string>
@@ -553,29 +557,34 @@
     <string name="edit_shipping_contact_empty_phone">Моля, посочете телефонен номер за връзка с нас.</string>
     <string name="edit_shipping_contact_empty_postal_code">Моля, посочете вашия пощенски код, за да се свържете с нас.</string>
     <string name="edit_shipping_contact_first_name">Собствено име</string>
-    <string name="edit_shipping_contact_invalid_city">Моля, въведете максимум 50 знака.</string>
+    <string name="edit_shipping_contact_first_name_optional">Собствено име (по избор)</string>
+    <string name="edit_shipping_contact_invalid_city">Моля, въведете от 2 до 100 знака.</string>
     <string name="edit_shipping_contact_invalid_country">Моля, въведете двуцифрен код на държавата (напр. DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Моля, въведете максимум 500 знака.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Моля, въведете максимум 100 знака.</string>
     <string name="edit_shipping_contact_invalid_first_name">Моля, въведете максимум 45 знака.</string>
     <string name="edit_shipping_contact_invalid_last_name">Моля, въведете максимум 45 знака.</string>
-    <string name="edit_shipping_contact_invalid_line1">Моля, въведете максимум 50 знака.</string>
-    <string name="edit_shipping_contact_invalid_line2">Моля, въведете максимум 50 знака.</string>
+    <string name="edit_shipping_contact_invalid_line1">Моля, въведете от 3 до 100 знака.</string>
     <string name="edit_shipping_contact_invalid_mail">Въведеният имейл адрес е невалиден.</string>
-    <string name="edit_shipping_contact_invalid_name">Моля, въведете максимум 50 знака.</string>
-    <string name="edit_shipping_contact_invalid_phone">Моля, въведете максимум 25 знака. Допускат се само цифри и символите - + \' /.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Моля, въведете максимум 8 цифри без специални символи.</string>
+    <string name="edit_shipping_contact_invalid_name">Моля, въведете максимум 100 знака.</string>
+    <string name="edit_shipping_contact_invalid_phone">Моля, въведете максимум 32 знака. Допускат се само цифри и символите - + \' /.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Моля, въведете от 3 до 10 знака.</string>
     <string name="edit_shipping_contact_last_name">Фамилия</string>
-    <string name="edit_shipping_contact_line2">Допълнителен адрес (по избор)</string>
+    <string name="edit_shipping_contact_last_name_optional">Фамилия (по избор)</string>
     <string name="edit_shipping_contact_mail">Имейл адрес (по избор)</string>
+    <string name="edit_shipping_contact_mail_optional">Имейл адрес (по избор)</string>
     <string name="edit_shipping_contact_name">Име и фамилия</string>
+    <string name="edit_shipping_contact_name_optional">Собствено име и фамилия (по избор)</string>
     <string name="edit_shipping_contact_phone">Телефонен номер</string>
     <string name="edit_shipping_contact_phone_optional">Телефонен номер (по избор)</string>
     <string name="edit_shipping_contact_postal_code">Пощенски код</string>
+    <string name="edit_shipping_contact_postal_code_optional">Пощенски код (по избор)</string>
     <string name="edit_shipping_contact_save">Запазване</string>
     <string name="edit_shipping_contact_title_address">адрес за доставка</string>
     <string name="edit_shipping_contact_title_contact">Контакт</string>
     <string name="edit_shipping_contact_title_line1">Улица и номер на къща</string>
+    <string name="edit_shipping_contact_title_line1_optional">Улица и номер на къща (по избор)</string>
     <string name="edit_shipping_contact_top_bar_title">Данни за контакт и адрес</string>
+    <string name="edit_shipping_open_country_selection">Отворете избора на държава</string>
     <string name="empty_dosage_info_body">Във вашата рецепта няма информация за това как да приемате лекарството.</string>
     <string name="empty_dosage_info_dosage_text">Неопределено</string>
     <string name="empty_medication_plan_info">Можете да настроите напомняния за лекарствата си. За да направите това, отидете на съответната рецепта и изберете „Напомняне за лекарства“.</string>
@@ -845,6 +854,15 @@
     <string name="invoice_details_submit">Изпращане</string>
     <string name="invoice_details_supply_shortage_fee">Фиксирана такса за затруднения в доставката</string>
     <string name="invoice_details_t_prescription_fee">Такса за T-рецепта</string>
+    <string name="invoice_error_400">Фактурата от аптеката не можа да бъде обработена. Моля, опитайте отново.</string>
+    <string name="invoice_error_401">Нямате разрешение за достъп до тази фактура от аптеката.</string>
+    <string name="invoice_error_403">Достъпът до тази фактура от аптеката беше отказан.</string>
+    <string name="invoice_error_404">Фактурата от аптеката не беше намерена. Ако грешката продължава, моля, свържете се с поддръжката.</string>
+    <string name="invoice_error_405">Това действие не е разрешено за фактури от аптеки.</string>
+    <string name="invoice_error_408">Времето за обработка на фактурата от аптеката изтече. Моля, опитайте отново по-късно.</string>
+    <string name="invoice_error_409">Възникна конфликт при обработката на фактурата от аптеката.</string>
+    <string name="invoice_error_410">Фактурата от аптеката вече не е налична и е изтрита.</string>
+    <string name="invoice_error_429">Направени са твърде много заявки. Моля, изчакайте малко и опитайте отново.</string>
     <string name="invoice_header_delete">Изтрий</string>
     <string name="invoice_header_select">Избирам</string>
     <string name="invoice_header_share">Споделяне</string>
@@ -974,6 +992,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">вземете %s %s сега</string>
     <string name="medication_plan_notification_description_today" formatted="false">вземете в %s часа %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">Отказ</string>
+    <string name="medication_plan_notifications_disabled_alert_message">Известията са деактивирани в настройките на устройството ви. За да получавате напомняния, моля, активирайте ги в настройките си.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Отваряне на настройките</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Да се ​​включат ли push известията?</string>
     <string name="medication_plan_overview">Преглед на напомнянията за лекарства</string>
     <string name="medication_plan_reminder_duration_header">Продължителност на времето</string>
     <string name="medication_plan_reminder_interval_daily">ежедневно</string>
@@ -1006,9 +1028,10 @@
     <string name="message_card_completed_shipping_content">Лекарството ти пристигна. Оздравявай бързо!</string>
     <string name="message_card_completed_shipping_title">Поръчката е доставена</string>
     <string name="message_card_delivery_action_tracking">Проследяване на пратката</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Очаквана доставка</string>
-    <string name="message_card_delivery_eta_today">Днес, %1$s - %2$s Часовник</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> В момента затворено</string>
+    <string name="message_card_delivery_eta_today">Днес, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> в момента затворено</string>
     <string name="message_card_delivery_incident_pharmacy_open"> в момента отворено</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">Аптеката е </string>
     <string name="message_card_delivery_status_delivered">Поръчката е доставена</string>
@@ -1016,7 +1039,7 @@
     <string name="message_card_delivery_status_in_transport_content">Проследете поръчката си на уебсайта на доставчика на услуги за доставка:</string>
     <string name="message_card_delivery_status_incident">Доставката е забавена.</string>
     <string name="message_card_delivery_status_incident_content">Моля, свържете се с аптеката за повече информация.</string>
-    <string name="message_card_delivery_status_preparing">Поръчката се подготвя</string>
+    <string name="message_card_delivery_status_preparing">Опакова се</string>
     <string name="message_card_delivery_status_unknown">Статусът на доставката е неизвестен</string>
     <string name="message_card_invoice_button">Преглед на сметката за аптека</string>
     <string name="message_card_invoice_content">Получили сте сметка от аптеката за лекарството си.</string>
@@ -1040,6 +1063,8 @@
     <string name="message_card_payment_method_bankaccount">Банкова сметка</string>
     <string name="message_card_payment_method_cash">Плащане в брой</string>
     <string name="message_card_payment_method_creditcard">кредитна карта</string>
+    <string name="message_card_payment_method_empty">Моля, платете сумата директно в аптеката.</string>
+    <string name="message_card_payment_method_not_empty">Можете да платите сумата както обикновено на място или удобно онлайн предварително. Аптеката предлага следните опции за онлайн плащане:</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Неизвестен</string>
     <string name="message_card_payment_methods_description">Можете да платите сумата както обикновено на място или удобно онлайн предварително. Аптеката предлага следните опции за онлайн плащане:</string>
@@ -1047,7 +1072,6 @@
     <string name="message_card_payment_required_title">Изисква се плащане</string>
     <string name="message_card_pharmacy_hint_title">Бележка от аптеката:</string>
     <string name="message_card_pickupcode_button">Код на колекцията</string>
-    <string name="message_card_pickupcode_content">🎉 Вашата поръчка е готова за вземане. Моля, представете кода за вземане за идентификация.</string>
     <string name="message_card_pickupcode_title">Лекарства, готови за вземане</string>
     <string name="message_card_received_title" formatted="false">%s до %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Вашата поръчка е готова за вземане. Моля, представете кода за вземане за идентификация.</string>
@@ -1066,7 +1090,6 @@
     <string name="message_card_reservation_state_unknown_title">Лекарството е поръчано</string>
     <string name="message_list_time_state_hours">%s часа</string>
     <string name="message_reply_input_placeholder">Въведете съобщение</string>
-    <string name="messages_active_profile_name_prefix">За %s</string>
     <string name="messages_archived_label">Архивирано</string>
     <string name="messages_bottombar">Новини</string>
     <string name="messages_cart_title">ред</string>
@@ -1079,9 +1102,11 @@
     <string name="messages_history_title">Новини</string>
     <string name="messages_search_clear">Изчистване на търсенето</string>
     <string name="messages_search_hint">Търсене на съобщения</string>
+    <string name="messages_select_all_visible">Избери всички</string>
     <string name="messages_status_picked_up">Взето</string>
     <string name="messages_status_ready_tomorrow">Готово за вземане утре</string>
     <string name="messages_title">Съобщения</string>
+    <string name="messages_total_thread_count">Общо: %1$d</string>
     <string name="mini_cdw_fasttrack_next">По-нататък</string>
     <string name="mini_cdw_fasttrack_search">Търсене</string>
     <string name="mini_cdw_intro_description">От съображения за сигурност връзката със сървъра за рецепти се прекъсва след 12 часа. За да се свържете отново, ще ви трябва здравна карта и ПИН за всеки процес на свързване.</string>
@@ -1219,7 +1244,6 @@
     <string name="order_onb_how_to_online">Изпратете в аптеката</string>
     <string name="order_onb_how_to_online_desc">Резервирайте или го доставете</string>
     <string name="order_onb_how_to_title">Как да откупите?</string>
-    <string name="order_pickup_general_message">🎉 Вашата поръчка е готова за получаване. Моля, покажете този код за получаване, за да се идентифицирате.</string>
     <string name="orders_cart_ready">Количката за пазаруване е готова</string>
     <string name="orders_cart_ready_info">Рецептата е добавена във вашата количка. Моля, посетете уебсайта на аптеката, за да завършите поръчката.</string>
     <string name="orders_cart_title">Поръчката</string>
@@ -1231,6 +1255,7 @@
     <string name="orders_generic_pharmacy_name">Аптека</string>
     <string name="orders_history_title">курс</string>
     <string name="orders_label_new">Нов</string>
+    <string name="orders_link_info">Като кликнете върху тази връзка, ще напуснете приложението за електронни рецепти. Връзката ще ви отведе до следния уебсайт:</string>
     <string name="orders_no_message">Моля, свържете се с вашата аптека ( %s ).</string>
     <string name="orders_no_message_title">Съобщението не може да се покаже</string>
     <string name="orders_open_cart_link">връзка към вашата аптека</string>
@@ -1498,6 +1523,8 @@
     <string name="prescription_phrase_generic">Бих искал да осребря немска рецепта.</string>
     <string name="prescription_status_completed">Изкупен</string>
     <string name="prescription_status_deleted">Изтрито</string>
+    <string name="prescription_status_delivered">Доставено</string>
+    <string name="prescription_status_delivery_delayed">Доставката се забавя</string>
     <string name="prescription_status_direct_assignment_closed">Беше осребрено за вас</string>
     <string name="prescription_status_direct_assignment_ready">Ще бъде изкупено за вас</string>
     <string name="prescription_status_expired">Вече не е валиден</string>
@@ -1505,12 +1532,15 @@
     <string name="prescription_status_in_progress">Обработва се</string>
     <string name="prescription_status_in_redemption">В изкупление</string>
     <string name="prescription_status_later_redeemable">Може да се изкупи по-късно</string>
+    <string name="prescription_status_not_deliverable">Не е налично</string>
+    <string name="prescription_status_on_the_way">На път</string>
     <string name="prescription_status_ordered">Поръчано</string>
     <string name="prescription_status_pending">Чакам отговор</string>
     <string name="prescription_status_ready">Може да се изкупи</string>
     <string name="prescription_status_ready_for_pickup">Готово за събиране</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Публикувано</string>
+    <string name="prescription_status_shipped">Изпратено</string>
     <string name="prescription_status_unknown">неизвестен</string>
     <string name="prescription_unknown_problem">Рецептата не можа да бъде обработена. Моля, опитайте отново по-късно.</string>
     <string name="prescription_unknown_problem_title">Неизвестна грешка</string>

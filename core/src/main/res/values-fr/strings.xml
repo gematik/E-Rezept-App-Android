@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Aucun message</string>
     <string name="a11y_messages_error_state">Erreur lors du chargement des messages</string>
     <string name="a11y_messages_loading">Les messages sont en cours de chargement</string>
+    <string name="a11y_messages_reveal_medication">Afficher le médicament</string>
     <string name="a11y_not_selected">non sélectionné</string>
     <string name="a11y_onboarding_progress_description">Page %1$d sur %2$d</string>
     <string name="a11y_open_link_submit">Ouvrir le lien sur un site Web externe</string>
@@ -541,8 +542,11 @@
     <string name="edit_shipping_contact_calling_code_search">Code pays ou recherche de pays</string>
     <string name="edit_shipping_contact_calling_code_title">Sélectionnez le code pays</string>
     <string name="edit_shipping_contact_city">Emplacement</string>
+    <string name="edit_shipping_contact_city_optional">Ville (facultatif)</string>
     <string name="edit_shipping_contact_country">pays</string>
+    <string name="edit_shipping_contact_country_optional">Pays (facultatif)</string>
     <string name="edit_shipping_contact_delivery_information">Instructions de livraison (facultatif)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Instructions de livraison (facultatives)</string>
     <string name="edit_shipping_contact_empty_city">Merci d\'indiquer votre lieu de résidence pour nous contacter.</string>
     <string name="edit_shipping_contact_empty_country">Veuillez saisir un code pays.</string>
     <string name="edit_shipping_contact_empty_first_name">Veuillez saisir un prénom.</string>
@@ -553,29 +557,34 @@
     <string name="edit_shipping_contact_empty_phone">Veuillez fournir un numéro de téléphone pour nous contacter.</string>
     <string name="edit_shipping_contact_empty_postal_code">Veuillez fournir votre code postal pour nous contacter.</string>
     <string name="edit_shipping_contact_first_name">Prénom</string>
-    <string name="edit_shipping_contact_invalid_city">Veuillez saisir un maximum de 50 caractères.</string>
+    <string name="edit_shipping_contact_first_name_optional">Prénom (facultatif)</string>
+    <string name="edit_shipping_contact_invalid_city">Veuillez saisir entre 2 et 100 caractères.</string>
     <string name="edit_shipping_contact_invalid_country">Veuillez saisir un code pays à 2 chiffres (par exemple DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Veuillez saisir un maximum de 500 caractères.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Veuillez saisir un maximum de 100 caractères.</string>
     <string name="edit_shipping_contact_invalid_first_name">Veuillez saisir un maximum de 45 caractères.</string>
     <string name="edit_shipping_contact_invalid_last_name">Veuillez saisir un maximum de 45 caractères.</string>
-    <string name="edit_shipping_contact_invalid_line1">Veuillez saisir un maximum de 50 caractères.</string>
-    <string name="edit_shipping_contact_invalid_line2">Veuillez saisir un maximum de 50 caractères.</string>
+    <string name="edit_shipping_contact_invalid_line1">Veuillez saisir entre 3 et 100 caractères.</string>
     <string name="edit_shipping_contact_invalid_mail">L\'adresse email saisie n\'est pas valide.</string>
-    <string name="edit_shipping_contact_invalid_name">Veuillez saisir un maximum de 50 caractères.</string>
-    <string name="edit_shipping_contact_invalid_phone">Veuillez saisir un maximum de 25 caractères. Seuls les chiffres et les caractères - + \' / sont autorisés.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Veuillez saisir un maximum de 8 chiffres sans caractères spéciaux.</string>
+    <string name="edit_shipping_contact_invalid_name">Veuillez saisir un maximum de 100 caractères.</string>
+    <string name="edit_shipping_contact_invalid_phone">Veuillez saisir un maximum de 32 caractères. Seuls les chiffres et les caractères - + \' / sont autorisés.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Veuillez saisir entre 3 et 10 caractères.</string>
     <string name="edit_shipping_contact_last_name">Nom de famille</string>
-    <string name="edit_shipping_contact_line2">Adresse supplémentaire (facultatif)</string>
+    <string name="edit_shipping_contact_last_name_optional">Nom de famille (facultatif)</string>
     <string name="edit_shipping_contact_mail">Adresse e-mail (facultatif)</string>
+    <string name="edit_shipping_contact_mail_optional">Adresse électronique (facultatif)</string>
     <string name="edit_shipping_contact_name">Prénom et nom</string>
+    <string name="edit_shipping_contact_name_optional">Prénom et nom de famille (facultatif)</string>
     <string name="edit_shipping_contact_phone">Numéro de téléphone</string>
     <string name="edit_shipping_contact_phone_optional">Numéro de téléphone (facultatif)</string>
     <string name="edit_shipping_contact_postal_code">Code postal</string>
+    <string name="edit_shipping_contact_postal_code_optional">Code postal (facultatif)</string>
     <string name="edit_shipping_contact_save">Sauvegarder</string>
     <string name="edit_shipping_contact_title_address">adresse de livraison</string>
     <string name="edit_shipping_contact_title_contact">Contact</string>
     <string name="edit_shipping_contact_title_line1">Rue et numéro de maison</string>
+    <string name="edit_shipping_contact_title_line1_optional">Rue et numéro de maison (facultatif)</string>
     <string name="edit_shipping_contact_top_bar_title">Coordonnées et adresse</string>
+    <string name="edit_shipping_open_country_selection">Ouvrir la sélection du pays</string>
     <string name="empty_dosage_info_body">Il n’y a aucune information sur la façon de prendre le médicament dans votre ordonnance.</string>
     <string name="empty_dosage_info_dosage_text">Non spécifié</string>
     <string name="empty_medication_plan_info">Vous pouvez programmer des rappels pour vos médicaments. Pour ce faire, rendez-vous sur l\'ordonnance concernée et sélectionnez « Rappel de médicament ».</string>
@@ -845,6 +854,15 @@
     <string name="invoice_details_submit">Soumettre</string>
     <string name="invoice_details_supply_shortage_fee">Forfait goulot d’étranglement de livraison</string>
     <string name="invoice_details_t_prescription_fee">Frais de prescription T</string>
+    <string name="invoice_error_400">La facture de la pharmacie n\'a pas pu être traitée. Veuillez réessayer.</string>
+    <string name="invoice_error_401">Vous n\'êtes pas autorisé à accéder à cette facture de pharmacie.</string>
+    <string name="invoice_error_403">L\'accès à cette facture de pharmacie a été refusé.</string>
+    <string name="invoice_error_404">La facture de la pharmacie est introuvable. Si l\'erreur persiste, veuillez contacter le support.</string>
+    <string name="invoice_error_405">Cette action n\'est pas autorisée pour les factures de pharmacie.</string>
+    <string name="invoice_error_408">Le délai de traitement de la facture de la pharmacie a expiré. Veuillez réessayer plus tard.</string>
+    <string name="invoice_error_409">Un conflit est survenu lors du traitement de la facture de la pharmacie.</string>
+    <string name="invoice_error_410">La facture de la pharmacie n\'est plus disponible et a été supprimée.</string>
+    <string name="invoice_error_429">Trop de requêtes ont été envoyées. Veuillez patienter un instant, puis réessayer.</string>
     <string name="invoice_header_delete">Supprimer</string>
     <string name="invoice_header_select">Choisir</string>
     <string name="invoice_header_share">Partager</string>
@@ -974,6 +992,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">prends %s %s maintenant</string>
     <string name="medication_plan_notification_description_today" formatted="false">prendre à %s heures %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">Annuler</string>
+    <string name="medication_plan_notifications_disabled_alert_message">Les notifications sont désactivées dans les paramètres de votre appareil. Pour recevoir des rappels, veuillez les activer dans vos paramètres.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Ouvrir les paramètres</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Activer les notifications push ?</string>
     <string name="medication_plan_overview">Aperçu des rappels de médicaments</string>
     <string name="medication_plan_reminder_duration_header">Durée</string>
     <string name="medication_plan_reminder_interval_daily">tous les jours</string>
@@ -1006,9 +1028,10 @@
     <string name="message_card_completed_shipping_content">Vos médicaments sont arrivés. Bon rétablissement !</string>
     <string name="message_card_completed_shipping_title">Commande livrée</string>
     <string name="message_card_delivery_action_tracking">Suivi des envois</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Livraison estimée</string>
-    <string name="message_card_delivery_eta_today">Aujourd\'hui, %1$s - %2$s Horloge</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> Actuellement fermé</string>
+    <string name="message_card_delivery_eta_today">Aujourd\'hui, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> actuellement fermé</string>
     <string name="message_card_delivery_incident_pharmacy_open"> actuellement ouvert</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">La pharmacie est </string>
     <string name="message_card_delivery_status_delivered">Commande livrée</string>
@@ -1016,7 +1039,7 @@
     <string name="message_card_delivery_status_in_transport_content">Suivez votre commande sur le site web du transporteur :</string>
     <string name="message_card_delivery_status_incident">La livraison est retardée.</string>
     <string name="message_card_delivery_status_incident_content">Veuillez contacter la pharmacie pour plus d\'informations.</string>
-    <string name="message_card_delivery_status_preparing">La commande est en cours de préparation.</string>
+    <string name="message_card_delivery_status_preparing">En cours d\'emballage</string>
     <string name="message_card_delivery_status_unknown">Statut de la livraison inconnu</string>
     <string name="message_card_invoice_button">Consulter la facture de pharmacie</string>
     <string name="message_card_invoice_content">Vous avez reçu une facture de pharmacie pour vos médicaments.</string>
@@ -1040,6 +1063,8 @@
     <string name="message_card_payment_method_bankaccount">Compte bancaire</string>
     <string name="message_card_payment_method_cash">paiement en espèces</string>
     <string name="message_card_payment_method_creditcard">carte de crédit</string>
+    <string name="message_card_payment_method_empty">Veuillez régler le montant directement à la pharmacie.</string>
+    <string name="message_card_payment_method_not_empty">Vous pouvez régler le montant sur place comme d\'habitude ou en ligne à l\'avance. La pharmacie propose les options de paiement en ligne suivantes :</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Inconnu</string>
     <string name="message_card_payment_methods_description">Vous pouvez régler le montant sur place comme d\'habitude ou en ligne à l\'avance. La pharmacie propose les options de paiement en ligne suivantes :</string>
@@ -1047,7 +1072,6 @@
     <string name="message_card_payment_required_title">Paiement requis</string>
     <string name="message_card_pharmacy_hint_title">Note de la pharmacie :</string>
     <string name="message_card_pickupcode_button">Code de collection</string>
-    <string name="message_card_pickupcode_content">🎉 Votre commande est prête à être retirée. Veuillez présenter le code de retrait pour identification.</string>
     <string name="message_card_pickupcode_title">Médicaments prêts à être retirés</string>
     <string name="message_card_received_title" formatted="false">%s à %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Votre commande est prête à être retirée. Veuillez présenter le code de retrait pour identification.</string>
@@ -1066,7 +1090,6 @@
     <string name="message_card_reservation_state_unknown_title">Des médicaments ont été prescrits.</string>
     <string name="message_list_time_state_hours">%s heures</string>
     <string name="message_reply_input_placeholder">Saisissez votre message</string>
-    <string name="messages_active_profile_name_prefix">Pour %s</string>
     <string name="messages_archived_label">Archivé</string>
     <string name="messages_bottombar">Nouvelles</string>
     <string name="messages_cart_title">Commande</string>
@@ -1079,9 +1102,11 @@
     <string name="messages_history_title">Nouvelles</string>
     <string name="messages_search_clear">Effacer la recherche</string>
     <string name="messages_search_hint">Messages de recherche</string>
+    <string name="messages_select_all_visible">Tout sélectionner</string>
     <string name="messages_status_picked_up">Ramassé</string>
     <string name="messages_status_ready_tomorrow">Prêt à être récupéré demain</string>
     <string name="messages_title">Messages</string>
+    <string name="messages_total_thread_count">En tout: %1$d</string>
     <string name="mini_cdw_fasttrack_next">Plus loin</string>
     <string name="mini_cdw_fasttrack_search">Recherche</string>
     <string name="mini_cdw_intro_description">Pour des raisons de sécurité, la connexion au serveur de recettes est coupée au bout de 12 heures. Pour vous reconnecter, vous aurez besoin d’une carte Santé et d’un code PIN pour chaque processus de connexion.</string>
@@ -1219,7 +1244,6 @@
     <string name="order_onb_how_to_online">Envoyer à la pharmacie</string>
     <string name="order_onb_how_to_online_desc">Réservez ou faites-vous livrer</string>
     <string name="order_onb_how_to_title">Comment racheter ?</string>
-    <string name="order_pickup_general_message">🎉 Votre commande est prête à être récupérée. Veuillez montrer ce code de retrait pour vous identifier.</string>
     <string name="orders_cart_ready">Le panier est prêt</string>
     <string name="orders_cart_ready_info">La recette a été ajoutée à votre panier. Veuillez vous rendre sur le site Web de la pharmacie pour finaliser la commande.</string>
     <string name="orders_cart_title">L\'ordre</string>
@@ -1231,6 +1255,7 @@
     <string name="orders_generic_pharmacy_name">Pharmacie</string>
     <string name="orders_history_title">Cours</string>
     <string name="orders_label_new">Nouveau</string>
+    <string name="orders_link_info">En cliquant sur ce lien, vous quitterez l\'application d\'ordonnance électronique. Ce lien vous redirigera vers le site web suivant :</string>
     <string name="orders_no_message">Veuillez contacter votre pharmacie ( %s ).</string>
     <string name="orders_no_message_title">Le message ne peut pas s\'afficher</string>
     <string name="orders_open_cart_link">lien vers votre pharmacie</string>
@@ -1498,6 +1523,8 @@
     <string name="prescription_phrase_generic">Je voudrais racheter une ordonnance allemande.</string>
     <string name="prescription_status_completed">Racheté</string>
     <string name="prescription_status_deleted">Supprimé</string>
+    <string name="prescription_status_delivered">Livré</string>
+    <string name="prescription_status_delivery_delayed">Livraison retardée</string>
     <string name="prescription_status_direct_assignment_closed">A été racheté pour vous</string>
     <string name="prescription_status_direct_assignment_ready">Sera racheté pour vous</string>
     <string name="prescription_status_expired">N\'est plus valide</string>
@@ -1505,12 +1532,15 @@
     <string name="prescription_status_in_progress">Est en cours de traitement</string>
     <string name="prescription_status_in_redemption">En rédemption</string>
     <string name="prescription_status_later_redeemable">Échangeable plus tard</string>
+    <string name="prescription_status_not_deliverable">Non disponible</string>
+    <string name="prescription_status_on_the_way">En route</string>
     <string name="prescription_status_ordered">Ordonné</string>
     <string name="prescription_status_pending">Attendre une réponse</string>
     <string name="prescription_status_ready">Rachetable</string>
     <string name="prescription_status_ready_for_pickup">Prêt à être récupéré</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Publié</string>
+    <string name="prescription_status_shipped">Expédié</string>
     <string name="prescription_status_unknown">Inconnu</string>
     <string name="prescription_unknown_problem">La recette n\'a pas pu être traitée. Veuillez réessayer ultérieurement.</string>
     <string name="prescription_unknown_problem_title">Erreur inconnue</string>

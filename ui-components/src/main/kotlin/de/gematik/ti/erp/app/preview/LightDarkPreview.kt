@@ -29,7 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
     uiMode = Configuration.UI_MODE_NIGHT_YES,
     group = "dark",
     showBackground = true,
-    fontScale = 2f
+    fontScale = 2f,
+    locale = "de"
 )
 internal annotation class BigFontDarkPreview
 
@@ -37,7 +38,8 @@ internal annotation class BigFontDarkPreview
     uiMode = Configuration.UI_MODE_NIGHT_NO,
     group = "light",
     showBackground = true,
-    fontScale = 2f
+    fontScale = 2f,
+    locale = "de"
 )
 internal annotation class BigFontLightPreview
 
@@ -45,7 +47,8 @@ internal annotation class BigFontLightPreview
     uiMode = Configuration.UI_MODE_NIGHT_NO,
     group = "light",
     heightDp = 1400,
-    showBackground = true
+    showBackground = true,
+    locale = "de"
 )
 internal annotation class LightLongPreview
 
@@ -53,19 +56,22 @@ internal annotation class LightLongPreview
     uiMode = Configuration.UI_MODE_NIGHT_YES,
     group = "dark",
     heightDp = 1400,
-    showBackground = true
+    showBackground = true,
+    locale = "de"
 )
 annotation class DarkLongPreview
 
 @Preview(
     uiMode = Configuration.UI_MODE_NIGHT_NO,
-    showBackground = true
+    showBackground = true,
+    locale = "de"
 )
 annotation class LightPreview
 
 @Preview(
     uiMode = Configuration.UI_MODE_NIGHT_YES,
-    showBackground = true
+    showBackground = true,
+    locale = "de"
 )
 private annotation class DarkPreview
 

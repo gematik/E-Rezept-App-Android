@@ -26,10 +26,8 @@ import de.gematik.ti.erp.app.pharmacy.model.OrderOptionErpModel.Delivery
 import de.gematik.ti.erp.app.pharmacy.model.OrderOptionErpModel.Online
 import de.gematik.ti.erp.app.pharmacy.model.OrderOptionErpModel.Pickup
 import de.gematik.ti.erp.app.redeem.model.ContactValidationState.Companion.redeemValidationState
-import de.gematik.ti.erp.app.redeem.model.ContactValidationState.Error.EmptyName
 import de.gematik.ti.erp.app.redeem.model.ContactValidationState.Error.EmptyPhoneNumber
 import de.gematik.ti.erp.app.redeem.model.ContactValidationState.Error.InvalidDeliveryInformation
-import de.gematik.ti.erp.app.redeem.model.ContactValidationState.Error.InvalidLine2
 import de.gematik.ti.erp.app.redeem.model.RedeemContactValidationState.MissingPersonalInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,7 +36,7 @@ class RedeemContactValidationStateTest {
 
     @Test
     fun `returns MissingOrderOption when selectedOrderOption is null`() {
-        val state = ContactValidationState.Invalid(null, setOf(EmptyName))
+        val state = ContactValidationState.Invalid(null, setOf(ContactValidationState.Error.EmptyLastName))
         assertEquals(RedeemContactValidationState.MissingOrderOption, state.redeemValidationState())
     }
 
@@ -50,7 +48,7 @@ class RedeemContactValidationStateTest {
 
     @Test
     fun `returns MissingPersonalInfo for pickup with no name`() {
-        val state = ContactValidationState.Invalid(Pickup, setOf(EmptyName))
+        val state = ContactValidationState.Invalid(Pickup, setOf(ContactValidationState.Error.EmptyLastName))
         assertEquals(MissingPersonalInfo, state.redeemValidationState())
     }
 
@@ -68,7 +66,7 @@ class RedeemContactValidationStateTest {
 
     @Test
     fun `returns MissingPersonalInfo for delivery with personal info error`() {
-        val state = ContactValidationState.Invalid(Delivery, setOf(EmptyName))
+        val state = ContactValidationState.Invalid(Delivery, setOf(ContactValidationState.Error.EmptyLastName))
         assertEquals(MissingPersonalInfo, state.redeemValidationState())
     }
 
@@ -80,7 +78,7 @@ class RedeemContactValidationStateTest {
 
     @Test
     fun `returns highest priority error in delivery`() {
-        val state = ContactValidationState.Invalid(Delivery, setOf(EmptyPhoneNumber, EmptyName, InvalidDeliveryInformation))
+        val state = ContactValidationState.Invalid(Delivery, setOf(EmptyPhoneNumber, ContactValidationState.Error.EmptyLastName, InvalidDeliveryInformation))
         // MissingPersonalInfo should have priority
         assertEquals(MissingPersonalInfo, state.redeemValidationState())
     }
@@ -99,7 +97,7 @@ class RedeemContactValidationStateTest {
 
     @Test
     fun `returns NoError for invalid state with unrelated error`() {
-        val state = ContactValidationState.Invalid(Online, setOf(InvalidLine2))
+        val state = ContactValidationState.Invalid(Online, setOf(ContactValidationState.Error.InvalidMail))
         assertEquals(RedeemContactValidationState.NoError, state.redeemValidationState())
     }
 }

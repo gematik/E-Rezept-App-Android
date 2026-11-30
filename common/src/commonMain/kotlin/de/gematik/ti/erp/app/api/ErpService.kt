@@ -104,6 +104,16 @@ interface ErpService {
         @Header("X-AccessCode") accessCode: String
     ): Response<JsonElement>
 
+    /**
+     * @param url the `next` link of a previous communication bundle, e.g.
+     * https://erp-test.zentral.erp.splitdns.ti-dienste.de/Communication?sent=gt2025-06-12T13:14:15Z&_sort=sent&_count=50&__offset=50
+     */
+    @GET
+    suspend fun getCommunicationsByUrl(
+        @Url url: String,
+        @Tag profileId: ProfileIdentifier
+    ): Response<JsonElement>
+
     @GET("Communication")
     suspend fun getCommunications(
         @Tag profileId: ProfileIdentifier,

@@ -23,7 +23,7 @@
 package de.gematik.ti.erp.app.messages.repository
 
 import de.gematik.ti.erp.app.DispatchProvider
-import de.gematik.ti.erp.app.api.ResourcePaging
+import de.gematik.ti.erp.app.api.FhirPagination
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.database.api.task.TaskLocalDataSource
 import de.gematik.ti.erp.app.fhir.FhirCommunicationBundleErpModel
@@ -37,14 +37,19 @@ import de.gematik.ti.erp.app.profile.model.ProfileErpModel
 import de.gematik.ti.erp.app.profile.repository.ProfileIdentifier
 import de.gematik.ti.erp.app.profiles.repository.ProfileRepository
 import de.gematik.ti.erp.app.task.model.TaskErpModel
+import de.gematik.ti.erp.app.utils.toFachdienstTimestampString
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
+import kotlinx.serialization.json.JsonElement
 import de.gematik.ti.erp.app.database.api.CommunicationLocalDataSource as DbCommunicationLocalDataSource
 
 private const val COMMUNICATION_MAX_PAGE_SIZE = 50
@@ -58,39 +63,58 @@ class DefaultCommunicationRepository(
     private val communicationParser: CommunicationParser,
     private val pharmacyBundleParser: PharmacyBundleParser,
     private val profiles: ProfileRepository,
-    dispatchers: DispatchProvider
-) : ResourcePaging<Unit>(dispatchers, COMMUNICATION_MAX_PAGE_SIZE), CommunicationRepository {
+    private val paginator: FhirPagination,
+    private val dispatchers: DispatchProvider
+) : CommunicationRepository {
 
-    override val tag: String = "CommunicationRepository"
+    // only one download at a time, a second one would page with the same timestamp
+    private val downloadLock = Mutex()
 
-    override suspend fun downloadCommunications(profileId: ProfileIdentifier) = downloadPaged(profileId)
-
-    override suspend fun downloadResource(
-        profileId: ProfileIdentifier,
-        timestamp: String?,
-        count: Int?
-    ): Result<ResourceResult<Unit>> =
-        taskRemoteDataSource.fetchCommunications(
-            profileId = profileId,
-            count = count,
-            lastKnownUpdate = timestamp
-        ).mapCatching { communications ->
-            val communicationErpModel = communicationParser.extract(communications)
-                ?: run {
-                    Napier.w("Failed to parse non-empty communications bundle")
-                    return@mapCatching 0
+    /**
+     * Downloads all communications sent since the last known one. The first page is requested with the `sent`
+     * timestamp, every further page by following the `next` link of the bundle until there is none.
+     */
+    override suspend fun downloadCommunications(profileId: ProfileIdentifier): Result<Unit> =
+        downloadLock.withLock {
+            withContext(dispatchers.io) {
+                runCatching {
+                    val lastKnownUpdate = syncedUpTo(profileId).toFachdienstTimestampString()
+                    paginator.paginate(
+                        onFirstPage = {
+                            taskRemoteDataSource.fetchCommunications(
+                                profileId = profileId,
+                                count = COMMUNICATION_MAX_PAGE_SIZE,
+                                lastKnownUpdate = lastKnownUpdate
+                            ).map(::parseCommunications)
+                        },
+                        onNextPage = { url ->
+                            taskRemoteDataSource.fetchCommunicationsByUrl(profileId = profileId, url = url)
+                                .map(::parseCommunications)
+                        },
+                        nextOf = { it.nextPageUrl }
+                    ) { page ->
+                        val savedCount = saveCommunicationsPage(page)
+                        Napier.d { "CommunicationRepository - Received ${page.messages.size} entries, saved $savedCount" }
+                    }
                 }
-
-            val messages = communicationErpModel.messages
-            val prescriptionMessages = messages.filter { !it.isDiga }
-            val digaMessages = messages.filter { it.isDiga }
-
-            updateDigaMessageTimestamps(digaMessages)
-            val messagesWithPharmacyNames = updatePharmacyNames(prescriptionMessages)
-            savePrescriptionMessages(communicationErpModel, messagesWithPharmacyNames)
-        }.map { savedCount ->
-            ResourceResult(savedCount, Unit)
+            }
         }
+
+    private fun parseCommunications(communications: JsonElement): FhirCommunicationBundleErpModel =
+        communicationParser.extract(communications) ?: run {
+            // nothing of this page can be saved and there is no next link to continue with
+            Napier.w("Failed to parse non-empty communications bundle")
+            FhirCommunicationBundleErpModel(total = 0, messages = emptyList())
+        }
+
+    private suspend fun saveCommunicationsPage(page: FhirCommunicationBundleErpModel): Int {
+        val prescriptionMessages = page.messages.filter { !it.isDiga }
+        val digaMessages = page.messages.filter { it.isDiga }
+
+        updateDigaMessageTimestamps(digaMessages)
+        val messagesWithPharmacyNames = updatePharmacyNames(prescriptionMessages)
+        return savePrescriptionMessages(page, messagesWithPharmacyNames)
+    }
 
     private suspend fun savePrescriptionMessages(
         bundle: FhirCommunicationBundleErpModel,
@@ -124,22 +148,27 @@ class DefaultCommunicationRepository(
     private suspend fun updatePharmacyNames(
         messages: List<FhirCommunicationEntryErpModel>
     ): List<FhirCommunicationEntryErpModel> {
+        // Most messages belong to a few pharmacies, so every pharmacy is looked up only once
+        val lookups = mutableMapOf<String, Result<String?>>()
         messages.forEach { message ->
 
             val telematikId = if (message is FhirReplyCommunicationEntryErpModel) message.sender?.identifier else message.recipient?.identifier
             if (telematikId != null) {
-                pharmacyRemoteDataSource.searchPharmacyByTelematikId(telematikId) {
-                    // ignore unauthorized here, as we are in a background sync
-                }.onSuccess { json ->
-                    val pharmacyCollection = pharmacyBundleParser.extract(json)
-                    message.pharmacyName = pharmacyCollection.entries.firstOrNull()?.name
-                }
+                lookups.getOrPut(telematikId) { searchPharmacyName(telematikId) }
+                    .onSuccess { message.pharmacyName = it }
             }
         }
         return messages
     }
 
-    override suspend fun syncedUpTo(profileId: ProfileIdentifier): Instant? =
+    private suspend fun searchPharmacyName(telematikId: String): Result<String?> =
+        pharmacyRemoteDataSource.searchPharmacyByTelematikId(telematikId) {
+            // ignore unauthorized here, as we are in a background sync
+        }.map { json ->
+            pharmacyBundleParser.extract(json).entries.firstOrNull()?.name
+        }
+
+    private suspend fun syncedUpTo(profileId: ProfileIdentifier): Instant? =
         communicationLocalDataSource.latestCommunicationTimestamp(profileId).first()
 
     override fun loadSyncedByTaskId(taskId: String): Flow<TaskErpModel.Synced.Prescription?> =
@@ -183,6 +212,10 @@ class DefaultCommunicationRepository(
 
     override suspend fun setCommunicationStatus(communicationId: String, consumed: Boolean) {
         communicationLocalDataSource.setCommunicationStatus(communicationId, consumed)
+    }
+
+    override suspend fun markOrderAsRead(orderId: String) {
+        communicationLocalDataSource.markOrderAsRead(orderId)
     }
 
     override suspend fun updatePharmacyName(communicationId: String, pharmacyName: String) {

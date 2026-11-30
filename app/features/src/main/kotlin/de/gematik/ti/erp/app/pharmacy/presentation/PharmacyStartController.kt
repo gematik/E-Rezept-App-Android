@@ -30,6 +30,7 @@ import de.gematik.ti.erp.app.pharmacy.model.SelectedFavouritePharmacyState
 import de.gematik.ti.erp.app.pharmacy.usecase.ChangePharmacyFavoriteStateUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.DeleteOverviewPharmacyUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPharmacyByTelematikIdUseCase
+import de.gematik.ti.erp.app.pharmacy.usecase.UpdatePharmacyDataUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,7 +40,8 @@ import org.kodein.di.compose.rememberInstance
 class PharmacyStartController(
     private val getPharmacyByTelematikIdUseCase: GetPharmacyByTelematikIdUseCase,
     private val changePharmacyFavoriteStateUseCase: ChangePharmacyFavoriteStateUseCase,
-    private val deleteOverviewPharmacyUseCase: DeleteOverviewPharmacyUseCase
+    private val deleteOverviewPharmacyUseCase: DeleteOverviewPharmacyUseCase,
+    private val updatePharmacyDataUseCase: UpdatePharmacyDataUseCase
 ) : Controller() {
 
     private val selectedPharmacyByTelematikId = MutableStateFlow<PharmacyErpModel?>(null)
@@ -82,6 +84,7 @@ class PharmacyStartController(
                     onSuccess = { pharmacy ->
                         if (pharmacy != null) {
                             _selectedPharmacyState.value = SelectedFavouritePharmacyState.Data(pharmacy)
+                            updatePharmacyDataUseCase(pharmacy)
                         } else {
                             _selectedPharmacyState.value = SelectedFavouritePharmacyState.Missing
                         }
@@ -103,11 +106,14 @@ fun rememberPharmacyStartController(): PharmacyStartController {
     val getPharmacyByTelematikIdUseCase by rememberInstance<GetPharmacyByTelematikIdUseCase>()
     val changePharmacyFavoriteStateUseCase by rememberInstance<ChangePharmacyFavoriteStateUseCase>()
     val deleteOverviewPharmacyUseCase by rememberInstance<DeleteOverviewPharmacyUseCase>()
+    val updatePharmacyDataUseCase by rememberInstance<UpdatePharmacyDataUseCase>()
+
     return remember {
         PharmacyStartController(
             getPharmacyByTelematikIdUseCase = getPharmacyByTelematikIdUseCase,
             changePharmacyFavoriteStateUseCase = changePharmacyFavoriteStateUseCase,
-            deleteOverviewPharmacyUseCase = deleteOverviewPharmacyUseCase
+            deleteOverviewPharmacyUseCase = deleteOverviewPharmacyUseCase,
+            updatePharmacyDataUseCase = updatePharmacyDataUseCase
         )
     }
 }

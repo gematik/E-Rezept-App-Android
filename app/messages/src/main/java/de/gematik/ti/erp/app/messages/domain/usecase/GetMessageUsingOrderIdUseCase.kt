@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 
 class GetMessageUsingOrderIdUseCase(
     private val communicationRepository: CommunicationRepository,
@@ -48,6 +49,8 @@ class GetMessageUsingOrderIdUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
+    private val pharmacyNameResolver = CachingPharmacyNameResolver(pharmacyRepository, communicationRepository)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(orderId: String): Flow<OrderUseCaseData.OrderDetail?> {
         return communicationRepository.loadDispReqCommunications(orderId)
@@ -55,10 +58,9 @@ class GetMessageUsingOrderIdUseCase(
                 val requestCommunication = communications
                     .sortedBy { it.timeStamp }
                     .firstOrNull { it.payload !is InfoAvailabilityRequestPayloadErpModel }
-                    ?: communications.minByOrNull { it.timeStamp ?: kotlinx.datetime.Instant.DISTANT_PAST }
+                    ?: communications.minByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
 
                 requestCommunication?.dispenseRequestCommunicationToOrder(
-                    communicationRepository = communicationRepository,
                     withMedicationNames = true,
                     pharmacyName = requestCommunication.pharmacyName
                 )
@@ -72,12 +74,13 @@ class GetMessageUsingOrderIdUseCase(
                     // dispense-request was already removed server-side by the time this device synced.
                     // Fall back to building the OrderDetail purely from the reply side so the order can
                     // still be opened.
+                    // The earliest reply is used, so the order is never shown as sent after one of its replies.
                     communicationRepository.loadRepliedCommunications(orderId)
                         .map { replies ->
-                            replies.firstOrNull()?.replyCommunicationToOrder(
-                                communicationRepository = communicationRepository,
+                            val earliestReply = replies.minByOrNull { it.timeStamp ?: Instant.DISTANT_FUTURE }
+                            earliestReply?.replyCommunicationToOrder(
                                 withMedicationNames = true,
-                                pharmacyName = replies.firstOrNull()?.pharmacyName
+                                pharmacyName = earliestReply.pharmacyName
                             )
                         }
                 }
@@ -86,14 +89,11 @@ class GetMessageUsingOrderIdUseCase(
     }
 
     private suspend fun CommunicationErpModel.dispenseRequestCommunicationToOrder(
-        communicationRepository: CommunicationRepository,
         withMedicationNames: Boolean,
         pharmacyName: String?
     ): OrderUseCaseData.OrderDetail {
         val taskDetailedBundles = taskDetailedBundlesByOrder(orderId, withMedicationNames)
-        val resolvedPharmacyName = pharmacyName?.takeIf { it.isNotBlank() } ?: resolvePharmacyName(
-            pharmacyRepository = pharmacyRepository,
-            communicationRepository = communicationRepository,
+        val resolvedPharmacyName = pharmacyName?.takeIf { it.isNotBlank() } ?: pharmacyNameResolver.resolve(
             communicationId = communicationId,
             telematikId = recipient
         )
@@ -105,14 +105,11 @@ class GetMessageUsingOrderIdUseCase(
     }
 
     private suspend fun CommunicationErpModel.replyCommunicationToOrder(
-        communicationRepository: CommunicationRepository,
         withMedicationNames: Boolean,
         pharmacyName: String?
     ): OrderUseCaseData.OrderDetail {
         val taskDetailedBundles = taskDetailedBundlesByOrder(orderId, withMedicationNames)
-        val resolvedPharmacyName = pharmacyName?.takeIf { it.isNotBlank() } ?: resolvePharmacyName(
-            pharmacyRepository = pharmacyRepository,
-            communicationRepository = communicationRepository,
+        val resolvedPharmacyName = pharmacyName?.takeIf { it.isNotBlank() } ?: pharmacyNameResolver.resolve(
             communicationId = communicationId,
             // The reply's `recipient` is the patient, not the pharmacy - the pharmacy is the sender.
             telematikId = senderTelematikId

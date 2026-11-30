@@ -23,6 +23,22 @@
 package de.gematik.ti.erp.app.utils
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.firstOrNull
 
 suspend fun <T> Flow<List<T>>.snapshot(): T? = firstOrNull()?.firstOrNull()
+
+/**
+ * Collects the results of a flow and calls the appropriate lambda based on the result type
+ */
+suspend fun <R, T> Flow<Result<T>>.collectResult(
+    onSuccess: (value: T) -> R,
+    onFailure: (exception: Throwable) -> R
+) {
+    collectLatest { result ->
+        result.fold(
+            onSuccess = onSuccess,
+            onFailure = onFailure
+        )
+    }
+}

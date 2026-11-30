@@ -29,6 +29,7 @@ import de.gematik.ti.erp.app.invoice.mapper.toErpModel
 import de.gematik.ti.erp.app.invoice.model.InvoiceStatusErpModel
 import de.gematik.ti.erp.app.invoice.model.PKVInvoiceErpModel
 import de.gematik.ti.erp.app.profile.repository.ProfileIdentifier
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Instant
@@ -93,9 +94,20 @@ class InvoiceLocalDataSourceV2(private val dao: InvoiceDao) : InvoiceLocalDataSo
         dao.updateConsumedStatus(taskId, consumed)
     }
 
-    override fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? {
-        // Implementation for Room
-        return null
+    override suspend fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? {
+        val invoiceModel = dao.getByTaskId(taskId)?.toErpModel()
+        return try {
+            invoiceModel?.let {
+                listOfNotNull(
+                    it.kbvBinary?.let { d -> Triple("${taskId}_verordnung.p7s", "application/pkcs7-mime", d) },
+                    it.invoiceBinary?.let { d -> Triple("${taskId}_abgabedaten.p7s", "application/pkcs7-mime", d) },
+                    it.erpPrBinary?.let { d -> Triple("${taskId}_quittung.p7s", "application/pkcs7-mime", d) }
+                )
+            }
+        } catch (e: Exception) {
+            Napier.e("Error loading invoice attachments", e)
+            null
+        }
     }
 
     override suspend fun deleteInvoiceById(taskId: String) {

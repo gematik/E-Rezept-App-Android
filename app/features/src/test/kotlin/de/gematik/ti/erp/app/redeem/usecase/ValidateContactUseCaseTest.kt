@@ -24,231 +24,198 @@ package de.gematik.ti.erp.app.redeem.usecase
 
 import de.gematik.ti.erp.app.pharmacy.model.OrderOptionErpModel
 import de.gematik.ti.erp.app.redeem.model.ContactValidationState
+import de.gematik.ti.erp.app.redeem.model.ContactValidationState.Error
 import de.gematik.ti.erp.app.shippingInfo.model.ShippingInfoErpModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private val VALID_CONTACT = ShippingInfoErpModel(
+    name = "John Doe",
+    firstname = "John",
+    lastname = "Doe",
+    street = "Main Street 123",
+    zip = "12345",
+    city = "Berlin",
+    country = "DE",
+    phone = "+49301234567",
+    mail = "john.doe@example.com",
+    deliveryInfo = "Please ring the bell"
+)
+
+private val EMPTY_CONTACT = ShippingInfoErpModel()
+
+private val INVALID_CONTACT = ShippingInfoErpModel(
+    name = "!",
+    firstname = "!",
+    lastname = "!",
+    street = "AB",
+    zip = "12",
+    city = "A",
+    country = "GER",
+    phone = "0049",
+    mail = "invalid-email",
+    deliveryInfo = ":)"
+)
+
+private val EMPTY_ERRORS_PICKUP = setOf(Error.EmptyPhoneNumber)
+
+private val EMPTY_ERRORS_DELIVERY_AND_ONLINE = setOf(
+    Error.EmptyFirstName,
+    Error.EmptyLastName,
+    Error.EmptyCountry,
+    Error.EmptyStreet,
+    Error.EmptyPostalCode,
+    Error.EmptyCity,
+    Error.EmptyPhoneNumber
+)
+
+private val INVALID_ERRORS = setOf(
+    Error.InvalidFirstName,
+    Error.InvalidLastName,
+    Error.InvalidCountry,
+    Error.InvalidStreet,
+    Error.InvalidPostalCode,
+    Error.InvalidCity,
+    Error.InvalidPhoneNumber,
+    Error.InvalidMail,
+    Error.InvalidDeliveryInformation
+)
+
 class ValidateContactUseCaseTest {
     private val useCase = ValidateContactUseCase()
 
-    private fun validContact() = ShippingInfoErpModel(
-        name = "John Doe",
-        firstname = "John",
-        lastname = "Doe",
-        street = "Main Street 123",
-        addressDetail = "2nd Floor",
-        zip = "12345",
-        city = "Berlin",
-        country = "DE",
-        phone = "+49301234567",
-        mail = "john.doe@example.com",
-        deliveryInfo = "Please ring the bell"
-    )
-
     @Test
-    fun `valid contact with delivery should return Valid`() {
-        val result = useCase(validContact(), OrderOptionErpModel.Delivery)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result)
+    fun `pickup with empty contact returns Invalid with only EmptyPhoneNumber`() {
+        val result = useCase(EMPTY_CONTACT, OrderOptionErpModel.Pickup)
+        assertEquals(ContactValidationState.Invalid(OrderOptionErpModel.Pickup, EMPTY_ERRORS_PICKUP), result)
     }
 
     @Test
-    fun `pickup order skips contact validation if address exists`() {
-        val contact = validContact()
-        val result = useCase(contact, OrderOptionErpModel.Pickup)
+    fun `pickup with invalid contact returns Invalid with all invalid errors`() {
+        val result = useCase(INVALID_CONTACT, OrderOptionErpModel.Pickup)
+        assertEquals(ContactValidationState.Invalid(OrderOptionErpModel.Pickup, INVALID_ERRORS), result)
+    }
+
+    @Test
+    fun `pickup with valid contact returns Valid`() {
+        val result = useCase(VALID_CONTACT, OrderOptionErpModel.Pickup)
         assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Pickup), result)
     }
 
     @Test
-    fun `invalid contact with multiple errors returns Invalid with proper set`() {
-        val contact = ShippingInfoErpModel(
-            name = "",
-            firstname = "",
-            lastname = "",
-            street = "",
-            addressDetail = "#@!",
-            zip = "12",
-            city = "",
-            country = "",
-            phone = "abc",
-            mail = "invalid-email",
-            deliveryInfo = "!"
+    fun `delivery with empty contact returns Invalid with all required empty errors`() {
+        val result = useCase(EMPTY_CONTACT, OrderOptionErpModel.Delivery)
+        assertEquals(ContactValidationState.Invalid(OrderOptionErpModel.Delivery, EMPTY_ERRORS_DELIVERY_AND_ONLINE), result)
+    }
+
+    @Test
+    fun `delivery with invalid contact returns Invalid with all invalid errors`() {
+        val result = useCase(INVALID_CONTACT, OrderOptionErpModel.Delivery)
+        assertEquals(ContactValidationState.Invalid(OrderOptionErpModel.Delivery, INVALID_ERRORS), result)
+    }
+
+    @Test
+    fun `delivery with valid contact returns Valid`() {
+        val result = useCase(VALID_CONTACT, OrderOptionErpModel.Delivery)
+        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result)
+    }
+
+    @Test
+    fun `online with empty contact returns Invalid with all required empty errors`() {
+        val result = useCase(EMPTY_CONTACT, OrderOptionErpModel.Online)
+        assertEquals(ContactValidationState.Invalid(OrderOptionErpModel.Online, EMPTY_ERRORS_DELIVERY_AND_ONLINE), result)
+    }
+
+    @Test
+    fun `online with invalid contact returns Invalid with all invalid errors`() {
+        val result = useCase(INVALID_CONTACT, OrderOptionErpModel.Online)
+        assertEquals(ContactValidationState.Invalid(OrderOptionErpModel.Online, INVALID_ERRORS), result)
+    }
+
+    @Test
+    fun `online with valid contact returns Valid`() {
+        val result = useCase(VALID_CONTACT, OrderOptionErpModel.Online)
+        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Online), result)
+    }
+
+    @Test
+    fun `phone number with up to 32 backend characters is valid`() {
+        // "+49" -> "0049" (4 chars) + 28 national digits = 32 chars in backend format
+        val maxPhone = "+49" + "1".repeat(28)
+        val result = useCase(VALID_CONTACT.copy(phone = maxPhone), OrderOptionErpModel.Online)
+        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Online), result)
+    }
+
+    @Test
+    fun `phone number exceeding 32 backend characters is invalid`() {
+        // "+49" -> "0049" (4 chars) + 29 national digits = 33 chars in backend format
+        val tooLongPhone = "+49" + "1".repeat(29)
+        val result = useCase(VALID_CONTACT.copy(phone = tooLongPhone), OrderOptionErpModel.Online)
+        assertEquals(
+            ContactValidationState.Invalid(OrderOptionErpModel.Online, setOf(Error.InvalidPhoneNumber)),
+            result
         )
+    }
 
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        val expectedErrors = setOf(
-            ContactValidationState.Error.EmptyName,
-            ContactValidationState.Error.EmptyLine1,
-            ContactValidationState.Error.InvalidLine2,
-            ContactValidationState.Error.InvalidPostalCode,
-            ContactValidationState.Error.EmptyCity,
-            ContactValidationState.Error.InvalidPhoneNumber,
-            ContactValidationState.Error.InvalidMail
+    @Test
+    fun `phone number with fewer than 4 national digits is invalid`() {
+        val tooShortPhone = "+49123"
+        val result = useCase(VALID_CONTACT.copy(phone = tooShortPhone), OrderOptionErpModel.Online)
+        assertEquals(
+            ContactValidationState.Invalid(OrderOptionErpModel.Online, setOf(Error.InvalidPhoneNumber)),
+            result
         )
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assertEquals(expectedErrors, errors)
     }
 
     @Test
-    fun `phone without plus prefix returns InvalidPhoneNumber`() {
-        val contact = validContact().copy(phone = "0301234567")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assert(ContactValidationState.Error.InvalidPhoneNumber in errors)
+    fun `phone number with minimum 4 national digits is valid`() {
+        val minPhone = "+491234"
+        val result = useCase(VALID_CONTACT.copy(phone = minPhone), OrderOptionErpModel.Online)
+        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Online), result)
     }
 
     @Test
-    fun `valid international phone number with different country calling code returns Valid`() {
-        val contact = validContact().copy(phone = "+4312345678")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result)
+    fun `phone number with separators dash slash apostrophe or plus inside is invalid`() {
+        listOf("+49123-4567", "+49 30 / 1234567", "+49'30'1234567", "+49-30-1234567", "+49+301234567", "-/'")
+            .forEach { phone ->
+                val result = useCase(VALID_CONTACT.copy(phone = phone), OrderOptionErpModel.Online)
+                assertEquals(
+                    ContactValidationState.Invalid(OrderOptionErpModel.Online, setOf(Error.InvalidPhoneNumber)),
+                    result,
+                    "phone: $phone"
+                )
+            }
     }
 
     @Test
-    fun `phone with only country calling code returns EmptyPhoneNumber`() {
-        val contact = validContact().copy(phone = "+49")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assert(ContactValidationState.Error.EmptyPhoneNumber in errors)
+    fun `phone number with digits and whitespace only is valid`() {
+        listOf("+49301234567", "+49 30 1234567").forEach { phone ->
+            val result = useCase(VALID_CONTACT.copy(phone = phone), OrderOptionErpModel.Online)
+            assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Online), result, "phone: $phone")
+        }
     }
 
     @Test
-    fun `invalid country code returns InvalidCountry`() {
-        val contact = validContact().copy(country = "GER")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assert(ContactValidationState.Error.InvalidCountry in errors)
+    fun `phone number with letters or other characters is invalid`() {
+        listOf("+49123a4567", "+49123.4567", "+49(123)4567", "+49123*4567").forEach { phone ->
+            val result = useCase(VALID_CONTACT.copy(phone = phone), OrderOptionErpModel.Online)
+            assertEquals(
+                ContactValidationState.Invalid(OrderOptionErpModel.Online, setOf(Error.InvalidPhoneNumber)),
+                result,
+                "phone: $phone"
+            )
+        }
     }
 
     @Test
-    fun `separate firstname and lastname validated correctly`() {
-        val contact = validContact().copy(name = "", firstname = "Erika", lastname = "")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assert(ContactValidationState.Error.EmptyLastName in errors)
-    }
-
-    @Test
-    fun `contact with only delivery information invalid returns only delivery info error`() {
-        val contact = validContact().copy(deliveryInfo = "!@#")
-
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        val expectedErrors = setOf(ContactValidationState.Error.InvalidDeliveryInformation)
-        assert(result is ContactValidationState.Invalid)
-        assertEquals(expectedErrors, (result as ContactValidationState.Invalid).errors)
-    }
-
-    @Test
-    fun `pickup order requires phone number or mail in commResV3 mode`() {
-        val contact = validContact().copy(phone = "", mail = "")
-        val result = useCase(contact, OrderOptionErpModel.Pickup, isCommResV3 = true)
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assert(ContactValidationState.Error.EmptyPhoneNumber in errors)
-    }
-
-    @Test
-    fun `phone with spaces is valid`() {
-        val contact = validContact().copy(phone = "+49 171 1234567")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result)
-    }
-
-    @Test
-    fun `street less than 3 chars returns InvalidLine1`() {
-        val contact = validContact().copy(street = "AB")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assert(ContactValidationState.Error.InvalidLine1 in errors)
-    }
-
-    @Test
-    fun `street up to 100 chars is valid`() {
-        val contact = validContact().copy(street = "A".repeat(100))
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result)
-    }
-
-    @Test
-    fun `postal code between 3 and 10 chars is valid`() {
-        val contact = validContact().copy(zip = "1234567890")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result)
-    }
-
-    @Test
-    fun `pickup order with only telephone number is valid`() {
-        val contact = ShippingInfoErpModel(
-            name = "",
-            street = "",
-            zip = "",
-            city = "",
-            country = "",
-            phone = "+491701234567",
-            mail = "",
-            deliveryInfo = ""
-        )
-        val result = useCase(contact, OrderOptionErpModel.Pickup)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Pickup), result)
-    }
-
-    @Test
-    fun `city between 2 and 100 chars is valid`() {
-        val contactShort = validContact().copy(city = "A")
-        val resultShort = useCase(contactShort, OrderOptionErpModel.Delivery)
-        assert(resultShort is ContactValidationState.Invalid)
-
-        val contact100 = validContact().copy(city = "A".repeat(100))
-        val result100 = useCase(contact100, OrderOptionErpModel.Delivery)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result100)
-    }
-
-    @Test
-    fun `delivery info longer than 100 chars returns InvalidDeliveryInformation`() {
-        val contact = validContact().copy(deliveryInfo = "A".repeat(101))
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-
-        assert(result is ContactValidationState.Invalid)
-        val errors = (result as ContactValidationState.Invalid).errors
-        assert(ContactValidationState.Error.InvalidDeliveryInformation in errors)
-    }
-
-    @Test
-    fun `phone number up to 32 chars is valid`() {
-        val contact = validContact().copy(phone = "+4912345678901234567890123456789")
-        val result = useCase(contact, OrderOptionErpModel.Delivery)
-        assertEquals(ContactValidationState.Valid(OrderOptionErpModel.Delivery), result)
-    }
-
-    @Test
-    fun `empty phone number or spaces returns EmptyPhoneNumber`() {
-        val emptyContact = validContact().copy(phone = "")
-        val emptyResult = useCase(emptyContact, OrderOptionErpModel.Delivery)
-        assert(emptyResult is ContactValidationState.Invalid)
-        assert(ContactValidationState.Error.EmptyPhoneNumber in (emptyResult as ContactValidationState.Invalid).errors)
-
-        val spacesContact = validContact().copy(phone = "   ")
-        val spacesResult = useCase(spacesContact, OrderOptionErpModel.Delivery)
-        assert(spacesResult is ContactValidationState.Invalid)
-        assert(ContactValidationState.Error.EmptyPhoneNumber in (spacesResult as ContactValidationState.Invalid).errors)
-
-        val callingCodeOnlyContact = validContact().copy(phone = "+49 ")
-        val callingCodeOnlyResult = useCase(callingCodeOnlyContact, OrderOptionErpModel.Delivery)
-        assert(callingCodeOnlyResult is ContactValidationState.Invalid)
-        assert(ContactValidationState.Error.EmptyPhoneNumber in (callingCodeOnlyResult as ContactValidationState.Invalid).errors)
+    fun `plus sign is only valid as leading character of the phone number`() {
+        listOf("+49+1234567", "49+1234567", "004930-1234567").forEach { phone ->
+            val result = useCase(VALID_CONTACT.copy(phone = phone), OrderOptionErpModel.Online)
+            assertEquals(
+                ContactValidationState.Invalid(OrderOptionErpModel.Online, setOf(Error.InvalidPhoneNumber)),
+                result,
+                "phone: $phone"
+            )
+        }
     }
 }

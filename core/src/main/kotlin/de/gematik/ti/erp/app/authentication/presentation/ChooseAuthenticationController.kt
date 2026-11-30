@@ -198,6 +198,8 @@ abstract class ChooseAuthenticationController(
         error: AuthenticationResult.Error,
         profileId: ProfileIdentifier
     ) {
+        // the login is over, so the refreshing indicator started by the biometric prompt ends
+        isProfileRefreshingEvent.trigger(false)
         when (error) {
             is AuthenticationResult.Error.ResetError -> {
                 Napier.i(tag = TAG) { "Removing authentication data from database" }

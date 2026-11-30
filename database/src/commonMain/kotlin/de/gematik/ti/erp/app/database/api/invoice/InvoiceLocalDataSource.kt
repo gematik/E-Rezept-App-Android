@@ -38,7 +38,7 @@ interface InvoiceLocalDataSource {
     fun getInvoiceTaskIdAndConsumedStatus(profileId: ProfileIdentifier): Flow<List<InvoiceStatusErpModel>>
     fun getAllUnreadInvoices(): Flow<List<InvoiceStatusErpModel>>
     suspend fun updateInvoiceCommunicationStatus(taskId: String, consumed: Boolean)
-    fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>?
+    suspend fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>?
     suspend fun deleteInvoiceById(taskId: String)
     fun hasUnreadInvoiceMessages(taskIds: List<String>): Flow<Boolean>
 }

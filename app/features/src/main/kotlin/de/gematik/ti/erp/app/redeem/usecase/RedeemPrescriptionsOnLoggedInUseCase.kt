@@ -30,6 +30,7 @@ import de.gematik.ti.erp.app.communication.model.payload.DispenseRequestCommunic
 import de.gematik.ti.erp.app.debug.repository.CommunicationVersionRepository
 import de.gematik.ti.erp.app.fhir.communication.CommunicationDispenseRequest.createCommunicationDispenseRequest
 import de.gematik.ti.erp.app.fhir.constant.communication.FhirCommunicationConstants
+import de.gematik.ti.erp.app.fhir.constant.communication.FhirCommunicationVersions.CommunicationPayloadVersion
 import de.gematik.ti.erp.app.pharmacy.mapper.toRedeemOption
 import de.gematik.ti.erp.app.pharmacy.model.OrderOptionErpModel
 import de.gematik.ti.erp.app.pharmacy.model.PharmacyDetailsErpModel
@@ -39,6 +40,14 @@ import de.gematik.ti.erp.app.pharmacy.repository.PharmacyRepository
 import de.gematik.ti.erp.app.prescription.repository.TaskOperationsRepository
 import de.gematik.ti.erp.app.profile.repository.ProfileIdentifier
 import de.gematik.ti.erp.app.redeem.model.BaseRedeemState
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.COUNTRY_CODE_LENGTH
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.MAX_CITY_LENGTH
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.MAX_HINT_TEXT_LENGTH
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.MAX_MAIL_LENGTH
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.MAX_NAME_PART_LENGTH
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.MAX_PHONE_LENGTH
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.MAX_POSTAL_CODE_LENGTH
+import de.gematik.ti.erp.app.redeem.model.ContactValidationRules.MAX_STREET_LENGTH
 import de.gematik.ti.erp.app.redeem.model.RedeemedPrescriptionState
 import de.gematik.ti.erp.app.shippingInfo.model.ShippingInfoErpModel
 import de.gematik.ti.erp.app.utils.formatPhoneForBackend
@@ -53,6 +62,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /**
  * 1. Inform the UI on the process start
@@ -112,14 +122,14 @@ class RedeemPrescriptionsOnLoggedInUseCase(
                 val communicationVersion = communicationVersionRepository.getCommunicationVersion()
                 Napier.i(tag = "fhir-parser") { "Communication version used for dispense request: $communicationVersion" }
 
-                val communicationPayloadVersion = "3"
+                val communicationPayloadVersion = CommunicationPayloadVersion.PRODUCTION_DEFAULT
 
                 prescriptionOrderInfos
                     .map { prescriptionOrderInfo ->
                         async {
                             val (flowTypeCode, flowTypeDisplay) = FhirCommunicationConstants.determineFlowType(prescriptionOrderInfo.taskId)
 
-                            val payloadContent = if (communicationPayloadVersion == "3") {
+                            val payloadContent = if (communicationPayloadVersion == CommunicationPayloadVersion.V_3) {
                                 val firstnameStr = contact.resolvedFirstname().trim().takeUnless { it.isBlank() }
                                 val lastnameStr = contact.resolvedLastname().trim().takeUnless { it.isBlank() }
                                 val country = contact.country.trim().uppercase().takeUnless { it.isBlank() }
@@ -129,23 +139,24 @@ class RedeemPrescriptionsOnLoggedInUseCase(
                                 val hintStr = contact.deliveryInfo.trim().takeUnless { it.isBlank() }
                                 val mailStr = contact.mail.trim().takeUnless { it.isBlank() }
                                 DispenseRequestCommunicationPayloadV3ErpModel(
-                                    transactionID = orderId,
+                                    // every task of the order gets its own transactionID, the pharmacy replies per task with it
+                                    transactionID = UUID.randomUUID().toString(),
                                     supplyOptionsType = redeemOption.toRedeemOption(),
-                                    firstname = firstnameStr?.let { truncate(it, 45) },
-                                    lastname = lastnameStr?.let { truncate(it, 45) },
-                                    address = addressStr?.let { truncate(it, 100) },
-                                    postcode = postcodeStr?.let { truncate(it, 10) },
-                                    city = cityStr?.let { truncate(it, 100) },
-                                    country = country?.let { truncate(country, 2) },
-                                    hint = hintStr?.let { truncate(it, 100) },
-                                    phone = truncate(contact.phone.formatPhoneForBackend(), 32),
-                                    mail = mailStr?.let { truncate(it, 70) }
+                                    firstname = firstnameStr?.let { truncate(it, MAX_NAME_PART_LENGTH) },
+                                    lastname = lastnameStr?.let { truncate(it, MAX_NAME_PART_LENGTH) },
+                                    address = addressStr?.let { truncate(it, MAX_STREET_LENGTH) },
+                                    postcode = postcodeStr?.let { truncate(it, MAX_POSTAL_CODE_LENGTH) },
+                                    city = cityStr?.let { truncate(it, MAX_CITY_LENGTH) },
+                                    country = country?.let { truncate(country, COUNTRY_CODE_LENGTH) },
+                                    hint = hintStr?.let { truncate(it, MAX_HINT_TEXT_LENGTH) },
+                                    phone = truncate(contact.phone.formatPhoneForBackend(), MAX_PHONE_LENGTH),
+                                    mail = mailStr?.let { truncate(it, MAX_MAIL_LENGTH) }
                                 )
                             } else {
                                 DispenseRequestCommunicationPayloadV1ErpModel(
                                     supplyOptionsType = redeemOption.toRedeemOption(),
                                     name = sanitizeName(contact.resolvedName()),
-                                    address = listOf(contact.street, contact.addressDetail, contact.zip, contact.city),
+                                    address = listOf(contact.street, contact.zip, contact.city),
                                     phone = contact.phone.formatPhoneForBackend(),
                                     hint = contact.deliveryInfo
                                 )

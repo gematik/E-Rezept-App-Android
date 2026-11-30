@@ -29,6 +29,7 @@ import de.gematik.ti.erp.app.messages.ui.preview.MessagePreviewMocks.MOCK_PRESCR
 import de.gematik.ti.erp.app.messages.ui.preview.MessagePreviewMocks.MOCK_PRESCRIPTION_03
 import de.gematik.ti.erp.app.messages.ui.preview.MessageSheetsPreviewData.DELIVERY_STATUS_MESSAGE_PREVIEW
 import de.gematik.ti.erp.app.messages.ui.preview.MessageSheetsPreviewData.EMPTY_MESSAGE_PREVIEW
+import de.gematik.ti.erp.app.messages.ui.preview.MessageSheetsPreviewData.MESSAGE_WITH_URL_PREVIEW
 import de.gematik.ti.erp.app.messages.ui.preview.MessageSheetsPreviewData.PICK_DMC_CODE_MESSAGE_PREVIEW
 import de.gematik.ti.erp.app.messages.ui.preview.MessageSheetsPreviewData.PICK_DMC_HR_CODE_MESSAGE_NO_MSG_PAYLOAD_WITH_LINK_PREVIEW
 import de.gematik.ti.erp.app.messages.ui.preview.MessageSheetsPreviewData.PICK_DMC_HR_CODE_MESSAGE_PREVIEW
@@ -59,7 +60,8 @@ class MessagesPreviewParameterProvider : PreviewParameterProvider<OrderUseCaseDa
         PICK_DMC_HR_CODE_MESSAGE_WITH_MSG_PAYLOAD_WITH_LINK_PREVIEW,
         PICK_DMC_HR_CODE_MESSAGE_NO_MSG_PAYLOAD_WITH_LINK_PREVIEW,
         REPLIED_PICK_DMC_HR_CODE_MESSAGE_NO_MSG_PAYLOAD_WITH_LINK_PREVIEW,
-        DELIVERY_STATUS_MESSAGE_PREVIEW
+        DELIVERY_STATUS_MESSAGE_PREVIEW,
+        MESSAGE_WITH_URL_PREVIEW
     )
 }
 
@@ -125,7 +127,7 @@ object MessageSheetsPreviewData {
         sentOn = time,
         content = null,
         pickUpCodeDMC = "pickUpCodeDMC",
-        pickUpCodeHR = "pickUpCodeHR",
+        pickUpCodeHR = "630E9D44-A0C1-43D9-B503-3F32C3F99C4A",
         link = null,
         consumed = false,
         prescriptions = emptyList()
@@ -192,13 +194,13 @@ object MessageSheetsPreviewData {
         )
     )
 
-    private val MESSAGE_WITH_URL_PREVIEW = OrderUseCaseData.Message(
+    val MESSAGE_WITH_URL_PREVIEW = OrderUseCaseData.Message(
         communicationId = "123",
         sentOn = time,
         content = null,
         pickUpCodeDMC = null,
         pickUpCodeHR = null,
-        link = "https://this.is.a.link.de",
+        link = "https://www.musterapotheke.de",
         consumed = false,
         prescriptions = listOf(
             MOCK_PRESCRIPTION_01

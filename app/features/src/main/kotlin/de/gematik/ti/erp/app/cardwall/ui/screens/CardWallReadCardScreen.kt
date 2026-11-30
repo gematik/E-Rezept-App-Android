@@ -85,7 +85,9 @@ class CardWallReadCardScreen(
         }
 
         var nfcEnabled by remember { mutableStateOf(cardWallController.isNfcEnabled()) }
-        NfcEnabledEffect { nfcEnabled = true }
+        NfcEnabledEffect(
+            onNfcDisabled = { nfcEnabled = false }
+        ) { nfcEnabled = true }
 
         // Nfc reader mode is only enabled in this screen and is disabled when leaving the screen.
         // Keyed on nfcEnabled so that reader mode is re-enabled after the user returns from NFC settings.

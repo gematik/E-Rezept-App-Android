@@ -22,12 +22,14 @@
 
 package de.gematik.ti.erp.app.messages.presentation
 
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesController
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesDependencies
+import de.gematik.ti.erp.app.base.presentation.rememberRefreshResourcesDependencies
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.gematik.ti.erp.app.base.ContextExtensions.getCurrentLocale
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
@@ -43,6 +45,7 @@ import de.gematik.ti.erp.app.messages.domain.usecase.UpdateInvoicesByOrderIdAndT
 import de.gematik.ti.erp.app.messages.mapper.toMessageList
 import de.gematik.ti.erp.app.pharmacy.model.PharmacyDetailsErpModel
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPharmacyByTelematikIdUseCase
+import de.gematik.ti.erp.app.pharmacy.usecase.UpdatePharmacyDataUseCase
 import de.gematik.ti.erp.app.profile.model.ProfileErpModel
 import de.gematik.ti.erp.app.translation.domain.model.TranslationState
 import de.gematik.ti.erp.app.translation.usecase.DownloadLanguageModelUseCase
@@ -53,6 +56,7 @@ import de.gematik.ti.erp.app.translation.usecase.TranslateTextUseCase
 import de.gematik.ti.erp.app.utils.uistate.UiState
 import de.gematik.ti.erp.app.utils.uistate.UiState.Companion.isDataState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,6 +69,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.kodein.di.compose.rememberInstance
 
 @Stable
@@ -83,8 +88,10 @@ class OrderMessageDetailController(
     private val isTargetLanguageSetUseCase: IsTargetLanguageSetUseCase,
     private val toggleTranslationConsentUseCase: ToggleTranslationConsentUseCase,
     private val downloadedLanguagesUseCase: DownloadLanguageModelUseCase,
-    private val translateTextUseCase: TranslateTextUseCase
-) : AndroidViewModel(application) {
+    private val translateTextUseCase: TranslateTextUseCase,
+    private val updatePharmacyDataUseCase: UpdatePharmacyDataUseCase,
+    refreshDependencies: RefreshResourcesDependencies
+) : RefreshResourcesController(refreshDependencies) {
     private val selectedAppLanguage = application.resources.configuration.locales[0].language
     private val isTargetLanguageSet: Flow<Boolean> by lazy { isTargetLanguageSetUseCase.invoke() }
     private val isTranslationEnabled: Flow<Boolean> by lazy { getTranslationConsentUseCase.invoke() }
@@ -207,15 +214,13 @@ class OrderMessageDetailController(
 
     fun consumeAllMessages(onMessagesConsumed: () -> Unit = {}) {
         viewModelScope.launch {
-            // Marks the replied messages as read
-            _messages.value.data?.forEach { message ->
-                updateCommunicationConsumedStatusUseCase(CommunicationIdentifier.Communication(message.communicationId))
-            }
-
-            // Marks the dispense request and invoice messages as read
+            // Marks the dispense request, the replied messages and the invoice messages as read. Must finish even
+            // when the screen is left right away, otherwise the order stays unread.
             _order.value.data?.let { orderDetail ->
-                updateCommunicationConsumedStatusUseCase(CommunicationIdentifier.Order(orderDetail.orderId))
-                updateInvoicesByOrderIdAndTaskIdUseCase(orderDetail.orderId)
+                withContext(NonCancellable) {
+                    updateCommunicationConsumedStatusUseCase(CommunicationIdentifier.Order(orderDetail.orderId))
+                    updateInvoicesByOrderIdAndTaskIdUseCase(orderDetail.orderId)
+                }
             }
 
             onMessagesConsumed()
@@ -231,12 +236,31 @@ class OrderMessageDetailController(
         _translationInProgress.value = _translationInProgress.value.mapValues { false }
     }
 
-    private fun loadOrdersAndInvoiceMessage() {
+    override fun onRefreshed() = reloadOrderAndMessages()
+
+    /**
+     * Reloads the order and its messages after new communications were downloaded (pull to refresh).
+     * New messages are shown as unread and marked as read right away, like when opening the screen.
+     */
+    fun reloadOrderAndMessages() {
         viewModelScope.launch {
-            val result = runCatching {
-                getMessageUsingOrderIdUseCase(orderId)
-            }
-            result.fold(onSuccess = { orderList ->
+            fetchOrder()
+            // the order may be unchanged while new replies arrived, so the replies are loaded again explicitly
+            _order.value.data?.let { fetchReplyMessages(it) }
+            consumeAllMessages()
+        }
+    }
+
+    private fun loadOrdersAndInvoiceMessage() {
+        viewModelScope.launch { fetchOrder() }
+    }
+
+    private suspend fun fetchOrder() {
+        val result = runCatching {
+            getMessageUsingOrderIdUseCase(orderId)
+        }
+        result.fold(
+            onSuccess = { orderList ->
                 val order = orderList.firstOrNull() ?: run {
                     _order.value = UiState.Empty()
                     return@fold
@@ -244,39 +268,40 @@ class OrderMessageDetailController(
 
                 _order.value = UiState.Data(order)
                 getPharmacy(order.pharmacy.id)
-            }, onFailure = {
-                    _order.value = UiState.Error(it)
-                    _pharmacy.value = UiState.Error(it)
-                })
-        }
+            },
+            onFailure = {
+                _order.value = UiState.Error(it)
+                _pharmacy.value = UiState.Error(it)
+            }
+        )
     }
 
     private fun loadReplyMessages() {
         viewModelScope.launch {
             _order.collect { state ->
                 if (!state.isDataState) return@collect
-
-                val data = state.data ?: return@collect
-                val telematikId = data.pharmacy.id
-                val result = runCatching {
-                    getRepliedMessagesUseCase(orderId, telematikId).firstOrNull()
-                }
-                result.fold(
-                    onSuccess = { messages ->
-                        val messageList = messages.orEmpty()
-                        if (messageList.isEmpty()) {
-                            _messages.value = UiState.Empty()
-                            return@collect
-                        }
-                        val newMessageList = messageList.toMessageList(data)
-                        _messages.value = UiState.Data(newMessageList)
-                    },
-                    onFailure = {
-                        _messages.value = UiState.Error(it)
-                    }
-                )
+                state.data?.let { fetchReplyMessages(it) }
             }
         }
+    }
+
+    private suspend fun fetchReplyMessages(order: OrderUseCaseData.OrderDetail) {
+        val result = runCatching {
+            getRepliedMessagesUseCase(orderId, order.pharmacy.id).firstOrNull()
+        }
+        result.fold(
+            onSuccess = { messages ->
+                val messageList = messages.orEmpty()
+                _messages.value = if (messageList.isEmpty()) {
+                    UiState.Empty()
+                } else {
+                    UiState.Data(messageList.toMessageList(order))
+                }
+            },
+            onFailure = {
+                _messages.value = UiState.Error(it)
+            }
+        )
     }
 
     private fun loadSentReplyMessages() {
@@ -292,6 +317,7 @@ class OrderMessageDetailController(
             getPharmacyByTelematikIdUseCase(telematikId).fold(onSuccess = { pharmacy ->
                 if (pharmacy != null) {
                     _pharmacy.value = UiState.Data(pharmacy)
+                    updatePharmacyDataUseCase(pharmacy)
                 } else {
                     _pharmacy.value = UiState.Empty()
                 }
@@ -327,9 +353,11 @@ fun rememberOrderMessageDetailController(
     val translateTextUseCase by rememberInstance<TranslateTextUseCase>()
     val toggleTranslationConsentUseCase by rememberInstance<ToggleTranslationConsentUseCase>()
     val downloadedLanguagesUseCase by rememberInstance<DownloadLanguageModelUseCase>()
+    val updatePharmacyDataUseCase by rememberInstance<UpdatePharmacyDataUseCase>()
     val application = LocalContext.current.applicationContext as Application
+    val refreshDependencies = rememberRefreshResourcesDependencies()
 
-    val controller = remember(orderId) {
+    val controller = remember(orderId, refreshDependencies) {
         OrderMessageDetailController(
             orderId = orderId,
             getRepliedMessagesUseCase = getRepliedMessagesUseCase,
@@ -345,7 +373,9 @@ fun rememberOrderMessageDetailController(
             getTranslationConsentUseCase = getTranslationConsentUseCase,
             toggleTranslationConsentUseCase = toggleTranslationConsentUseCase,
             downloadedLanguagesUseCase = downloadedLanguagesUseCase,
-            application = application
+            updatePharmacyDataUseCase = updatePharmacyDataUseCase,
+            application = application,
+            refreshDependencies = refreshDependencies
         )
     }
     controller.CancelScopeOnDispose()

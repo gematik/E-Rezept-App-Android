@@ -24,13 +24,11 @@
 
 package de.gematik.ti.erp.app.demomode.repository.orders
 
-import de.gematik.ti.erp.app.api.ResourcePaging
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel.CommunicationProfile.ErxCommunicationReply
 import de.gematik.ti.erp.app.demomode.datasource.DemoModeDataSource
 import de.gematik.ti.erp.app.demomode.datasource.INDEX_OUT_OF_BOUNDS
-import de.gematik.ti.erp.app.demomode.datasource.data.DemoConstants.longerRandomTimeToday
 import de.gematik.ti.erp.app.demomode.extensions.demo
 import de.gematik.ti.erp.app.demomode.model.DemoModeProfileLinkedCommunication
 import de.gematik.ti.erp.app.demomode.model.toProfile
@@ -57,9 +55,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
 import java.util.UUID
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -108,31 +104,27 @@ class DemoCommunicationRepository(
                     )
                 }
             }
-            communications
+            communications.addFollowUpReplies(profileId)
+            // a new list, otherwise the state flow sees the same instance and observers are not updated
+            communications.toMutableList()
         }
         delay(1000.milliseconds) // simulates a network delay of one second
         Result.success(Unit)
     }
 
     /**
-     * Synced task communication
+     * Adds the next follow-up reply of the pharmacy to every order of [profileId], until all were sent, so that
+     * every pull to refresh in the message screens brings something new.
      */
-    override suspend fun downloadResource(
-        profileId: ProfileIdentifier,
-        timestamp: String?,
-        count: Int?
-    ) = withContext(dispatcher) {
-        Result.success(ResourcePaging.ResourceResult(0, Unit))
-    }
-
-    override suspend fun syncedUpTo(profileId: ProfileIdentifier): Instant? =
-        withContext(dispatcher) {
-            val isSynced = Random.nextBoolean()
-            when {
-                isSynced -> longerRandomTimeToday
-                else -> null
+    private fun MutableList<DemoModeProfileLinkedCommunication>.addFollowUpReplies(profileId: ProfileIdentifier) {
+        filter { it.profileId == profileId && it.profile == ErxCommunicationDispReq }
+            .distinctBy { it.orderId }
+            .mapNotNull { request ->
+                val sent = count { DemoModeDataSource.isFollowUpReply(it, request.orderId) }
+                DemoModeDataSource.followUpReplyCommunication(request = request, index = sent)
             }
-        }
+            .forEach(::add)
+    }
 
     override fun loadSyncedByTaskId(taskId: String): Flow<TaskErpModel.Synced.Prescription?> =
         try {
@@ -311,6 +303,22 @@ class DemoCommunicationRepository(
                     } else {
                         communication
                     }
+                }.toMutableList()
+            }
+        }
+    }
+
+    override suspend fun markOrderAsRead(orderId: String) {
+        withContext(dispatcher) {
+            dataSource.communications.update { communications ->
+                val taskIds = communications.filter { it.orderId == orderId }.mapTo(mutableSetOf()) { it.taskId }
+                communications.map { communication ->
+                    val isOfOrder = when (communication.profile) {
+                        ErxCommunicationDispReq -> communication.orderId == orderId
+                        ErxCommunicationReply -> communication.taskId in taskIds
+                        else -> false
+                    }
+                    if (isOfOrder) communication.copy(consumed = true) else communication
                 }.toMutableList()
             }
         }

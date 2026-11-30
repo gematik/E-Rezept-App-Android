@@ -25,6 +25,7 @@ package de.gematik.ti.erp.app.messages.mapper
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationAvailabilityResponseErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationDeliveryStatusErpModel
+import de.gematik.ti.erp.app.communication.model.payload.CommunicationPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyDeliveryStatusPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyReservationStatusPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationSupplyOptionTypeErpModel
@@ -246,15 +247,46 @@ class OrderToInAppMessageMapper(
         return when {
             (lastMessageDetails.pickUpCodeDMC != null || lastMessageDetails.pickUpCodeHR != null) ->
                 lastMessageDetails.content?.takeIf { it.isNotEmpty() }
-                    ?: stringProvider.getString(R.string.order_pickup_general_message)
+                    ?: stringProvider.getString(R.string.orders_code_title)
 
             lastMessageDetails.link != null ->
                 lastMessageDetails.content ?: stringProvider.getString(R.string.order_message_link)
 
             else ->
-                lastMessageDetails.content ?: stringProvider.getString(R.string.order_message_empty)
+                latestCommunicationMessage.payload?.statusPreviewText()
+                    ?: lastMessageDetails.content
+                    ?: stringProvider.getString(R.string.order_message_empty)
         }
     }
+
+    // The content of status replies is the raw status name (e.g. "PreparedWaiting"), so the preview shows the card title instead
+    private fun CommunicationPayloadErpModel.statusPreviewText(): String? =
+        when (this) {
+            is CommunicationReplyReservationStatusPayloadErpModel -> stringProvider.getString(readyForCollection.titleResId())
+            is CommunicationReplyDeliveryStatusPayloadErpModel ->
+                text?.takeUnless { it.isBlank() } ?: stringProvider.getString(deliveryStatus.titleResId())
+            else -> null
+        }
+
+    private fun CommunicationAvailabilityResponseErpModel.titleResId(): Int =
+        when (this) {
+            CommunicationAvailabilityResponseErpModel.Immediately -> R.string.message_card_reservation_state_immediatly_title
+            CommunicationAvailabilityResponseErpModel.SameDay -> R.string.message_card_reservation_state_sameday_title
+            CommunicationAvailabilityResponseErpModel.NextDay -> R.string.message_card_reservation_state_nextday_title
+            CommunicationAvailabilityResponseErpModel.NextDayAM -> R.string.message_card_reservation_state_nextday_am_title
+            CommunicationAvailabilityResponseErpModel.NextDayPM -> R.string.message_card_reservation_state_nextday_pm_title
+            CommunicationAvailabilityResponseErpModel.NotAvailable -> R.string.message_card_reservation_state_not_available_title
+            CommunicationAvailabilityResponseErpModel.Unknown -> R.string.message_card_reservation_state_unknown_title
+        }
+
+    private fun CommunicationDeliveryStatusErpModel.titleResId(): Int =
+        when (this) {
+            CommunicationDeliveryStatusErpModel.PreparedWaiting -> R.string.message_card_delivery_status_preparing
+            CommunicationDeliveryStatusErpModel.InTransport -> R.string.message_card_delivery_status_in_transport
+            CommunicationDeliveryStatusErpModel.Delivered -> R.string.message_card_delivery_status_delivered
+            CommunicationDeliveryStatusErpModel.Incident -> R.string.message_card_delivery_status_incident
+            CommunicationDeliveryStatusErpModel.Unknown -> R.string.message_card_delivery_status_unknown
+        }
 
     private fun String.toReservationAvailabilityStatus(): CommunicationAvailabilityResponseErpModel? =
         CommunicationAvailabilityResponseErpModel.entries.find { it.name.equals(trim(), ignoreCase = true) }

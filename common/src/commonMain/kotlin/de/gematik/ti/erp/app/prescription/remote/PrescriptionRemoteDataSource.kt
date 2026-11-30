@@ -45,6 +45,18 @@ class PrescriptionRemoteDataSource(
         )
     }
 
+    suspend fun fetchCommunicationsByUrl(
+        profileId: ProfileIdentifier,
+        url: String
+    ): Result<JsonElement> = safeApiCall(
+        errorMessage = "error getting paginated communications $url"
+    ) {
+        service.getCommunicationsByUrl(
+            profileId = profileId,
+            url = url
+        )
+    }
+
     suspend fun deleteTask(profileId: ProfileIdentifier, taskId: String) = safeApiCallNullable {
         service.deleteTask(profileId, id = taskId)
     }

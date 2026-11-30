@@ -26,6 +26,32 @@ val nexusUrl: String? = resolveProperty("NEXUS_URL")
 val nexusUsername: String? = resolveProperty("NEXUS_USERNAME")
 val nexusPassword: String? = resolveProperty("NEXUS_PASSWORD")
 val hasNexus = !nexusUrl.isNullOrEmpty() && !nexusUsername.isNullOrEmpty() && !nexusPassword.isNullOrEmpty()
+val isJenkins = System.getenv("JENKINS_HOME") != null
+
+// Local builds probe Nexus first and fall back to the public repositories when it is unreachable,
+// rate limited (429) or disabled via NEXUS_DISABLED=true. Jenkins always resolves through Nexus only.
+fun isNexusReachable(url: String, username: String, password: String): Boolean = runCatching {
+    val probe = java.net.URI(url.trimEnd('/') + "/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml").toURL()
+    val connection = probe.openConnection() as java.net.HttpURLConnection
+    try {
+        connection.requestMethod = "HEAD"
+        connection.connectTimeout = 5_000
+        connection.readTimeout = 5_000
+        val auth = java.util.Base64.getEncoder().encodeToString("$username:$password".toByteArray())
+        connection.setRequestProperty("Authorization", "Basic $auth")
+        connection.responseCode in 200..299
+    } finally {
+        connection.disconnect()
+    }
+}.getOrDefault(false)
+
+val useNexus = hasNexus &&
+    resolveProperty("NEXUS_DISABLED")?.toBoolean() != true &&
+    (isJenkins || isNexusReachable(nexusUrl!!, nexusUsername!!, nexusPassword!!))
+
+if (hasNexus && !useNexus) {
+    println("Nexus is disabled or unreachable, resolving dependencies from the public repositories")
+}
 
 pluginManagement {
     repositories {
@@ -45,11 +71,34 @@ pluginManagement {
         val pluginNexusPassword = pluginProperty("NEXUS_PASSWORD")
         val pluginHasNexus =
             !pluginNexusUrl.isNullOrEmpty() && !pluginNexusUsername.isNullOrEmpty() && !pluginNexusPassword.isNullOrEmpty()
+        val pluginIsJenkins = System.getenv("JENKINS_HOME") != null
 
-        if (pluginHasNexus) {
+        fun isPluginNexusReachable(): Boolean = runCatching {
+            val probe = java.net.URI(
+                pluginNexusUrl!!.trimEnd('/') + "/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml"
+            ).toURL()
+            val connection = probe.openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "HEAD"
+                connection.connectTimeout = 5_000
+                connection.readTimeout = 5_000
+                val auth = java.util.Base64.getEncoder()
+                    .encodeToString("$pluginNexusUsername:$pluginNexusPassword".toByteArray())
+                connection.setRequestProperty("Authorization", "Basic $auth")
+                connection.responseCode in 200..299
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(false)
+
+        val pluginUseNexus = pluginHasNexus &&
+            pluginProperty("NEXUS_DISABLED")?.toBoolean() != true &&
+            (pluginIsJenkins || isPluginNexusReachable())
+
+        if (pluginUseNexus) {
             // In CI: all plugin resolution goes through Nexus (no direct external calls).
             // The Nexus allRepos group must proxy: gradlePluginPortal, mavenCentral, google,
-            // maven.pkg.jetbrains.space, oss.sonatype.org/snapshots, and jitpack.io.
+            // oss.sonatype.org/snapshots and jitpack.io.
             maven {
                 name = "nexus-plugins"
                 setUrl(pluginNexusUrl!!)
@@ -58,10 +107,11 @@ pluginManagement {
                     password = pluginNexusPassword
                 }
             }
-        } else {
-            // Local dev fallback — direct external repos when Nexus credentials are not set.
+        }
+        if (!pluginIsJenkins || !pluginUseNexus) {
+            // Local dev: direct external repos when Nexus is not configured, disabled or unreachable,
+            // and as a fallback after Nexus for artifacts it does not proxy.
             maven("https://oss.sonatype.org/content/repositories/snapshots/")
-            maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
             google()
             gradlePluginPortal()
             mavenCentral()
@@ -89,7 +139,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 
     repositories {
-        if (hasNexus) {
+        if (useNexus) {
             maven {
                 name = "nexus"
                 setUrl(nexusUrl!!)
@@ -99,10 +149,12 @@ dependencyResolutionManagement {
                 }
             }
         } else {
-            // Local dev fallback — direct external repos when Nexus credentials are not set.
             println("Skipping nexus repository")
+        }
+        if (!isJenkins || !useNexus) {
+            // Local dev: direct external repos when Nexus is not configured, disabled or unreachable,
+            // and as a fallback after Nexus for artifacts it does not proxy.
             maven("https://oss.sonatype.org/content/repositories/snapshots/")
-            maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
             google()
             mavenCentral()
             maven("https://jitpack.io")
@@ -139,5 +191,6 @@ include(":ui-components")
 include(":mocks")
 include(":plugins:technical-requirements-plugin")
 include(":app:consent")
+include(":app:pkv")
 
 rootProject.name = "E-Rezept"

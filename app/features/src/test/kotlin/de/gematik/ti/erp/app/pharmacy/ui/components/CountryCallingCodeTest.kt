@@ -95,4 +95,13 @@ class CountryCallingCodeTest {
         assertEquals(41, code.callingCode)
         assertEquals("", national)
     }
+
+    @Test
+    fun `parsePhoneToCallingCodeAndNationalNumber splits phone number up to 32 backend characters`() {
+        val allCodes = getAvailableCountryCallingCodes()
+        val longNational = "1".repeat(28)
+        val (code, national) = parsePhoneToCallingCodeAndNationalNumber("+49$longNational", allCodes)
+        assertEquals(49, code.callingCode)
+        assertEquals(longNational, national)
+    }
 }

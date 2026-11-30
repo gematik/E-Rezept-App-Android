@@ -208,16 +208,18 @@ fun UnlockEgkDialog(
         }
     }
 
-    LaunchedEffect(Unit) {
-        activity.nfcTagFlow
-            .retryOnNfcEnabled()
-            .onNfcNotEnabled { showEnableNfcDialog = true }
-            .filter {
-                !(state.isFailure() && state != UnlockEgkState.HealthCardCommunicationInterrupted)
-            }
-            .collect {
-                toggleUnlock.emit(ToggleUnlock.ToggleByHealthCard(it))
-            }
+    LaunchedEffect(showEnableNfcDialog) {
+        if (!showEnableNfcDialog) {
+            activity.nfcTagFlow
+                .retryOnNfcEnabled()
+                .onNfcNotEnabled { showEnableNfcDialog = true }
+                .filter {
+                    !(state.isFailure() && state != UnlockEgkState.HealthCardCommunicationInterrupted)
+                }
+                .collect {
+                    toggleUnlock.emit(ToggleUnlock.ToggleByHealthCard(it))
+                }
+        }
     }
 
     LaunchedEffect(state) {

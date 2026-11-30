@@ -28,5 +28,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class FhirCommunicationBundleErpModel(
     val total: Int,
-    val messages: List<FhirCommunicationEntryErpModel>
+    val messages: List<FhirCommunicationEntryErpModel>,
+    // link to the next page of the search result, null on the last page
+    val nextPageUrl: String? = null
 ) : FhirErpModel

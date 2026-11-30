@@ -78,6 +78,7 @@ import de.gematik.ti.erp.app.utils.isNotNullOrEmpty
  *                                  `lazyListState.firstVisibleItemIndex` becomes greater than
  *                                  this value. Defaults to `0`, assuming this search field
  *                                  is placed after one initial item (e.g., a simple header).
+ * @param isElevationEnabled When `false`, the search field never shows a shadow while pinned.
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun LazyListScope.animatedElevationStickySearchField(
@@ -89,11 +90,12 @@ fun LazyListScope.animatedElevationStickySearchField(
     description: String,
     indexOfPreviousItemInList: Int = 0,
     placeholderText: String? = null,
-    contentDescriptionText: String? = null
+    contentDescriptionText: String? = null,
+    isElevationEnabled: Boolean = true
 ) {
     stickyHeader {
         val isHeaderElevated by remember {
-            derivedStateOf { lazyListState.firstVisibleItemIndex > indexOfPreviousItemInList }
+            derivedStateOf { isElevationEnabled && lazyListState.firstVisibleItemIndex > indexOfPreviousItemInList }
         }
         Surface(
             color = MaterialTheme.colors.background,

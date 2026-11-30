@@ -82,5 +82,11 @@
         "text": "**🗞️ Notificări push disponibile**\nAcum se pot primi notificări push pentru diverse evenimente. Acestea includ rețete electronice noi, modificări de stare ale rețetelor electronice valorificate sau mesaje de la farmacie.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Mesaje extinse**\nSistemul de mesagerie a fost extins semnificativ și a devenit mai ușor de utilizat. Farmaciile pot acum anunța când o rețetă electronică este gata de ridicare. De asemenea, pot trimite mesaje directe, informații actualizate despre livrare și opțiuni de plată.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Geen berichten</string>
     <string name="a11y_messages_error_state">Fout bij het laden van berichten</string>
     <string name="a11y_messages_loading">Berichten worden geladen</string>
+    <string name="a11y_messages_reveal_medication">Medicijn tonen</string>
     <string name="a11y_not_selected">niet geselecteerd</string>
     <string name="a11y_onboarding_progress_description">Pagina %1$d van %2$d</string>
     <string name="a11y_open_link_submit">Open link op externe website</string>
@@ -541,8 +542,11 @@
     <string name="edit_shipping_contact_calling_code_search">Landcode of zoek naar land</string>
     <string name="edit_shipping_contact_calling_code_title">Selecteer landcode</string>
     <string name="edit_shipping_contact_city">Plaats</string>
+    <string name="edit_shipping_contact_city_optional">Stad (optioneel)</string>
     <string name="edit_shipping_contact_country">land</string>
+    <string name="edit_shipping_contact_country_optional">Land (optioneel)</string>
     <string name="edit_shipping_contact_delivery_information">Leveringsinstructies (optioneel)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Leveringsinstructies (optioneel)</string>
     <string name="edit_shipping_contact_empty_city">Geef uw woonplaats op om contact met ons op te nemen.</string>
     <string name="edit_shipping_contact_empty_country">Voer een landcode in.</string>
     <string name="edit_shipping_contact_empty_first_name">Vul uw voornaam in.</string>
@@ -553,29 +557,34 @@
     <string name="edit_shipping_contact_empty_phone">Geef een telefoonnummer op om contact met ons op te nemen.</string>
     <string name="edit_shipping_contact_empty_postal_code">Geef uw postcode op om contact met ons op te nemen.</string>
     <string name="edit_shipping_contact_first_name">Voornaam</string>
-    <string name="edit_shipping_contact_invalid_city">Voer maximaal 50 tekens in.</string>
+    <string name="edit_shipping_contact_first_name_optional">Voornaam (optioneel)</string>
+    <string name="edit_shipping_contact_invalid_city">Voer 2 tot 100 tekens in.</string>
     <string name="edit_shipping_contact_invalid_country">Voer een landcode van 2 cijfers in (bijv. DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Voer maximaal 500 tekens in.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Voer maximaal 100 tekens in.</string>
     <string name="edit_shipping_contact_invalid_first_name">Voer maximaal 45 tekens in.</string>
     <string name="edit_shipping_contact_invalid_last_name">Voer maximaal 45 tekens in.</string>
-    <string name="edit_shipping_contact_invalid_line1">Voer maximaal 50 tekens in.</string>
-    <string name="edit_shipping_contact_invalid_line2">Voer maximaal 50 tekens in.</string>
+    <string name="edit_shipping_contact_invalid_line1">Voer 3 tot 100 tekens in.</string>
     <string name="edit_shipping_contact_invalid_mail">Het ingevoerde e-mailadres is ongeldig.</string>
-    <string name="edit_shipping_contact_invalid_name">Voer maximaal 50 tekens in.</string>
-    <string name="edit_shipping_contact_invalid_phone">Voer maximaal 25 tekens in. Alleen cijfers en de tekens - + \' / zijn toegestaan.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Voer maximaal 8 cijfers in, zonder speciale tekens.</string>
+    <string name="edit_shipping_contact_invalid_name">Voer maximaal 100 tekens in.</string>
+    <string name="edit_shipping_contact_invalid_phone">Voer maximaal 32 tekens in. Alleen cijfers en de tekens - + \' / zijn toegestaan.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Voer 3 tot 10 tekens in.</string>
     <string name="edit_shipping_contact_last_name">Achternaam</string>
-    <string name="edit_shipping_contact_line2">Extra adres (optioneel)</string>
+    <string name="edit_shipping_contact_last_name_optional">Achternaam (optioneel)</string>
     <string name="edit_shipping_contact_mail">E-mailadres (optioneel)</string>
+    <string name="edit_shipping_contact_mail_optional">E-mailadres (optioneel)</string>
     <string name="edit_shipping_contact_name">Voornaam en achternaam</string>
+    <string name="edit_shipping_contact_name_optional">Voornaam en achternaam (optioneel)</string>
     <string name="edit_shipping_contact_phone">Telefoon nummer</string>
     <string name="edit_shipping_contact_phone_optional">Telefoonnummer (optioneel)</string>
     <string name="edit_shipping_contact_postal_code">Postcode</string>
+    <string name="edit_shipping_contact_postal_code_optional">Postcode (optioneel)</string>
     <string name="edit_shipping_contact_save">Redden</string>
     <string name="edit_shipping_contact_title_address">bezorgadres</string>
     <string name="edit_shipping_contact_title_contact">Contact</string>
     <string name="edit_shipping_contact_title_line1">straat en huisnummer</string>
+    <string name="edit_shipping_contact_title_line1_optional">Straat en huisnummer (optioneel)</string>
     <string name="edit_shipping_contact_top_bar_title">Contactgegevens en adres</string>
+    <string name="edit_shipping_open_country_selection">Open de landselectie</string>
     <string name="empty_dosage_info_body">Op uw recept staat niet hoe u de medicatie moet innemen.</string>
     <string name="empty_dosage_info_dosage_text">Niet gespecificeerd</string>
     <string name="empty_medication_plan_info">U kunt herinneringen instellen voor uw medicatie. Ga hiervoor naar het betreffende recept en selecteer \'Medicatieherinnering\'.</string>
@@ -845,6 +854,15 @@
     <string name="invoice_details_submit">Indienen</string>
     <string name="invoice_details_supply_shortage_fee">Leveringsknelpunt vast tarief</string>
     <string name="invoice_details_t_prescription_fee">T-receptkosten</string>
+    <string name="invoice_error_400">De apotheekfactuur kon niet worden verwerkt. Probeer het opnieuw.</string>
+    <string name="invoice_error_401">U heeft geen toestemming om deze apotheekfactuur te openen.</string>
+    <string name="invoice_error_403">De toegang tot deze apotheekfactuur is geweigerd.</string>
+    <string name="invoice_error_404">De apotheekfactuur kon niet worden gevonden. Neem contact op met de support als de fout zich blijft voordoen.</string>
+    <string name="invoice_error_405">Deze actie is niet toegestaan voor apotheekfacturen.</string>
+    <string name="invoice_error_408">Er is een time-out opgetreden bij het verwerken van de apotheekfactuur. Probeer het later opnieuw.</string>
+    <string name="invoice_error_409">Er is een conflict opgetreden bij het verwerken van de apotheekfactuur.</string>
+    <string name="invoice_error_410">De apotheekfactuur is niet meer beschikbaar en is verwijderd.</string>
+    <string name="invoice_error_429">Er zijn te veel verzoeken gedaan. Wacht even en probeer het dan opnieuw.</string>
     <string name="invoice_header_delete">Verwijderen</string>
     <string name="invoice_header_select">Kiezen</string>
     <string name="invoice_header_share">Deel</string>
@@ -974,6 +992,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">neem nu %s %s</string>
     <string name="medication_plan_notification_description_today" formatted="false">innemen om %s uur %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">Annuleren</string>
+    <string name="medication_plan_notifications_disabled_alert_message">Je meldingen zijn uitgeschakeld in de instellingen van je apparaat. Om herinneringen te ontvangen, schakel je meldingen in je instellingen in.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Open instellingen</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Pushmeldingen inschakelen?</string>
     <string name="medication_plan_overview">Overzicht medicijnherinneringen</string>
     <string name="medication_plan_reminder_duration_header">Tijdsduur</string>
     <string name="medication_plan_reminder_interval_daily">dagelijks</string>
@@ -1006,9 +1028,10 @@
     <string name="message_card_completed_shipping_content">Uw medicatie is aangekomen. Beterschap!</string>
     <string name="message_card_completed_shipping_title">Bestelling afgeleverd</string>
     <string name="message_card_delivery_action_tracking">Verzending volgen</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Geschatte levertijd</string>
-    <string name="message_card_delivery_eta_today">Vandaag, %1$s - %2$s Klok</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> Momenteel gesloten</string>
+    <string name="message_card_delivery_eta_today">Vandaag, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> momenteel gesloten</string>
     <string name="message_card_delivery_incident_pharmacy_open"> momenteel geopend</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">De apotheek is </string>
     <string name="message_card_delivery_status_delivered">Bestelling afgeleverd</string>
@@ -1016,7 +1039,7 @@
     <string name="message_card_delivery_status_in_transport_content">Volg je bestelling op de website van de verzenddienst:</string>
     <string name="message_card_delivery_status_incident">De levering is vertraagd.</string>
     <string name="message_card_delivery_status_incident_content">Neem voor meer informatie contact op met de apotheek.</string>
-    <string name="message_card_delivery_status_preparing">De bestelling wordt voorbereid.</string>
+    <string name="message_card_delivery_status_preparing">Wordt ingepakt</string>
     <string name="message_card_delivery_status_unknown">Leveringsstatus onbekend</string>
     <string name="message_card_invoice_button">Bekijk de apotheekrekening</string>
     <string name="message_card_invoice_content">U heeft een rekening van de apotheek ontvangen voor uw medicijnen.</string>
@@ -1040,6 +1063,8 @@
     <string name="message_card_payment_method_bankaccount">Bankrekening</string>
     <string name="message_card_payment_method_cash">Contante betaling</string>
     <string name="message_card_payment_method_creditcard">creditcard</string>
+    <string name="message_card_payment_method_empty">U kunt het bedrag direct bij de apotheek betalen.</string>
+    <string name="message_card_payment_method_not_empty">U kunt het bedrag zoals gebruikelijk ter plaatse betalen of gemakkelijk online vooraf. De apotheek biedt de volgende online betaalmogelijkheden aan:</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Onbekend</string>
     <string name="message_card_payment_methods_description">U kunt het bedrag zoals gebruikelijk ter plaatse betalen of gemakkelijk online vooraf. De apotheek biedt de volgende online betaalmogelijkheden aan:</string>
@@ -1047,7 +1072,6 @@
     <string name="message_card_payment_required_title">Betaling vereist</string>
     <string name="message_card_pharmacy_hint_title">Bericht van de apotheek:</string>
     <string name="message_card_pickupcode_button">Collectiecode</string>
-    <string name="message_card_pickupcode_content">🎉 Je bestelling staat klaar om af te halen. Toon de afhaalcode ter identificatie.</string>
     <string name="message_card_pickupcode_title">Medicijnen klaar om af te halen</string>
     <string name="message_card_received_title" formatted="false">%s naar %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Je bestelling staat klaar om af te halen. Toon de afhaalcode ter identificatie.</string>
@@ -1066,7 +1090,6 @@
     <string name="message_card_reservation_state_unknown_title">Medicatie is voorgeschreven</string>
     <string name="message_list_time_state_hours">%s uur</string>
     <string name="message_reply_input_placeholder">Voer bericht in</string>
-    <string name="messages_active_profile_name_prefix">Voor %s</string>
     <string name="messages_archived_label">Gearchiveerd</string>
     <string name="messages_bottombar">Nieuws</string>
     <string name="messages_cart_title">Volgorde</string>
@@ -1079,9 +1102,11 @@
     <string name="messages_history_title">Nieuws</string>
     <string name="messages_search_clear">Zoekopdracht wissen</string>
     <string name="messages_search_hint">Zoekberichten</string>
+    <string name="messages_select_all_visible">Alles selecteren</string>
     <string name="messages_status_picked_up">Opgepakt</string>
     <string name="messages_status_ready_tomorrow">Morgen klaar om af te halen.</string>
     <string name="messages_title">Berichten</string>
+    <string name="messages_total_thread_count">In totaal: %1$d</string>
     <string name="mini_cdw_fasttrack_next">Verder</string>
     <string name="mini_cdw_fasttrack_search">Zoekopdracht</string>
     <string name="mini_cdw_intro_description">Om veiligheidsredenen wordt de verbinding met de receptserver na 12 uur verbroken. Om opnieuw verbinding te maken, heeft u voor elk verbindingsproces een gezondheidskaart en een pincode nodig.</string>
@@ -1219,7 +1244,6 @@
     <string name="order_onb_how_to_online">Naar apotheek sturen</string>
     <string name="order_onb_how_to_online_desc">Reserveer of laat het bezorgen</string>
     <string name="order_onb_how_to_title">Hoe inwisselen?</string>
-    <string name="order_pickup_general_message">🎉Je bestelling staat klaar om afgehaald te worden. Ter identificatie dient u deze afhaalcode te tonen.</string>
     <string name="orders_cart_ready">Winkelwagen is klaar</string>
     <string name="orders_cart_ready_info">Het recept is toegevoegd aan uw winkelwagen. Ga naar de website van de apotheek om de bestelling af te ronden.</string>
     <string name="orders_cart_title">De bestelling</string>
@@ -1231,6 +1255,7 @@
     <string name="orders_generic_pharmacy_name">Apotheek</string>
     <string name="orders_history_title">Cursus</string>
     <string name="orders_label_new">Nieuw</string>
+    <string name="orders_link_info">Door op deze link te klikken, verlaat u de app voor elektronische recepten. De link brengt u naar de volgende website:</string>
     <string name="orders_no_message">Neem contact op met uw apotheek ( %s ).</string>
     <string name="orders_no_message_title">Bericht kan niet worden getoond</string>
     <string name="orders_open_cart_link">link naar uw apotheek</string>
@@ -1498,6 +1523,8 @@
     <string name="prescription_phrase_generic">Ik wil graag een Duits recept inwisselen.</string>
     <string name="prescription_status_completed">Ingewisseld</string>
     <string name="prescription_status_deleted">Verwijderd</string>
+    <string name="prescription_status_delivered">Geleverd</string>
+    <string name="prescription_status_delivery_delayed">Levering vertraagd</string>
     <string name="prescription_status_direct_assignment_closed">Is voor u ingewisseld</string>
     <string name="prescription_status_direct_assignment_ready">Wordt voor u ingewisseld</string>
     <string name="prescription_status_expired">Niet meer geldig</string>
@@ -1505,12 +1532,15 @@
     <string name="prescription_status_in_progress">Wordt verwerkt</string>
     <string name="prescription_status_in_redemption">In verlossing</string>
     <string name="prescription_status_later_redeemable">Later inwisselbaar</string>
+    <string name="prescription_status_not_deliverable">Niet leverbaar</string>
+    <string name="prescription_status_on_the_way">Onderweg</string>
     <string name="prescription_status_ordered">Besteld</string>
     <string name="prescription_status_pending">Wachten op antwoord</string>
     <string name="prescription_status_ready">Inwisselbaar</string>
     <string name="prescription_status_ready_for_pickup">Klaar om af te halen</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Geplaatst</string>
+    <string name="prescription_status_shipped">Verzonden</string>
     <string name="prescription_status_unknown">Onbekend</string>
     <string name="prescription_unknown_problem">Het recept kon niet worden verwerkt. Probeer het later opnieuw.</string>
     <string name="prescription_unknown_problem_title">Onbekende fout</string>

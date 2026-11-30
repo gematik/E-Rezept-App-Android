@@ -47,6 +47,7 @@ import de.gematik.ti.erp.app.mocks.order.model.WELCOME_MESSAGE_TIMESTAMP
 import de.gematik.ti.erp.app.mocks.pharmacy.model.PHARMACY_DATA_FHIR
 import de.gematik.ti.erp.app.pharmacy.repository.PharmacyRepository
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPharmacyByTelematikIdUseCase
+import de.gematik.ti.erp.app.pharmacy.usecase.UpdatePharmacyDataUseCase
 import de.gematik.ti.erp.app.profiles.repository.ProfileRepository
 import de.gematik.ti.erp.app.translation.domain.model.LanguageDownloadState
 import de.gematik.ti.erp.app.translation.repository.TranslationModelManager
@@ -111,6 +112,7 @@ class UnknownOrderMessageDetailControllerTest {
     private lateinit var updateCommunicationConsumedStatusUseCase: UpdateCommunicationConsumedStatusUseCase
     private lateinit var updateInvoicesByTaskIdUseCase: UpdateInvoicesByTaskIdUseCase
     private lateinit var getPharmacyByTelematikIdUseCase: GetPharmacyByTelematikIdUseCase
+    private lateinit var updatePharmacyDataUseCase: UpdatePharmacyDataUseCase
     private lateinit var getProfileByOrderIdUseCase: GetProfileByOrderIdUseCase
     private lateinit var getTranslationConsentUseCase: GetTranslationConsentUseCase
     private lateinit var translateTextUseCase: TranslateTextUseCase
@@ -123,6 +125,7 @@ class UnknownOrderMessageDetailControllerTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         MockKAnnotations.init(this)
+        coEvery { communicationRepository.markOrderAsRead(any()) } just Runs
 
         getProfileByTaskIdUseCase = GetProfileByTaskIdUseCase(
             communicationRepository = communicationRepository,
@@ -157,6 +160,11 @@ class UnknownOrderMessageDetailControllerTest {
             repository = pharmacyRepository,
             dispatchers = dispatcher
         )
+        updatePharmacyDataUseCase = UpdatePharmacyDataUseCase(
+            repository = pharmacyRepository,
+            dispatcher = dispatcher
+        )
+        coEvery { pharmacyRepository.updatePharmacyData(any()) } returns Unit
         getProfileByOrderIdUseCase = GetProfileByOrderIdUseCase(
             communicationRepository = communicationRepository,
             dispatcher = dispatcher
@@ -214,6 +222,7 @@ class UnknownOrderMessageDetailControllerTest {
             taskId = TASK_ID,
             updateCommunicationConsumedStatusUseCase = updateCommunicationConsumedStatusUseCase,
             getPharmacyByTelematikIdUseCase = getPharmacyByTelematikIdUseCase,
+            updatePharmacyDataUseCase = updatePharmacyDataUseCase,
             getTranslationConsentUseCase = getTranslationConsentUseCase,
             isTargetLanguageSetUseCase = isTargetLanguageSetUseCase,
             translateTextUseCase = translateTextUseCase,

@@ -75,6 +75,25 @@ fun Context.gotoCoordinates(coordinates: PositionErpModel) {
     }
 }
 
+/**
+ * Opens a route from [origin] to [destinationAddress]. Without an address the map app asks for the destination.
+ * https://developers.google.com/maps/documentation/urls/get-started#directions-action
+ */
+fun Context.gotoRoute(origin: PositionErpModel, destinationAddress: String?) {
+    val uri = "https://www.google.com/maps/dir/".toUri().buildUpon()
+        .appendQueryParameter("api", "1")
+        .appendQueryParameter("origin", "${origin.latitude},${origin.longitude}")
+        .apply {
+            destinationAddress?.takeUnless { it.isBlank() }?.let { appendQueryParameter("destination", it) }
+        }
+        .build()
+    val mapIntent = Intent(Intent.ACTION_VIEW, uri)
+    when {
+        mapIntent.resolveActivity(packageManager) != null -> startActivity(mapIntent)
+        else -> openGoogleMaps(origin)
+    }
+}
+
 fun Context.openEmailClient(emailAddress: String) {
     val intent = provideEmailIntent(emailAddress)
     if (canHandleIntent(intent, packageManager)) {

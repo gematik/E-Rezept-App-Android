@@ -1,0 +1,632 @@
+/*
+ * Copyright (Change Date see Readme), gematik GmbH
+ *
+ * Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the
+ * European Commission – subsequent versions of the EUPL (the "Licence").
+ * You may not use this work except in compliance with the Licence.
+ *
+ * You find a copy of the Licence in the "Licence" file or at
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the Licence is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either expressed or implied.
+ * In case of changes by gematik GmbH find details in the "Readme" file.
+ *
+ * See the Licence for the specific language governing permissions and limitations under the Licence.
+ *
+ * *******
+ *
+ * For additional notes and disclaimer from gematik and in case of changes by gematik find details in the "Readme" file.
+ */
+
+package de.gematik.ti.erp.app.pkv.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Divider
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.ScaffoldState
+import androidx.compose.material.SnackbarHost
+import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.rememberScaffoldState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import de.gematik.ti.erp.app.authentication.observer.ChooseAuthenticationNavigationEventsListener
+import de.gematik.ti.erp.app.consent.model.ConsentState
+import de.gematik.ti.erp.app.consent.model.ConsentState.Companion.isNotGranted
+import de.gematik.ti.erp.app.core.LocalIntentHandler
+import de.gematik.ti.erp.app.core.R
+import de.gematik.ti.erp.app.fhir.temporal.Year
+import de.gematik.ti.erp.app.invoice.model.PKVInvoiceErpModel
+import de.gematik.ti.erp.app.invoice.model.currencyString
+import de.gematik.ti.erp.app.loading.LoadingIndicator
+import de.gematik.ti.erp.app.navigation.Screen
+import de.gematik.ti.erp.app.navigation.navigateAndClearStack
+import de.gematik.ti.erp.app.navigation.onReturnAction
+import de.gematik.ti.erp.app.pkv.consent.presentation.rememberConsentController
+import de.gematik.ti.erp.app.pkv.consent.screen.ConsentScreen
+import de.gematik.ti.erp.app.pkv.navigation.PkvRoutes
+import de.gematik.ti.erp.app.pkv.navigation.PkvRoutes.getPkvNavigationProfileId
+import de.gematik.ti.erp.app.pkv.presentation.ConsentValidator
+import de.gematik.ti.erp.app.pkv.presentation.rememberInvoiceController
+import de.gematik.ti.erp.app.pkv.ui.components.GrantConsentDialog
+import de.gematik.ti.erp.app.pkv.ui.components.InvoiceListLoading
+import de.gematik.ti.erp.app.pkv.ui.components.InvoicesEmptyScreen
+import de.gematik.ti.erp.app.pkv.ui.components.RevokeConsentDialog
+import de.gematik.ti.erp.app.pkv.ui.preview.InvoiceListScreenPreviewData
+import de.gematik.ti.erp.app.pkv.ui.preview.InvoiceListScreenPreviewParameterProvider
+import de.gematik.ti.erp.app.prescription.navigation.PrescriptionRoutes
+import de.gematik.ti.erp.app.preview.LightDarkPreview
+import de.gematik.ti.erp.app.preview.PreviewTheme
+import de.gematik.ti.erp.app.profile.repository.ProfileIdentifier
+import de.gematik.ti.erp.app.pulltorefresh.PullToRefresh
+import de.gematik.ti.erp.app.pulltorefresh.extensions.trigger
+import de.gematik.ti.erp.app.theme.AppTheme
+import de.gematik.ti.erp.app.theme.PaddingDefaults
+import de.gematik.ti.erp.app.theme.SizeDefaults
+import de.gematik.ti.erp.app.utils.SpacerMedium
+import de.gematik.ti.erp.app.utils.SpacerSmall
+import de.gematik.ti.erp.app.utils.SpacerTiny
+import de.gematik.ti.erp.app.utils.SpacerXLarge
+import de.gematik.ti.erp.app.utils.compose.AnimatedElevationScaffold
+import de.gematik.ti.erp.app.utils.compose.AuthenticationFailureDialog
+import de.gematik.ti.erp.app.utils.compose.ComposableEvent
+import de.gematik.ti.erp.app.utils.compose.ComposableEvent.Companion.trigger
+import de.gematik.ti.erp.app.utils.compose.ConnectBottomBar
+import de.gematik.ti.erp.app.utils.compose.NavigationBarMode
+import de.gematik.ti.erp.app.utils.compose.UiStateMachine
+import de.gematik.ti.erp.app.utils.extensions.LocalDialog
+import de.gematik.ti.erp.app.utils.extensions.LocalSnackbarScaffold
+import de.gematik.ti.erp.app.utils.extensions.show
+import de.gematik.ti.erp.app.utils.uistate.UiState
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.datetime.TimeZone.Companion.currentSystemDefault
+import kotlinx.datetime.toJavaLocalDateTime
+import kotlinx.datetime.toLocalDateTime
+import java.time.format.DateTimeFormatter
+
+class InvoiceListScreen(
+    override val navController: NavController,
+    override val navBackStackEntry: NavBackStackEntry
+) : Screen() {
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    @Composable
+    override fun Content() {
+        val profileId = navBackStackEntry.arguments.getPkvNavigationProfileId()
+
+        val context = LocalContext.current
+        val snackbar = LocalSnackbarScaffold.current
+        val dialog = LocalDialog.current
+        val intentHandler = LocalIntentHandler.current
+
+        stringResource(R.string.consent_revoked_info)
+        val consentGrantedInfo = stringResource(R.string.consent_granted_info)
+
+        val listState = rememberLazyListState()
+        val scaffoldState = rememberScaffoldState()
+        val scope = rememberCoroutineScope()
+        val pullToRefreshState = rememberPullToRefreshState()
+
+        val invoiceController = rememberInvoiceController(profileId)
+        val consentController = rememberConsentController()
+
+        val invoicesState: UiState<Map<Year, List<PKVInvoiceErpModel>>> by invoiceController.invoices.collectAsStateWithLifecycle()
+        val isSsoTokenValid by invoiceController.isSsoTokenValidForSelectedProfile.collectAsStateWithLifecycle()
+        val isRefreshing by invoiceController.isRefreshing.collectAsStateWithLifecycle()
+        val activeProfile by invoiceController.activeProfile.collectAsStateWithLifecycle()
+
+        val onGrantConsentEvent = ComposableEvent<Unit>()
+        val onRevokeConsentEvent = ComposableEvent<Unit>()
+
+        val isConsentGranted by consentController.isConsentGranted.collectAsStateWithLifecycle()
+        val isConsentNotGranted by consentController.isConsentNotGranted.collectAsStateWithLifecycle()
+        val consentViewState by consentController.consentViewState.collectAsStateWithLifecycle()
+
+        var consentRecentlyRevoked by remember { mutableStateOf(false) } // required for back navigation
+
+        val onBack by rememberUpdatedState {
+            // when navigation came from prescription details and
+            // the user removes the consent we need to skip the invoice detail screen
+            if (isConsentGranted && !consentRecentlyRevoked) {
+                navController.popBackStack()
+            } else {
+                navController.popBackStack(PkvRoutes.subGraphName(), true)
+            }
+        }
+
+        navBackStackEntry.onReturnAction(PkvRoutes.InvoiceListScreen) {
+            invoiceController.downloadInvoices()
+            invoiceController.invoiceListScreenEvents.getConsentEvent.trigger(profileId)
+        }
+
+        ChooseAuthenticationNavigationEventsListener(invoiceController, navController, dialogScaffold = LocalDialog.current)
+        with(invoiceController) {
+            invoiceListScreenEvents.invoiceErrorEvent.listen { error ->
+                snackbar.show(
+                    message = invoiceController.invoiceErrorMessage(context, error.errorState),
+                    scope = scope
+                )
+            }
+            invoiceListScreenEvents.downloadCompletedEvent.listen {
+                pullToRefreshState.endRefresh()
+            }
+            invoiceListScreenEvents.getConsentEvent.listen { profileId ->
+                consentController.getChargeConsent(profileId)
+            }
+        }
+
+        AuthenticationFailureDialog(
+            event = invoiceController.invoiceListScreenEvents.showAuthenticationErrorDialog,
+            dialogScaffold = dialog
+        )
+
+        RevokeConsentDialog(
+            dialogScaffold = dialog,
+            onRevokeConsentEvent = onRevokeConsentEvent,
+            onRevokeConsent = {
+                consentRecentlyRevoked = true
+                consentController.revokeChargeConsent(profileId) { invoiceController.deleteLocalInvoices() }
+                consentController.saveConsentDrawerShown(profileId)
+                navController.navigateAndClearStack(route = PrescriptionRoutes.PrescriptionListScreen.route)
+            }
+        )
+        activeProfile.data?.let {
+            GrantConsentDialog(
+                dialogScaffold = dialog,
+                onGrantConsentEvent = onGrantConsentEvent,
+                onShow = { pullToRefreshState.endRefresh() },
+                onGrantConsent = { consentController.grantChargeConsent(it) }
+            )
+            ConsentScreen(
+                profile = it,
+                onShowCardWall = { invoiceController.chooseAuthenticationMethod(it) },
+                onConsentGranted = { snackbar.show(consentGrantedInfo, scope) }
+            )
+        }
+
+        LaunchedEffect(isConsentNotGranted) {
+            if (isConsentNotGranted) {
+                onGrantConsentEvent.trigger()
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            intentHandler.gidSuccessfulIntent.collectLatest {
+                invoiceController.downloadInvoices()
+            }
+        }
+
+        LaunchedEffect(isSsoTokenValid) {
+            if (isSsoTokenValid) {
+                invoiceController.downloadInvoices()
+            }
+        }
+
+        with(pullToRefreshState) {
+            trigger(
+                onStartRefreshing = { startRefresh() },
+                block = {
+                    ConsentValidator.validateAndExecute(
+                        isSsoTokenValid = isSsoTokenValid,
+                        consentState = consentViewState.state,
+                        getChargeConsent = { invoiceController.invoiceListScreenEvents.getConsentEvent.trigger(profileId) },
+                        onConsentGranted = invoiceController::downloadInvoices,
+                        grantConsent = { onGrantConsentEvent.trigger() }
+                    )
+                },
+                onNavigation = {
+                    if (!isSsoTokenValid) {
+                        endRefresh()
+                        activeProfile.data?.let { invoiceController.chooseAuthenticationMethod(it) }
+                    }
+                }
+            )
+        }
+
+        LaunchedEffect(isSsoTokenValid, consentViewState.state.isNotGranted()) {
+            if (isSsoTokenValid && consentViewState.state.isNotGranted()) {
+                onGrantConsentEvent.trigger()
+            }
+        }
+        BackHandler { onBack() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .nestedScroll(pullToRefreshState.nestedScrollConnection)
+        ) {
+            InvoiceListScreenScaffold(
+                profileId = profileId,
+                isSsoTokenValid = isSsoTokenValid,
+                listState = listState,
+                scaffoldState = scaffoldState,
+                isConsentGranted = isConsentGranted,
+                consentState = consentViewState.state,
+                invoicesState = invoicesState,
+                onClickConnect = { _ ->
+                    activeProfile.data?.let { invoiceController.chooseAuthenticationMethod(it) }
+                },
+                onClickInvoice = { id, taskId ->
+                    navController.navigate(PkvRoutes.InvoiceDetailsScreen.path(taskId = taskId, profileId = id))
+                },
+                onClickGrantConsent = { onGrantConsentEvent.trigger() },
+                onClickRevokeConsent = { onRevokeConsentEvent.trigger() },
+                onBack = { onBack() }
+            )
+
+            if (isRefreshing) {
+                LoadingIndicator()
+            }
+
+            PullToRefresh(
+                modifier = Modifier.align(Alignment.TopCenter),
+                pullToRefreshState = pullToRefreshState
+            )
+        }
+    }
+}
+
+@Composable
+private fun InvoiceListScreenScaffold(
+    profileId: ProfileIdentifier,
+    isSsoTokenValid: Boolean,
+    listState: LazyListState,
+    scaffoldState: ScaffoldState,
+    consentState: ConsentState,
+    isConsentGranted: Boolean,
+    invoicesState: UiState<Map<Year, List<PKVInvoiceErpModel>>>,
+    onClickConnect: (profileId: ProfileIdentifier) -> Unit,
+    onClickInvoice: (profileId: ProfileIdentifier, taskId: String) -> Unit,
+    onClickGrantConsent: () -> Unit,
+    onClickRevokeConsent: () -> Unit,
+    onBack: () -> Unit
+) {
+    AnimatedElevationScaffold(
+        modifier = Modifier.imePadding(),
+        topBarTitle = stringResource(R.string.profile_invoices),
+        backLabel = stringResource(R.string.back),
+        closeLabel = stringResource(R.string.cancel),
+        snackbarHost = { SnackbarHost(it, modifier = Modifier.systemBarsPadding()) },
+        bottomBar = {
+            when {
+                !isSsoTokenValid -> {
+                    ConnectBottomBar(
+                        buttonText = stringResource(R.string.invoices_connect_btn),
+                        infoText = stringResource(R.string.invoices_connect_info)
+                    ) {
+                        onClickConnect(profileId)
+                    }
+                }
+
+                isSsoTokenValid && !isConsentGranted -> {
+                    // do nothing now
+                }
+            }
+        },
+        navigationMode = NavigationBarMode.Back,
+        scaffoldState = scaffoldState,
+        listState = listState,
+        actions = {
+            if (consentState !is ConsentState.ValidState.Loading && isSsoTokenValid) {
+                Row {
+                    InvoicesHeaderThreeDotMenu(
+                        consentGranted = isConsentGranted,
+                        onClickGrantConsent = { onClickGrantConsent() },
+                        onClickRevokeConsent = { onClickRevokeConsent() }
+                    )
+                }
+            }
+        },
+        onBack = onBack
+    ) {
+        RefreshInvoicesContent(
+            invoicesState = invoicesState,
+            listState = listState,
+            onClickInvoice = { taskId -> onClickInvoice(profileId, taskId) }
+        )
+    }
+}
+
+@Composable
+private fun RefreshInvoicesContent(
+    listState: LazyListState,
+    invoicesState: UiState<Map<Year, List<PKVInvoiceErpModel>>>,
+    onClickInvoice: (String) -> Unit
+) {
+    UiStateMachine(
+        state = invoicesState,
+        onLoading = { InvoiceListLoading() }
+    ) { invoices ->
+        Invoices(
+            listState = listState,
+            invoices = invoices,
+            onClickInvoice = onClickInvoice
+        )
+    }
+}
+
+@Composable
+private fun InvoicesHeaderThreeDotMenu(
+    consentGranted: Boolean,
+    onClickGrantConsent: () -> Unit,
+    onClickRevokeConsent: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val closeHint = stringResource(R.string.a11y_three_dot_menu_options_hint)
+    IconButton(
+        modifier = Modifier.semantics {
+            stateDescription = closeHint
+        },
+        onClick = { expanded = true }
+    ) {
+        Icon(Icons.Rounded.MoreVert, null, tint = AppTheme.colors.neutral700)
+    }
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { expanded = false },
+        offset = DpOffset(SizeDefaults.triple, SizeDefaults.zero)
+    ) {
+        DropdownMenuItem(
+            onClick = {
+                if (consentGranted) {
+                    onClickRevokeConsent()
+                } else {
+                    onClickGrantConsent()
+                }
+                expanded = false
+            }
+        ) {
+            Text(
+                text =
+                when {
+                    consentGranted -> stringResource(R.string.profile_revoke_consent)
+                    else -> stringResource(R.string.profile_grant_consent)
+                },
+                color =
+                when {
+                    consentGranted -> AppTheme.colors.red700
+                    else -> AppTheme.colors.neutral900
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun Invoices(
+    listState: LazyListState,
+    invoices: Map<Year, List<PKVInvoiceErpModel>>,
+    onClickInvoice: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
+        state = listState
+    ) {
+        if (invoices.entries.isEmpty()) {
+            item {
+                InvoicesEmptyScreen()
+            }
+        } else {
+            invoices.entries.forEach { entry ->
+                item {
+                    val formattedYear =
+                        remember {
+                            val dateFormatter = DateTimeFormatter.ofPattern("yyyy")
+                            if (entry.value.isNotEmpty()) {
+                                entry.value[0]
+                                    .timestamp
+                                    .toLocalDateTime(currentSystemDefault())
+                                    .toJavaLocalDateTime()
+                                    .format(dateFormatter)
+                            } else {
+                                ""
+                            }
+                        }
+
+                    val totalSumOfInvoices =
+                        entry.value
+                            .sumOf {
+                                it.invoice?.totalBruttoAmount ?: 0.0
+                            }.currencyString()
+                    SpacerMedium()
+                    HeadingPerYear(formattedYear, totalSumOfInvoices, entry.value[0].invoice?.currency ?: "€")
+                }
+                entry.value.forEach { invoice ->
+                    item {
+                        val formattedDate =
+                            remember(invoice) {
+                                val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                                invoice.timestamp
+                                    .toLocalDateTime(currentSystemDefault())
+                                    .toJavaLocalDateTime()
+                                    .format(dateFormatter)
+                            }
+                        Invoice(
+                            invoice = invoice,
+                            formattedDate = formattedDate,
+                            onClickInvoice = onClickInvoice
+                        )
+                        Divider(modifier = Modifier.padding(start = PaddingDefaults.Medium))
+                    }
+                }
+                item { SpacerXLarge() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Invoice(
+    invoice: PKVInvoiceErpModel,
+    formattedDate: String,
+    onClickInvoice: (String) -> Unit
+) {
+    Row(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                onClickInvoice(invoice.taskId)
+            },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier =
+            Modifier
+                .padding(
+                    start = PaddingDefaults.Medium,
+                    top = PaddingDefaults.Medium,
+                    bottom = PaddingDefaults.Medium
+                )
+                .weight(1f)
+        ) {
+            val itemName = invoice.medicationRequest?.medication?.name() ?: ""
+
+            Text(
+                itemName,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                style = AppTheme.typography.subtitle1,
+                color = AppTheme.colors.neutral900
+            )
+            SpacerTiny()
+            Text(
+                formattedDate,
+                overflow = TextOverflow.Ellipsis,
+                style = AppTheme.typography.body2l
+            )
+            SpacerSmall()
+            TotalBruttoAmountChip(
+                text = (invoice.invoice?.totalBruttoAmount ?: 0.0).currencyString() + " " + (invoice.invoice?.currency ?: "€")
+            )
+        }
+        Row(modifier = Modifier.padding(horizontal = PaddingDefaults.Medium), horizontalArrangement = Arrangement.End) {
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = AppTheme.colors.neutral700)
+        }
+    }
+}
+
+@Composable
+private fun TotalBruttoAmountChip(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(8.dp)
+
+    Row(
+        Modifier
+            .background(AppTheme.colors.neutral025, shape)
+            .border(1.dp, AppTheme.colors.neutral300, shape)
+            .clip(shape)
+            .then(modifier)
+            .padding(vertical = 6.dp, horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, style = AppTheme.typography.subtitle2, color = AppTheme.colors.neutral900)
+    }
+}
+
+@Composable
+private fun HeadingPerYear(
+    formattedYear: String,
+    totalSumOfInvoices: String,
+    currency: String
+) {
+    Row(
+        modifier =
+        Modifier
+            .padding(horizontal = PaddingDefaults.Medium)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = formattedYear,
+            style = AppTheme.typography.h6
+        )
+        Text(
+            text =
+            stringResource(
+                R.string.pkv_invoices_total_of_year,
+                totalSumOfInvoices,
+                currency
+            ),
+            style = AppTheme.typography.subtitle2,
+            color = AppTheme.colors.primary700
+        )
+    }
+}
+
+@LightDarkPreview
+@Composable
+fun InvoiceListScreenScaffoldPreview(
+    @PreviewParameter(InvoiceListScreenPreviewParameterProvider::class) previewData: InvoiceListScreenPreviewData
+) {
+    PreviewTheme {
+        InvoiceListScreenScaffold(
+            profileId = "profileId",
+            isSsoTokenValid = previewData.isSsoTokenValid,
+            listState = rememberLazyListState(),
+            scaffoldState = rememberScaffoldState(),
+            isConsentGranted = previewData.isConsentGranted,
+            consentState = ConsentState.ValidState.Loading,
+            invoicesState = UiState.Data(previewData.invoices),
+            onClickConnect = {},
+            onClickInvoice = { _, _ -> },
+            onClickGrantConsent = {},
+            onClickRevokeConsent = {},
+            onBack = {}
+        )
+    }
+}

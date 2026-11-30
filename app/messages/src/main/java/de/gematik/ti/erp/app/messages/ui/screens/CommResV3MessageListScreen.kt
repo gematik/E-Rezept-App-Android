@@ -22,6 +22,8 @@
 
 package de.gematik.ti.erp.app.messages.ui.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,9 +32,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +46,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Checkbox
@@ -49,13 +55,10 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.DriveEta
-import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -67,15 +70,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +91,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import de.gematik.ti.erp.app.TestTag
+import de.gematik.ti.erp.app.animated.AnimationTime
+import de.gematik.ti.erp.app.base.ui.RefreshWithLoginEffects
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationSupplyOptionTypeErpModel
 import de.gematik.ti.erp.app.core.LocalApplicationInnerPadding
@@ -91,6 +100,7 @@ import de.gematik.ti.erp.app.core.LocalMainBottomBarVisibility
 import de.gematik.ti.erp.app.core.R
 import de.gematik.ti.erp.app.datetime.timeStateParser
 import de.gematik.ti.erp.app.error.ErrorScreenComponent
+import de.gematik.ti.erp.app.listitem.GemListItemDefaults
 import de.gematik.ti.erp.app.material3.components.switchs.GemSwitch
 import de.gematik.ti.erp.app.messages.model.InAppMessage
 import de.gematik.ti.erp.app.messages.model.InAppMessageStatus
@@ -99,27 +109,25 @@ import de.gematik.ti.erp.app.messages.navigation.MessagesRoutes
 import de.gematik.ti.erp.app.messages.presentation.CommResV3MessageListScreenState
 import de.gematik.ti.erp.app.messages.presentation.archiveKey
 import de.gematik.ti.erp.app.messages.presentation.rememberCommResV3MessageListController
-import de.gematik.ti.erp.app.messages.ui.components.InfoChip
 import de.gematik.ti.erp.app.messages.ui.components.MessagesLoadingShimmer
 import de.gematik.ti.erp.app.messages.ui.components.NoOrders
-import de.gematik.ti.erp.app.messages.ui.preview.MessageListParameterProvider
+import de.gematik.ti.erp.app.messages.ui.components.OrderedStatusChip
+import de.gematik.ti.erp.app.messages.ui.components.PickedUpStatusChip
+import de.gematik.ti.erp.app.messages.ui.preview.CommResV3MessageListParameterProvider
 import de.gematik.ti.erp.app.navigation.Screen
 import de.gematik.ti.erp.app.padding.ApplicationInnerPadding
 import de.gematik.ti.erp.app.preview.LightDarkPreview
 import de.gematik.ti.erp.app.preview.PreviewTheme
 import de.gematik.ti.erp.app.pulltorefresh.PullToRefresh
-import de.gematik.ti.erp.app.pulltorefresh.extensions.triggerEnd
 import de.gematik.ti.erp.app.task.model.TaskStatusEnum
 import de.gematik.ti.erp.app.theme.AppTheme
 import de.gematik.ti.erp.app.theme.PaddingDefaults
 import de.gematik.ti.erp.app.theme.SizeDefaults
-import de.gematik.ti.erp.app.utils.SpacerTiny
-import de.gematik.ti.erp.app.utils.SpacerXXXLarge
 import de.gematik.ti.erp.app.utils.compose.AnimatedElevationScaffold
+import de.gematik.ti.erp.app.utils.SpacerXXXLarge
 import de.gematik.ti.erp.app.utils.compose.EmptyScreenComponent
 import de.gematik.ti.erp.app.utils.compose.PrimaryButton
 import de.gematik.ti.erp.app.utils.compose.TextButton
-import de.gematik.ti.erp.app.utils.compose.UiStateMachine
 import de.gematik.ti.erp.app.utils.compose.animatedElevationStickySearchField
 import de.gematik.ti.erp.app.utils.compose.annotatedPluralsResource
 import de.gematik.ti.erp.app.utils.compose.fullscreen.Center
@@ -151,11 +159,12 @@ class CommResV3MessageListScreen(
             }
         }
 
-        LaunchedEffect(screenState.visibleMessages) {
-            if (!screenState.visibleMessages.isLoading) {
-                pullToRefreshState.triggerEnd()
-            }
-        }
+        RefreshWithLoginEffects(
+            controller = messagesController,
+            pullToRefreshState = pullToRefreshState,
+            navController = navController,
+            navBackStackEntry = navBackStackEntry
+        )
 
         navBackStackEntry.HandleMessageListRefresh {
             messagesController.retryFetchMessagesList()
@@ -171,6 +180,7 @@ class CommResV3MessageListScreen(
             onSearchClear = messagesController::clearSearchValue,
             onHideCompletedChange = messagesController::onHideCompletedChange,
             onSelectionModeChange = messagesController::onSelectionModeChange,
+            onSelectAll = messagesController::toggleAllVisibleMessages,
             onMessageCompletedChange = messagesController::toggleMessageCompleted,
             onCommitChanges = messagesController::applyArchivedStatusChanges,
             onOpenMessage = { message ->
@@ -218,6 +228,7 @@ internal fun CommResV3MessageListScreenScaffold(
     onSearchClear: () -> Unit,
     onHideCompletedChange: (Boolean) -> Unit,
     onSelectionModeChange: (Boolean) -> Unit,
+    onSelectAll: () -> Unit,
     onMessageCompletedChange: (InAppMessage) -> Unit,
     onOpenMessage: (InAppMessage) -> Unit,
     onCommitChanges: () -> Unit
@@ -225,7 +236,8 @@ internal fun CommResV3MessageListScreenScaffold(
     AnimatedElevationScaffold(
         topBarTitle = stringResource(R.string.messages_title),
         listState = listState,
-        applicationPadding = applicationPadding,
+        applicationPadding = applicationPadding.takeUnless { screenState.isSelectionMode },
+        isElevationEnabled = false,
         actions = {
             if (screenState.isSelectionMode) {
                 TextButton(
@@ -250,7 +262,7 @@ internal fun CommResV3MessageListScreenScaffold(
         }
     ) { innerPadding ->
         CommResV3MessageListContent(
-            modifier = Modifier.padding(innerPadding),
+            innerPadding = innerPadding,
             screenState = screenState,
             listState = listState,
             pullToRefreshState = pullToRefreshState,
@@ -259,6 +271,7 @@ internal fun CommResV3MessageListScreenScaffold(
             onSearchValueChange = onSearchValueChange,
             onSearchClear = onSearchClear,
             onHideCompletedChange = onHideCompletedChange,
+            onSelectAll = onSelectAll,
             onMessageCompletedChange = onMessageCompletedChange,
             onOpenMessage = onOpenMessage
         )
@@ -268,7 +281,7 @@ internal fun CommResV3MessageListScreenScaffold(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CommResV3MessageListContent(
-    modifier: Modifier,
+    innerPadding: PaddingValues,
     screenState: CommResV3MessageListScreenState,
     listState: LazyListState,
     pullToRefreshState: PullToRefreshState,
@@ -277,6 +290,7 @@ private fun CommResV3MessageListContent(
     onSearchValueChange: (String) -> Unit,
     onSearchClear: () -> Unit,
     onHideCompletedChange: (Boolean) -> Unit,
+    onSelectAll: () -> Unit,
     onMessageCompletedChange: (InAppMessage) -> Unit,
     onOpenMessage: (InAppMessage) -> Unit
 ) {
@@ -285,68 +299,31 @@ private fun CommResV3MessageListContent(
     val errorStateDescription = stringResource(R.string.a11y_messages_error_state)
     val searchHint = stringResource(R.string.messages_search_hint)
     val clearSearchLabel = stringResource(R.string.messages_search_clear)
+    val layoutDirection = LocalLayoutDirection.current
+    val bottomPadding = innerPadding.calculateBottomPadding()
+    val listPadding = PaddingValues(bottom = bottomPadding + PaddingDefaults.Medium)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        UiStateMachine(
-            state = screenState.visibleMessages,
-            onEmpty = {
-                if (screenState.hasAnyMessages) {
-                    LazyColumn(
-                        modifier = modifier
-                            .fillMaxSize()
-                            .testTag(TestTag.Orders.Content),
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = SizeDefaults.twentyfold)
-                    ) {
-                        screenState.activeProfileName?.let { name ->
-                            item {
-                                Text(
-                                    text = stringResource(R.string.messages_active_profile_name_prefix, name),
-                                    style = AppTheme.typography.subtitle2,
-                                    color = AppTheme.colors.neutral700,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = PaddingDefaults.Medium, vertical = PaddingDefaults.Small)
-                                )
-                            }
-                        }
-                        if (!screenState.isSelectionMode) {
-                            animatedElevationStickySearchField(
-                                lazyListState = listState,
-                                focusManager = focusManager,
-                                value = screenState.searchValue,
-                                onValueChange = onSearchValueChange,
-                                onRemoveValue = onSearchClear,
-                                description = searchHint,
-                                placeholderText = searchHint,
-                                contentDescriptionText = clearSearchLabel
-                            )
-                            item {
-                                CommResV3CompletedFilterRow(
-                                    hideCompleted = screenState.hideCompleted,
-                                    onHideCompletedChange = onHideCompletedChange
-                                )
-                            }
-                        }
-                        item {
-                            FilteredMessagesEmptyState()
-                        }
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .semantics {
-                                contentDescription = emptyStateDescription
-                                liveRegion = LiveRegionMode.Polite
-                            }
-                    ) {
-                        Center { NoOrders { onClickRetry() } }
-                    }
-                }
-            },
-            onLoading = {
-                Box(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection)
+            )
+            .consumeWindowInsets(innerPadding)
+            .imePadding()
+            .nestedScroll(pullToRefreshState.nestedScrollConnection)
+    ) {
+        // Crossfade is keyed on a coarse mode (not on the filtered list) so that typing in the search field
+        // does not rebuild the list and the search field, which would drop focus and close the keyboard.
+        Crossfade(
+            targetState = screenState.listMode(),
+            animationSpec = tween(AnimationTime.DELAY_100),
+            label = "message-list-mode"
+        ) { mode ->
+            when (mode) {
+                MessageListMode.Loading -> Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .semantics {
@@ -356,9 +333,8 @@ private fun CommResV3MessageListContent(
                 ) {
                     Center { MessagesLoadingShimmer() }
                 }
-            },
-            onError = {
-                Box(
+
+                MessageListMode.Error -> Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .semantics {
@@ -373,66 +349,77 @@ private fun CommResV3MessageListContent(
                         onClickRetry = onClickRetry
                     )
                 }
-            }
-        ) { messages ->
-            LazyColumn(
-                modifier = modifier
-                    .fillMaxSize()
-                    .testTag(TestTag.Orders.Content),
-                state = listState,
-                contentPadding = PaddingValues(bottom = SizeDefaults.twentyfold)
-            ) {
-                screenState.activeProfileName?.let { name ->
-                    item {
-                        Text(
-                            text = stringResource(R.string.messages_active_profile_name_prefix, name),
-                            style = AppTheme.typography.subtitle2,
-                            color = AppTheme.colors.neutral700,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = PaddingDefaults.Medium, vertical = PaddingDefaults.Small)
-                        )
-                    }
+
+                MessageListMode.NoMessages -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics {
+                            contentDescription = emptyStateDescription
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                ) {
+                    Center { NoOrders { onClickRetry() } }
                 }
-                if (!screenState.isSelectionMode) {
-                    animatedElevationStickySearchField(
-                        lazyListState = listState,
-                        focusManager = focusManager,
-                        value = screenState.searchValue,
-                        onValueChange = onSearchValueChange,
-                        onRemoveValue = onSearchClear,
-                        description = searchHint,
-                        placeholderText = searchHint,
-                        contentDescriptionText = clearSearchLabel
-                    )
-                    item {
-                        CommResV3CompletedFilterRow(
-                            hideCompleted = screenState.hideCompleted,
-                            onHideCompletedChange = onHideCompletedChange
-                        )
-                    }
-                }
-                itemsIndexed(messages, key = { index, message -> "${message.archiveKey()}:$index" }) { _, message ->
-                    val isCompleted = if (screenState.isSelectionMode) {
-                        message.archiveKey() in screenState.pendingCompletedMessageKeys
-                    } else {
-                        message.archiveKey() in screenState.completedMessageKeys
-                    }
-                    CommResV3MessageListItem(
-                        message = message,
-                        isCompleted = isCompleted,
-                        isSelectionMode = screenState.isSelectionMode,
-                        onClick = {
-                            if (screenState.isSelectionMode) {
-                                onMessageCompletedChange(message)
-                            } else {
-                                onOpenMessage(message)
+
+                MessageListMode.List -> {
+                    val messages = screenState.visibleMessages.data.orEmpty()
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag(TestTag.Orders.Content),
+                        state = listState,
+                        contentPadding = listPadding
+                    ) {
+                        if (screenState.isSelectionMode) {
+                            item {
+                                CommResV3SelectAllRow(screenState, onSelectAll)
                             }
-                        },
-                        onCheckedChange = { onMessageCompletedChange(message) }
-                    )
+                        } else {
+                            animatedElevationStickySearchField(
+                                lazyListState = listState,
+                                focusManager = focusManager,
+                                value = screenState.searchValue,
+                                onValueChange = onSearchValueChange,
+                                onRemoveValue = onSearchClear,
+                                description = searchHint,
+                                placeholderText = searchHint,
+                                contentDescriptionText = clearSearchLabel,
+                                isElevationEnabled = false
+                            )
+                            item {
+                                CommResV3CompletedFilterRow(
+                                    hideCompleted = screenState.hideCompleted,
+                                    onHideCompletedChange = onHideCompletedChange
+                                )
+                            }
+                        }
+                        if (messages.isEmpty()) {
+                            item { FilteredMessagesEmptyState() }
+                        } else {
+                            itemsIndexed(messages, key = { index, message -> "${message.archiveKey()}:$index" }) { _, message ->
+                                val isCompleted = if (screenState.isSelectionMode) {
+                                    message.archiveKey() in screenState.pendingCompletedMessageKeys
+                                } else {
+                                    message.archiveKey() in screenState.completedMessageKeys
+                                }
+                                CommResV3MessageListItem(
+                                    message = message,
+                                    isCompleted = isCompleted,
+                                    isSelectionMode = screenState.isSelectionMode,
+                                    onClick = {
+                                        if (screenState.isSelectionMode) {
+                                            onMessageCompletedChange(message)
+                                        } else {
+                                            onOpenMessage(message)
+                                        }
+                                    },
+                                    onCheckedChange = { onMessageCompletedChange(message) }
+                                )
+                            }
+                            item { SpacerXXXLarge() }
+                        }
+                    }
                 }
-                item { SpacerXXXLarge() }
             }
         }
         PullToRefresh(
@@ -442,6 +429,15 @@ private fun CommResV3MessageListContent(
             pullToRefreshState = pullToRefreshState
         )
     }
+}
+
+private enum class MessageListMode { Loading, Error, NoMessages, List }
+
+private fun CommResV3MessageListScreenState.listMode(): MessageListMode = when {
+    visibleMessages.isLoading -> MessageListMode.Loading
+    visibleMessages.error != null -> MessageListMode.Error
+    !hasAnyMessages -> MessageListMode.NoMessages
+    else -> MessageListMode.List
 }
 
 @Composable
@@ -471,6 +467,55 @@ private fun StickySelectionBottomBar(
                 Text(text = stringResource(R.string.messages_completed_label))
             }
         }
+    }
+}
+
+@Composable
+private fun CommResV3SelectAllRow(
+    screenState: CommResV3MessageListScreenState,
+    onSelectAll: () -> Unit
+) {
+    val messages = screenState.visibleMessages.data.orEmpty()
+    val allSelected = messages.isNotEmpty() && messages.all {
+        it.archiveKey() in screenState.pendingCompletedMessageKeys
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PaddingDefaults.Medium),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PaddingDefaults.Small)
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .toggleable(
+                    value = allSelected,
+                    enabled = messages.isNotEmpty(),
+                    role = Role.Checkbox,
+                    onValueChange = { onSelectAll() }
+                )
+                .padding(vertical = PaddingDefaults.Medium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PaddingDefaults.Small)
+        ) {
+            Checkbox(
+                checked = allSelected,
+                enabled = messages.isNotEmpty(),
+                onCheckedChange = null
+            )
+            Text(
+                text = stringResource(R.string.messages_select_all_visible),
+                style = AppTheme.typography.caption1,
+                color = AppTheme.colors.neutral700
+            )
+        }
+        Text(
+            text = stringResource(R.string.messages_total_thread_count, screenState.selectedThreadCount),
+            style = AppTheme.typography.caption1,
+            color = AppTheme.colors.neutral700
+        )
     }
 }
 
@@ -505,100 +550,79 @@ private fun CommResV3MessageListItem(
     isCompleted: Boolean,
     isSelectionMode: Boolean,
     onClick: () -> Unit,
-    onCheckedChange: () -> Unit
+    onCheckedChange: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Column(
+    Column(modifier = modifier.fillMaxWidth()) {
+        ListItem(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = PaddingDefaults.Medium, vertical = PaddingDefaults.Medium)
                 .testTag(TestTag.Orders.OrderListItem)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(PaddingDefaults.Small),
-                verticalAlignment = Alignment.Top
-            ) {
-                if (isSelectionMode) {
-                    Checkbox(
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        checked = isCompleted,
-                        onCheckedChange = { onCheckedChange() }
-                    )
-                }
-
-                if (message.version != null || message.from == stringResource(R.string.internal_message_from)) {
-                    Image(
-                        imageVector = ImageVector.vectorResource(R.drawable.message_from_team),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .widthIn(max = SizeDefaults.fourfold)
-                    )
-                } else {
-                    Image(
-                        imageVector = ImageVector.vectorResource(R.drawable.message_from_pharmacie),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .widthIn(max = SizeDefaults.fourfold)
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = message.from,
-                        style = AppTheme.typography.subtitle1,
-                        color = AppTheme.colors.neutral900,
-                        fontWeight = if (message.isUnread) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    SpacerTiny()
-                    Text(
-                        text = message.text?.sanitizeMarkdownText().orEmpty(),
-                        style = AppTheme.typography.body2,
-                        color = AppTheme.colors.neutral900,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    SpacerTiny()
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(PaddingDefaults.Small),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (message.showsOrderStatusChip()) {
-                            CommResV3OrderStatusChip(
-                                message = message,
-                                isCompleted = isCompleted
-                            )
-                        } else if (isCompleted) {
-                            CommResV3MetaChip(
-                                text = stringResource(R.string.messages_completed_label),
-                                backgroundColor = AppTheme.colors.neutral100,
-                                textColor = AppTheme.colors.neutral700
-                            )
-                        }
-
-                        if (!message.showsOrderStatusChip() && message.prescriptionsCount > 0) {
-                            CommResV3MetaChip(
-                                text = annotatedPluralsResource(
-                                    R.plurals.orders_plurals_label_nr_of_prescriptions,
-                                    message.prescriptionsCount,
-                                    androidx.compose.ui.text.AnnotatedString(message.prescriptionsCount.toString())
-                                ).text,
-                                backgroundColor = AppTheme.colors.neutral100,
-                                textColor = AppTheme.colors.neutral700
-                            )
-                        }
+                .then(
+                    if (isSelectionMode) {
+                        Modifier.toggleable(
+                            value = isCompleted,
+                            role = Role.Checkbox,
+                            onValueChange = { onCheckedChange() }
+                        )
+                    } else {
+                        Modifier.clickable(onClick = onClick)
                     }
+                ),
+            colors = GemListItemDefaults.gemListItemColors(),
+            leadingContent = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(PaddingDefaults.Small),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isSelectionMode) {
+                        Checkbox(
+                            checked = isCompleted,
+                            onCheckedChange = null
+                        )
+                    }
+                    Image(
+                        imageVector = ImageVector.vectorResource(
+                            if (message.version != null || message.from == stringResource(R.string.internal_message_from)) {
+                                R.drawable.message_from_team
+                            } else {
+                                R.drawable.message_from_pharmacie
+                            }
+                        ),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.widthIn(max = SizeDefaults.fourfold)
+                    )
                 }
-
+            },
+            overlineContent = {
+                Text(
+                    text = message.from,
+                    style = AppTheme.typography.subtitle1,
+                    color = AppTheme.colors.neutral900,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            headlineContent = {
+                Text(
+                    text = message.text?.sanitizeMarkdownText().orEmpty(),
+                    style = AppTheme.typography.body2,
+                    color = AppTheme.colors.neutral900,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            supportingContent = if (message.showsOrderStatusChip()) {
+                {
+                    CommResV3MessageChip(message = message, isCompleted = isCompleted)
+                }
+            } else {
+                null
+            },
+            trailingContent = {
                 Column(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(PaddingDefaults.Small)
@@ -610,8 +634,8 @@ private fun CommResV3MessageListItem(
                         textAlign = TextAlign.End
                     )
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(PaddingDefaults.Small)
+                        horizontalArrangement = Arrangement.spacedBy(PaddingDefaults.Tiny),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (message.isUnread) {
                             CommResV3MetaChip(
@@ -628,49 +652,41 @@ private fun CommResV3MessageListItem(
                     }
                 }
             }
-            Divider(modifier = Modifier.padding(top = PaddingDefaults.Medium))
-        }
+        )
+        Divider(modifier = Modifier.padding(horizontal = PaddingDefaults.Medium))
     }
 }
 
 @Composable
-private fun CommResV3OrderStatusChip(
-    message: InAppMessage,
-    isCompleted: Boolean
-) {
-    val optionText = when (message.supplyOption) {
-        CommunicationSupplyOptionTypeErpModel.DELIVERY -> stringResource(R.string.search_pharmacies_filter_delivery_service)
-        CommunicationSupplyOptionTypeErpModel.SHIPMENT -> stringResource(R.string.pharmacy_order_opt_mail_two_lines)
-        else -> stringResource(R.string.pharmacy_order_opt_collect_two_lines)
-    }
-    val content = buildString {
-        append(message.orderStatusLabel(isCompleted))
-        append(" \u2022 ")
-        append(optionText)
-        append(" \u2022 ")
-        append(
+private fun CommResV3MessageChip(message: InAppMessage, isCompleted: Boolean) {
+    if (isCompleted || message.showsOrderStatusChip()) {
+        val completedText = if (isCompleted) stringResource(R.string.messages_completed_label) else null
+        val optionText = if (message.showsOrderStatusChip()) {
+            when (message.supplyOption) {
+                CommunicationSupplyOptionTypeErpModel.DELIVERY -> stringResource(R.string.search_pharmacies_filter_delivery_service)
+                CommunicationSupplyOptionTypeErpModel.SHIPMENT -> stringResource(R.string.pharmacy_order_opt_mail_two_lines)
+                CommunicationSupplyOptionTypeErpModel.ON_PREMISE -> stringResource(R.string.pharmacy_order_opt_collect_two_lines)
+                else -> null
+            }
+        } else {
+            null
+        }
+        val prescriptionsText = if (message.prescriptionsCount > 0) {
             annotatedPluralsResource(
                 R.plurals.orders_plurals_label_nr_of_prescriptions,
                 message.prescriptionsCount,
-                androidx.compose.ui.text.AnnotatedString(message.prescriptionsCount.toString())
+                AnnotatedString(message.prescriptionsCount.toString())
             ).text
-        )
-    }
-
-    when (message.statusChipType(isCompleted)) {
-        CommResV3StatusChipType.Pending -> WaitingStatusChip(content)
-        CommResV3StatusChipType.Ordered -> OrderedStatusChip(content)
-        CommResV3StatusChipType.ReadyTomorrow -> ReadyTomorrowStatusChip(content)
-        CommResV3StatusChipType.ReadyForPickup -> {
-            val icon = when (message.supplyOption) {
-                CommunicationSupplyOptionTypeErpModel.DELIVERY -> Icons.Outlined.DriveEta
-                CommunicationSupplyOptionTypeErpModel.SHIPMENT -> Icons.Outlined.LocalShipping
-                else -> Icons.Outlined.Check
-            }
-            ReadyForPickupStatusChip(content, icon)
+        } else {
+            null
         }
-        CommResV3StatusChipType.NotAvailable -> NotAvailableStatusChip(content)
-        CommResV3StatusChipType.PickedUp -> PickedUpStatusChip(content)
+        val content = listOfNotNull(completedText, optionText, prescriptionsText).joinToString(separator = " \u2022 ")
+
+        if (isCompleted) {
+            PickedUpStatusChip(content = content)
+        } else {
+            OrderedStatusChip(content = content)
+        }
     }
 }
 
@@ -699,35 +715,6 @@ private fun CommResV3MessageAvatar(name: String) {
         }
     }
 }
-
-@Composable
-private fun OrderedStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.primary100, contentColor = AppTheme.colors.primary900)
-
-@Composable
-private fun WaitingStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.green100, contentColor = AppTheme.colors.green900)
-
-@Composable
-private fun ReadyTomorrowStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.green100, contentColor = AppTheme.colors.green900)
-
-@Composable
-private fun ReadyForPickupStatusChip(content: String, leadingIcon: ImageVector) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.green100, contentColor = AppTheme.colors.green900, leadingIcon = leadingIcon)
-
-@Composable
-private fun NotAvailableStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.red100, contentColor = AppTheme.colors.red900)
-
-@Composable
-private fun PickedUpStatusChip(content: String) =
-    InfoChip(
-        content = content,
-        backgroundColor = AppTheme.colors.neutral100,
-        contentColor = AppTheme.colors.neutral900,
-        leadingIcon = Icons.Rounded.Check
-    )
 
 @Composable
 private fun CommResV3MetaChip(
@@ -799,13 +786,16 @@ private fun InAppMessage.statusChipType(isCompleted: Boolean): CommResV3StatusCh
     }
 }
 
+@Suppress("UnusedPrivateMember")
 @Composable
 private fun InAppMessage.orderStatusLabel(isCompleted: Boolean): String = when (statusChipType(isCompleted)) {
     CommResV3StatusChipType.Pending -> when (supplyOption) {
         CommunicationSupplyOptionTypeErpModel.DELIVERY,
         CommunicationSupplyOptionTypeErpModel.SHIPMENT -> stringResource(R.string.message_card_delivery_status_preparing)
+
         else -> stringResource(R.string.prescription_status_in_progress)
     }
+
     CommResV3StatusChipType.Ordered -> stringResource(R.string.prescription_status_ordered)
     CommResV3StatusChipType.ReadyTomorrow -> stringResource(R.string.messages_status_ready_tomorrow)
     CommResV3StatusChipType.ReadyForPickup -> when (supplyOption) {
@@ -813,14 +803,18 @@ private fun InAppMessage.orderStatusLabel(isCompleted: Boolean): String = when (
         CommunicationSupplyOptionTypeErpModel.SHIPMENT -> stringResource(R.string.prescription_status_shipped)
         else -> stringResource(R.string.prescription_status_ready_for_pickup)
     }
+
     CommResV3StatusChipType.NotAvailable -> when (supplyOption) {
         CommunicationSupplyOptionTypeErpModel.DELIVERY,
         CommunicationSupplyOptionTypeErpModel.SHIPMENT -> stringResource(R.string.prescription_status_delivery_delayed)
+
         else -> stringResource(R.string.prescription_status_not_deliverable)
     }
+
     CommResV3StatusChipType.PickedUp -> when (supplyOption) {
         CommunicationSupplyOptionTypeErpModel.DELIVERY,
         CommunicationSupplyOptionTypeErpModel.SHIPMENT -> stringResource(R.string.prescription_status_delivered)
+
         else -> stringResource(R.string.messages_status_picked_up)
     }
 }
@@ -846,15 +840,18 @@ private fun FilteredMessagesEmptyState() {
 @LightDarkPreview
 @Composable
 fun CommResV3MessageListScreenPreview(
-    @PreviewParameter(MessageListParameterProvider::class)
-    ordersData: UiState<List<InAppMessage>>
+    @PreviewParameter(CommResV3MessageListParameterProvider::class)
+    ordersData: UiState<List<InAppMessage>>,
+    isCompleted: (InAppMessage) -> Boolean = { false }
 ) {
     PreviewTheme {
+        val completedMessageKeys = ordersData.data.orEmpty().filter(isCompleted).map { it.archiveKey() }.toSet()
         CommResV3MessageListScreenScaffold(
             screenState = CommResV3MessageListScreenState(
                 visibleMessages = ordersData,
-                hasAnyMessages = ordersData.data?.isNotEmpty() == true,
-                activeProfileName = "Erika Mustermann"
+                totalThreadCount = ordersData.data.orEmpty().size,
+                completedMessageKeys = completedMessageKeys,
+                hideCompleted = completedMessageKeys.isEmpty()
             ),
             listState = rememberLazyListState(),
             pullToRefreshState = rememberPullToRefreshState(),
@@ -863,6 +860,7 @@ fun CommResV3MessageListScreenPreview(
             onSearchClear = {},
             onHideCompletedChange = {},
             onSelectionModeChange = {},
+            onSelectAll = {},
             onMessageCompletedChange = {},
             onOpenMessage = {},
             onCommitChanges = {}
@@ -874,7 +872,7 @@ fun CommResV3MessageListScreenPreview(
 @LightDarkPreview
 @Composable
 fun CommResV3MessageListSelectionPreview(
-    @PreviewParameter(MessageListParameterProvider::class)
+    @PreviewParameter(CommResV3MessageListParameterProvider::class)
     ordersData: UiState<List<InAppMessage>>
 ) {
     PreviewTheme {
@@ -882,9 +880,9 @@ fun CommResV3MessageListSelectionPreview(
         CommResV3MessageListScreenScaffold(
             screenState = CommResV3MessageListScreenState(
                 visibleMessages = ordersData,
-                hasAnyMessages = ordersData.data?.isNotEmpty() == true,
+                totalThreadCount = ordersData.data.orEmpty().size,
                 isSelectionMode = true,
-                completedMessageKeys = setOf(firstKey)
+                pendingCompletedMessageKeys = setOf(firstKey)
             ),
             listState = rememberLazyListState(),
             pullToRefreshState = rememberPullToRefreshState(),
@@ -893,6 +891,7 @@ fun CommResV3MessageListSelectionPreview(
             onSearchClear = {},
             onHideCompletedChange = {},
             onSelectionModeChange = {},
+            onSelectAll = {},
             onMessageCompletedChange = {},
             onOpenMessage = {},
             onCommitChanges = {}

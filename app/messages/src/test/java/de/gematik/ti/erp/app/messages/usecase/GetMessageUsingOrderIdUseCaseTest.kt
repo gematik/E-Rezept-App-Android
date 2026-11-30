@@ -40,13 +40,16 @@ import de.gematik.ti.erp.app.mocks.messages.model.MessageMocks.MOCK_TASK_ID_01
 import de.gematik.ti.erp.app.mocks.messages.model.MessageMocks.MOCK_TASK_ID_02
 import de.gematik.ti.erp.app.pharmacy.repository.PharmacyRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -119,6 +122,23 @@ class GetMessageUsingOrderIdUseCaseTest {
             )
         }
 
+    // Replies are loaded newest first, the order must still be dated by the earliest reply,
+    // otherwise older replies are shown before the order in the message detail screen.
+    @Test
+    fun `invoke uses the earliest reply as sent date when no dispense-request communication is known locally`() =
+        runTest(dispatcher) {
+            val earliestReply = MOCK_DISP_REPLY_COMMUNICATION_01_ERP.copy(timeStamp = Instant.parse("2026-10-12T10:00:00Z"))
+            val latestReply = MOCK_DISP_REPLY_COMMUNICATION_02_ERP.copy(timeStamp = Instant.parse("2026-10-12T12:00:00Z"))
+            coEvery { communicationRepository.loadDispReqCommunications(MOCK_ORDER_ID) } returns flowOf(emptyList())
+            coEvery {
+                communicationRepository.loadRepliedCommunications(MOCK_ORDER_ID)
+            } returns flowOf(listOf(latestReply, earliestReply))
+
+            val result = useCase(MOCK_ORDER_ID).first()
+
+            assertEquals(earliestReply.timeStamp, result?.sentOn)
+        }
+
     @Test
     fun `invoke returns null when neither dispense-request nor reply communications are known locally`() =
         runTest(dispatcher) {
@@ -128,5 +148,20 @@ class GetMessageUsingOrderIdUseCaseTest {
             val result = useCase(MOCK_ORDER_ID).first()
 
             assertNull(result)
+        }
+
+    // Marking the messages of an order as read re-emits its communications, which must not repeat a failed lookup
+    @Test
+    fun `failed pharmacy name lookup is not repeated when the communications emit again`() =
+        runTest(dispatcher) {
+            val communications = listOf(MOCK_DISP_REQ_COMMUNICATION_01_ERP.copy(pharmacyName = null))
+            coEvery { communicationRepository.loadDispReqCommunications(MOCK_ORDER_ID) } returns flowOf(communications, communications)
+            coEvery { pharmacyRepository.findLocalPharmacyByTelematikId(any()) } returns null
+
+            val results = useCase(MOCK_ORDER_ID).toList()
+
+            assertEquals(2, results.size)
+            assertEquals(listOf("", ""), results.map { it?.pharmacy?.name })
+            coVerify(exactly = 1) { pharmacyRepository.searchPharmacyByTelematikId(any()) }
         }
 }

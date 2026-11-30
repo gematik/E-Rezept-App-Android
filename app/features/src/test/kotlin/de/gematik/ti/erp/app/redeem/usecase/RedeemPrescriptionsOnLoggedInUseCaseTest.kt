@@ -52,6 +52,7 @@ import org.junit.Before
 import org.junit.Test
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class RedeemPrescriptionsOnLoggedInUseCaseTest {
 
@@ -227,6 +228,41 @@ class RedeemPrescriptionsOnLoggedInUseCaseTest {
         assertEquals("004916094858168", payload["phone"])
     }
 
+    @Test
+    fun `v3 payload gives every task of the order its own transactionID`() = runTest(dispatcher) {
+        val capturedCommunications = mutableListOf<JsonElement>()
+        coEvery {
+            taskOperationsRepository.redeem(
+                profileId = any(),
+                communication = capture(capturedCommunications),
+                accessCode = any()
+            )
+        } returns Result.success(mockk(relaxed = true))
+
+        useCase = RedeemPrescriptionsOnLoggedInUseCase(
+            taskOperationsRepository = taskOperationsRepository,
+            pharmacyRepository = pharmacyRepository,
+            communicationVersionRepository = communicationVersionRepository,
+            dispatcher = dispatcher
+        )
+
+        val orderId = UUID.randomUUID().toString()
+        val secondPrescription = testPrescription.copy(taskId = "160.000.006.394.157.16", accessCode = "access-code-2")
+
+        useCase.invoke(
+            profileId = MODEL_PROFILE.id,
+            redeemOption = OrderOptionErpModel.Delivery,
+            orderId = orderId,
+            prescriptionOrderInfos = listOf(testPrescription, secondPrescription),
+            contact = testContact,
+            pharmacy = testPharmacy
+        ).first()
+
+        val transactionIds = capturedCommunications.map { extractPayloadJson(it)["transactionID"] }
+        assertEquals(2, transactionIds.filterNotNull().toSet().size)
+        assertTrue(transactionIds.none { it == orderId })
+    }
+
     companion object {
         private val testPrescription = PrescriptionInOrderErpModel(
             taskId = "160.000.006.394.157.15",
@@ -257,7 +293,6 @@ class RedeemPrescriptionsOnLoggedInUseCaseTest {
             firstname = "Erika",
             lastname = "Mustermann",
             street = "Musterstr. 1",
-            addressDetail = "2. OG",
             zip = "10117",
             city = "Berlin",
             country = "DE",

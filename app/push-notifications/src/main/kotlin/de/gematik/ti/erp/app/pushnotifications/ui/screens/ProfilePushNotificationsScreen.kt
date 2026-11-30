@@ -44,8 +44,10 @@ import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +57,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -127,21 +130,39 @@ class ProfilePushNotificationsScreen(
             }
         }
 
+        var pendingToggleType by remember { mutableStateOf<ProfilePushNotificationType?>(null) }
+
+        LifecycleResumeEffect(Unit) {
+            val pending = pendingToggleType
+            if (pending != null) {
+                pendingToggleType = null
+                if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                    controller.onToggle(pending, true)
+                }
+            }
+            onPauseOrDispose {}
+        }
+
+        val showEnableNotificationsDialog = { pendingType: ProfilePushNotificationType? ->
+            dialog.show { shownDialog ->
+                ProfilePushNotificationsEnableDialog(
+                    onDismissRequest = shownDialog::dismiss,
+                    onOpenSettings = {
+                        shownDialog.dismiss()
+                        pendingToggleType = pendingType
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            }
+                        )
+                    }
+                )
+            }
+        }
+
         controller.showEnableNotificationsEvent.listen {
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-                dialog.show { shownDialog ->
-                    ProfilePushNotificationsEnableDialog(
-                        onDismissRequest = shownDialog::dismiss,
-                        onOpenSettings = {
-                            shownDialog.dismiss()
-                            context.startActivity(
-                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                }
-                            )
-                        }
-                    )
-                }
+                showEnableNotificationsDialog(null)
             }
         }
 
@@ -177,7 +198,13 @@ class ProfilePushNotificationsScreen(
             isSyncing = !areTogglesEnabled,
             isLoading = isLoading,
             notificationSettings = notificationSettings,
-            onToggleNotification = controller::onToggle,
+            onToggleNotification = { type, enabled ->
+                if (enabled && !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                    showEnableNotificationsDialog(type)
+                } else {
+                    controller.onToggle(type, enabled)
+                }
+            },
             onLogin = { activeProfile.data?.selectedProfile?.let { controller.chooseAuthenticationMethod(it) } },
             onOpenRegisteredDevices = {
                 navController.navigate(PushNotificationsRoutes.RegisteredPushDevicesScreen.path(profileId))

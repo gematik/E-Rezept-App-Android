@@ -116,7 +116,7 @@ fun CommResV3PickUpCodeCardsPreview() {
 fun CommResV3ReservationStatePreview() {
     PreviewTheme {
         Column {
-            ImmediatlyReservationStateMessageCard("18:00 Uhr")
+            ImmediateReservationStateMessageCard("18:00 Uhr")
             SpacerMedium()
             SameDayReservationStateMessageCard("18:00 Uhr")
             SpacerMedium()
@@ -176,8 +176,6 @@ fun CommResV3PaymentCardsPreview() {
                 description = "Für Ihre Bestellung fällt folgender Betrag an:",
                 isPaymentRequired = true,
                 paymentSummaryText = "24,50 €",
-                paymentNotice = "Sie können den Betrag wie gewohnt vor Ort bezahlen oder bequem " +
-                    "vorab online. Folgende Online-Zahlungsoptionen bietet die Apotheke an:",
                 paymentMethods = listOf(
                     PaymentMethodTile("PayPal", PaymentMethodTileType.PayPal, {}),
                     PaymentMethodTile("Barzahlung", PaymentMethodTileType.Cash, {}),
@@ -192,8 +190,7 @@ fun CommResV3PaymentCardsPreview() {
                 title = "Zahlung erforderlich",
                 description = "Für Ihre Bestellung fällt folgender Betrag an:",
                 isPaymentRequired = true,
-                paymentSummaryText = "24,50 €",
-                paymentNotice = "Bitte zahlen Sie den Betrag direkt in der Apotheke."
+                paymentSummaryText = "24,50 €"
             )
             SpacerMedium()
             PaymentMessageCard(
@@ -211,8 +208,7 @@ fun CommResV3PaymentCardsPreview() {
                 title = "Zahlung erforderlich",
                 description = "Für Ihre Bestellung fällt folgender Betrag an:",
                 isPaymentRequired = true,
-                paymentSummaryText = "24,50 €",
-                paymentNotice = "Bitte zahlen Sie den Betrag direkt in der Apotheke."
+                paymentSummaryText = "24,50 €"
             )
             SpacerMedium()
             PaymentMessageCard(
@@ -220,8 +216,7 @@ fun CommResV3PaymentCardsPreview() {
                 title = "Zahlung erforderlich",
                 description = "Für Ihre Bestellung fällt folgender Betrag an:",
                 isPaymentRequired = true,
-                paymentSummaryText = "24,50 €",
-                paymentNotice = "Bitte zahlen Sie den Betrag direkt in der Apotheke."
+                paymentSummaryText = "24,50 €"
             )
         }
     }
@@ -337,7 +332,22 @@ fun CommResV3DeliveryStatusCardsPreview() {
                 payload = CommunicationReplyDeliveryStatusPayloadErpModel(
                     transactionID = "delivery-status-delivered",
                     deliveryStatus = CommunicationDeliveryStatusErpModel.Delivered,
+                    inTransportETA = InTransportETA(
+                        from = 1735736400,
+                        to = 1735741800
+                    ),
+                    inTransportPosition = InTransportPosition(
+                        latitude = 52.522529939635795,
+                        longitude = 13.387595793605172
+                    ),
                     text = "Ihre Medikamente sind angekommen. Gute Genesung!"
+                )
+            )
+            SpacerMedium()
+            DeliveryStatusPreviewCard(
+                payload = CommunicationReplyDeliveryStatusPayloadErpModel(
+                    transactionID = "delivery-status-delivered-without-text",
+                    deliveryStatus = CommunicationDeliveryStatusErpModel.Delivered
                 )
             )
             SpacerMedium()

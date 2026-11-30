@@ -41,11 +41,15 @@ class GetPharmaciesUseCase(
             val favourites = pharmacies
                 .filter { it.isFavorite }
                 .sortedByDescending { it.lastUsed }
-            favourites.ifEmpty {
-                pharmacies
-                    .filter { it.isOftenUsed }
+            val remainingListItemSlots = LAST_USED_PHARMACIES_COUNT - favourites.size
+            if (remainingListItemSlots > 0) {
+                val oftenUsed = pharmacies
+                    .filter { it.isOftenUsed && !it.isFavorite }
                     .sortedByDescending { it.lastUsed }
-                    .take(LAST_USED_PHARMACIES_COUNT)
+                    .take(remainingListItemSlots)
+                favourites + oftenUsed
+            } else {
+                favourites
             }
         }
         .flowOn(dispatcher)

@@ -45,8 +45,8 @@ import kotlinx.coroutines.flow.mapNotNull
  * Gets the activeProfile from the [profileRepository]. Then it gets redeemed (scanned and synced) tasks for this
  * profile from the [prescriptionRepository] and converts them into [PrescriptionInOrderErpModel].
  *
- * Now it checks the [shippingContactRepository] for a shipping contact, if not present gets it from
- * the [prescriptionRepository] and saves it into the [shippingContactRepository].
+ * It prefers the saved shipping contact, otherwise derives it from the newest redeemable synced
+ * prescription, or uses an empty contact. Resolving the contact does not persist it.
  * Finally it returns a [OrderStateErpModel] with the orders and shippingContact.
  */
 class GetOrderStateUseCase(
@@ -64,17 +64,17 @@ class GetOrderStateUseCase(
                 getRedeemableScannedTasks(profile.id)
             ) { contact, syncedTasks, scannedTasks ->
                 val updatedContact = when {
-                    syncedTasks.isNotEmpty() && contact == null -> syncedTasks.first().shippingContact()
-                    else -> contact
+                    contact != null -> contact
+                    syncedTasks.isNotEmpty() -> syncedTasks.first().shippingContact()
+                    else -> EmptyShippingInfoErpModel
                 }
                 val orders = syncedTasks.map(TaskErpModel.Synced.Prescription::toPrescriptionInOrder) +
                     scannedTasks.map(TaskErpModel.Scanned::toPrescriptionInOrder)
                 val selfPayerPrescriptionIds = orders.filter { it.isSelfPayerPrescription }.map { it.taskId }
-                val shippingContact = updatedContact ?: EmptyShippingInfoErpModel
                 OrderStateErpModel(
                     prescriptionsInOrder = orders,
                     selfPayerPrescriptionIds = selfPayerPrescriptionIds,
-                    contact = shippingContact
+                    contact = updatedContact
                 )
             }
         }.flowOn(dispatcher)

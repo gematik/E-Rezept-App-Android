@@ -129,6 +129,7 @@ import de.gematik.ti.erp.app.debugsettings.pkv.presentation.rememberDebugPkvCont
 import de.gematik.ti.erp.app.debugsettings.pkv.ui.DebugScreenPKV
 import de.gematik.ti.erp.app.debugsettings.presentation.DebugSettingsViewModel
 import de.gematik.ti.erp.app.debugsettings.pushnotifications.ui.screens.DebugPushNotificationsScreen
+import de.gematik.ti.erp.app.debugsettings.ssotoken.DebugSsoTokenScreen
 import de.gematik.ti.erp.app.debugsettings.qrcode.QrCodeScannerScreen
 import de.gematik.ti.erp.app.debugsettings.timeout.DebugTimeoutScreen
 import de.gematik.ti.erp.app.debugsettings.ui.components.ClearTextTrafficSection
@@ -532,6 +533,9 @@ fun DebugScreen(
                         onClickPushNotifications = {
                             navController.navigate(DebugScreenNavigation.DebugPushNotifications.path())
                         },
+                        onClickSsoToken = {
+                            navController.navigate(DebugScreenNavigation.DebugSsoToken.path())
+                        },
                         onLoginSuccess = {
                             settingsNavController.navigateAndClearStack(PrescriptionRoutes.PrescriptionListScreen.route)
                         }
@@ -584,6 +588,11 @@ fun DebugScreen(
                     )
                 }
             }
+            composable(DebugScreenNavigation.DebugSsoToken.route) {
+                NavigationAnimation(mode = navMode) {
+                    DebugSsoTokenScreen(onBack = navController::popBackStack)
+                }
+            }
         }
     }
 }
@@ -601,6 +610,7 @@ fun DebugScreenMain(
     onClickDbMigrationLogger: () -> Unit,
     onClickDatabaseEncryption: () -> Unit,
     onClickPushNotifications: () -> Unit,
+    onClickSsoToken: () -> Unit,
     onLoginSuccess: () -> Unit
 ) {
     val context = LocalContext.current
@@ -808,6 +818,18 @@ fun DebugScreenMain(
                                     }
                                 )
                             }
+                        )
+                    }
+                }
+
+                // SSO token
+                item {
+                    DebugCard(title = "SSO token") {
+                        DebugNavigationItem(
+                            icon = rememberVectorPainter(Icons.Rounded.ChevronRight),
+                            text = "SSO token",
+                            subtitle = "Show the SSO token of the active profile (read only) and copy it",
+                            onClick = onClickSsoToken
                         )
                     }
                 }

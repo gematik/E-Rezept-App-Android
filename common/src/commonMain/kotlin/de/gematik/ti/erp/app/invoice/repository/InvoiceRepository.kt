@@ -56,7 +56,7 @@ interface InvoiceRepository {
 
     suspend fun deleteRemoteInvoiceById(taskId: String, profileId: ProfileIdentifier): Result<Unit>
 
-    fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>?
+    suspend fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>?
 
     suspend fun deleteLocalInvoiceById(taskId: String)
 

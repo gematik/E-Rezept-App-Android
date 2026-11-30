@@ -113,6 +113,19 @@ internal class PharmacyLocalDataSourceV1(private val realm: Realm) : PharmacyLoc
         }
     }
 
+    override suspend fun updatePharmacyData(pharmacy: PharmacyErpModel) {
+        realm.tryWrite<Unit> {
+            queryFirst<FavoritePharmacyEntityV1>("telematikId = $0", pharmacy.telematikId)?.apply {
+                this.address = pharmacy.singleLineAddress()
+                this.pharmacyName = pharmacy.name
+            }
+            queryFirst<OftenUsedPharmacyEntityV1>("telematikId = $0", pharmacy.telematikId)?.apply {
+                this.address = pharmacy.singleLineAddress()
+                this.pharmacyName = pharmacy.name
+            }
+        }
+    }
+
     override fun isPharmacyInFavorites(pharmacy: PharmacyErpModel): Flow<Boolean> =
         realm.query<FavoritePharmacyEntityV1>("telematikId = $0", pharmacy.telematikId)
             .asFlow()

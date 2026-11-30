@@ -28,7 +28,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.net.toUri
 import de.gematik.ti.erp.app.Requirement
 import de.gematik.ti.erp.app.base.BaseActivity
@@ -43,6 +42,7 @@ import de.gematik.ti.erp.app.medicationplan.alarm.REMINDER_NOTIFICATION_INTENT_A
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -53,14 +53,14 @@ private fun String.isLikelyIosDeeplink(): Boolean =
     startsWith("itms-apps://") || contains("apps.apple.com") || contains("platform=ios", ignoreCase = true)
 
 @Stable
-class IntentHandler(private val context: Context) {
+class IntentHandler(private val context: Context) : IntentHandlerApi {
     private val extAuthChannel = Channel<GidResultIntent>(Channel.CONFLATED)
     private val shareChannel = Channel<String>(Channel.CONFLATED)
     private val gidSuccessfulShared = MutableSharedFlow<String>(replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    val extAuthIntent = extAuthChannel.receiveAsFlow()
-    val shareIntent = shareChannel.receiveAsFlow()
-    val gidSuccessfulIntent: SharedFlow<String> = gidSuccessfulShared.asSharedFlow()
+    override val extAuthIntent: Flow<GidResultIntent> = extAuthChannel.receiveAsFlow()
+    override val shareIntent: Flow<String> = shareChannel.receiveAsFlow()
+    override val gidSuccessfulIntent: SharedFlow<String> = gidSuccessfulShared.asSharedFlow()
 
     @Requirement(
         "O.Source_1#7",
@@ -132,7 +132,7 @@ class IntentHandler(private val context: Context) {
         sourceSpecification = "BSI-eRp-ePA",
         rationale = "Start the external app."
     )
-    fun tryStartingExternalHealthInsuranceAuthenticationApp(
+    override fun tryStartingExternalHealthInsuranceAuthenticationApp(
         redirect: URI,
         onSuccess: () -> Unit,
         onFailure: () -> Unit
@@ -211,7 +211,7 @@ class IntentHandler(private val context: Context) {
         sourceSpecification = "BSI-eRp-ePA",
         rationale = "App must initiate an external authentication flow using a provided redirect URI (deepLink)."
     )
-    fun tryStartingExternalApp(
+    override fun tryStartingExternalApp(
         deepLink: String,
         onIosDeeplink: () -> Unit
     ) {
@@ -266,8 +266,6 @@ private fun String.isValidUri(): Boolean = try {
     URI(this)
     true
 } catch (e: Exception) {
+    Napier.e { "Invalid external uri ${e.stackTraceToString()}" }
     false
 }
-
-val LocalIntentHandler =
-    staticCompositionLocalOf<IntentHandler> { error("No intent handler provided!") }

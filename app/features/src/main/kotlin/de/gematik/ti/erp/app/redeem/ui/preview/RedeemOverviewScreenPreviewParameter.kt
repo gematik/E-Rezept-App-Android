@@ -219,7 +219,6 @@ object RedeemOverviewScreenPreviewParameter {
     val contactPreviewData = ShippingInfoErpModel(
         name = "Ubelix Ewiglangername",
         street = "Kantstraße 149",
-        addressDetail = "",
         zip = "12099",
         city = "Berlin",
         phone = "01653 387123199",

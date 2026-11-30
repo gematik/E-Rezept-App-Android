@@ -24,8 +24,10 @@ package extensions
 
 import generated.androidxConcurrentFuturesKtxLibrary
 import generated.androidxConcurrentFuturesLibrary
+import generated.asmLibrary
 import generated.guavaLibrary
 import generated.jacksonCoreLibrary
+import generated.jacksonDatabindLibrary
 import generated.kotlinReflectLibrary
 import generated.kotlinStdlibJdk8Library
 import generated.kotlinStdlibLibrary
@@ -38,6 +40,7 @@ import generated.nettyCodecHttpLibrary
 import generated.nettyCodecLibrary
 import generated.nettyHandlerLibrary
 import generated.nettyHandlerProxyLibrary
+import generated.objenesisLibrary
 import generated.protobufJavaLibrary
 import generated.protobufJavaUtilLibrary
 import generated.qualityCheckstyleLibrary
@@ -58,9 +61,15 @@ fun Project.applyForcedDependencies(versionCatalog: VersionCatalog) {
                 force(versionCatalog.nettyCodecLibrary)
                 // Fixes CVE-2026-42578 (netty-handler-proxy 4.1.x via grpc-netty)
                 force(versionCatalog.nettyHandlerProxyLibrary)
-                // Fixes jackson-core DoS (via primsys-rest-client)
+                // Fixes jackson-core DoS and jackson-databind deserialization (via primsys-rest-client)
                 force(versionCatalog.jacksonCoreLibrary)
+                force(versionCatalog.jacksonDatabindLibrary)
+                // Fixes guava resource exhaustion (via robolectric, paparazzi, room-compiler)
                 force(versionCatalog.guavaLibrary)
+                // Fixes asm DoS issues (via jacoco, robolectric, AGP)
+                force(versionCatalog.asmLibrary)
+                // Fixes objenesis class-name confusion (via androidx core-testing > mockito-core)
+                force(versionCatalog.objenesisLibrary)
                 force(versionCatalog.androidxConcurrentFuturesLibrary)
                 force(versionCatalog.androidxConcurrentFuturesKtxLibrary)
                 force(versionCatalog.kotlinxCoroutinesCoreLibrary)

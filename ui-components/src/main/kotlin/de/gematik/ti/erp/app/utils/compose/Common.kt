@@ -168,3 +168,15 @@ fun NavigationTopAppBar(
     elevation = elevation,
     actions = actions
 )
+
+@androidx.compose.runtime.Composable
+fun rememberContentPadding(innerPadding: androidx.compose.foundation.layout.PaddingValues) = androidx.compose.runtime.remember(innerPadding) {
+    androidx.compose.runtime.derivedStateOf {
+        androidx.compose.foundation.layout.PaddingValues(
+            top = de.gematik.ti.erp.app.theme.PaddingDefaults.Medium,
+            bottom = de.gematik.ti.erp.app.theme.PaddingDefaults.Medium + innerPadding.calculateBottomPadding(),
+            start = de.gematik.ti.erp.app.theme.PaddingDefaults.Medium,
+            end = de.gematik.ti.erp.app.theme.PaddingDefaults.Medium
+        )
+    }
+}

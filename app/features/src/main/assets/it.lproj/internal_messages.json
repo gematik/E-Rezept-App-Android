@@ -82,5 +82,11 @@
         "text": "**🗞️ Notifiche push disponibili**\nOra è possibile ricevere notifiche push per diversi eventi. Tra questi, nuove ricette elettroniche, modifiche di stato delle ricette elettroniche già riscattate o messaggi dalla farmacia.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Messaggi estesi**\nIl sistema di messaggistica è stato notevolmente ampliato e reso più intuitivo. Le farmacie ora possono annunciare quando una ricetta elettronica è pronta per il ritiro. Possono anche inviare messaggi diretti, informazioni aggiornate sulla consegna e opzioni di pagamento.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

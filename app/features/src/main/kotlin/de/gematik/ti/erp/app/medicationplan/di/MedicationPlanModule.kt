@@ -25,6 +25,7 @@ package de.gematik.ti.erp.app.medicationplan.di
 import de.gematik.ti.erp.app.medicationplan.alarm.MedicationPlanNotificationScheduler
 import de.gematik.ti.erp.app.medicationplan.repository.DefaultMedicationPlanRepository
 import de.gematik.ti.erp.app.medicationplan.repository.MedicationPlanRepository
+import de.gematik.ti.erp.app.medicationplan.usecase.AreNotificationsEnabledUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeactivateMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeleteMedicationScheduleNotificationUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeleteMedicationScheduleUseCase
@@ -62,4 +63,5 @@ val medicationPlanModule = DI.Module("medicationPlanModule") {
     bindProvider { MedicationPlanNotificationScheduler(instance()) }
     bindProvider { CheckAndScheduleMedicationScheduleUseCase(instance(), instance()) }
     bindProvider { DeleteMedicationScheduleUseCase(instance()) }
+    bindProvider { AreNotificationsEnabledUseCase(instance()) }
 }

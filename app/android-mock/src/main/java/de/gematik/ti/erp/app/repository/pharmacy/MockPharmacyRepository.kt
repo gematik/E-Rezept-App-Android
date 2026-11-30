@@ -57,6 +57,10 @@ class MockPharmacyRepository(
         // no-op in mock
     }
 
+    override suspend fun updatePharmacyData(pharmacy: PharmacyErpModel) {
+        // do nothing
+    }
+
     override suspend fun deleteOverviewPharmacy(overviewPharmacy: PharmacyErpModel) {
         // no-op
     }

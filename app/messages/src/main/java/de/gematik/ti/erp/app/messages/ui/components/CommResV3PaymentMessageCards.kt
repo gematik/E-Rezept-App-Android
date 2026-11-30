@@ -39,7 +39,8 @@ internal fun PaymentInfoMessageCard(
     time: String,
     payload: CommunicationReplyPaymentInfoPayloadErpModel,
     onClickPaymentMethod: (String) -> Unit,
-    showTime: Boolean = true
+    showTime: Boolean = true,
+    hintAction: (@Composable () -> Unit)? = null
 ) {
     val isPaymentRequired = payload.totalAmount > 0
     PaymentMessageCard(
@@ -56,11 +57,12 @@ internal fun PaymentInfoMessageCard(
         } else {
             stringResource(R.string.message_card_payment_free_amount)
         },
-        paymentNotice = payload.text,
+        hint = payload.text,
         paymentMethods = payload.paymentMethods.mapNotNull { method ->
             method.toPaymentMethodTileOrNull(onClickPaymentMethod = onClickPaymentMethod)
         },
-        showTime = showTime
+        showTime = showTime,
+        hintAction = hintAction
     )
 }
 
@@ -72,10 +74,10 @@ internal fun PaymentMessageCard(
     isPaymentRequired: Boolean,
     paymentSummaryTitle: String? = null,
     paymentSummaryText: String,
-    paymentNotice: String? = null,
     paymentMethods: List<PaymentMethodTile> = emptyList(),
     hint: String? = null,
-    showTime: Boolean = true
+    showTime: Boolean = true,
+    hintAction: (@Composable () -> Unit)? = null
 ) {
     CommResV3MessageCard(
         cardIcon = Icons.Outlined.Euro,
@@ -85,23 +87,18 @@ internal fun PaymentMessageCard(
         title = title,
         showTime = showTime,
         content = {
-            CommResV3TextContent(text = description)
-            SpacerMedium()
             CommResV3PaymentContent(
+                description = description,
                 title = paymentSummaryTitle,
                 details = paymentSummaryText
             )
-            paymentNotice?.let {
-                SpacerMedium()
-                CommResV3TextContent(text = paymentNotice)
-            }
-            if (paymentMethods.isNotEmpty()) {
+            if (isPaymentRequired) {
                 SpacerMedium()
                 CommResV3PaymentMethodContent(paymentMethods = paymentMethods)
             }
         },
-        hintContent = hint?.let {
-            { CommResV3HintContent(hint = hint) }
+        hintContent = hint?.takeUnless { it.isBlank() }?.let {
+            { CommResV3HintContent(hint = it, hintAction = hintAction) }
         }
     )
 }

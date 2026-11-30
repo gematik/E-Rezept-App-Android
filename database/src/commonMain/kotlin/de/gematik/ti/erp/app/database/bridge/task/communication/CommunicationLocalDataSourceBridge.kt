@@ -26,13 +26,8 @@ import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.database.api.CommunicationLocalDataSource
 import de.gematik.ti.erp.app.database.datastore.debug.logger.DbMigrationLogHolder
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.RoomFeatureToggle
-import de.gematik.ti.erp.app.debug.model.DbMigrationFunctionalState
-import de.gematik.ti.erp.app.debug.model.DbMigrationLogEntry
 import de.gematik.ti.erp.app.fhir.FhirCommunicationBundleErpModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
 
 internal class CommunicationLocalDataSourceBridge(
     private val v1: CommunicationLocalDataSource,
@@ -46,22 +41,13 @@ internal class CommunicationLocalDataSourceBridge(
     private fun getCurrentDb() = if (useRoom) v2 else v1
 
     override fun loadDispReqCommunications(orderId: String): Flow<List<CommunicationErpModel>> =
-        getCurrentDb().loadDispReqCommunications(orderId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().loadDispReqCommunications(orderId)
 
     override fun loadDispReqCommunicationsByProfileId(profileId: String): Flow<List<CommunicationErpModel>> =
-        getCurrentDb().loadDispReqCommunicationsByProfileId(profileId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().loadDispReqCommunicationsByProfileId(profileId)
 
     override fun loadDispReqCommunicationsByTaskId(taskId: String): Flow<List<CommunicationErpModel>> =
-        getCurrentDb().loadDispReqCommunicationsByTaskId(taskId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().loadDispReqCommunicationsByTaskId(taskId)
 
     override fun loadRepliedCommunications(taskIds: List<String>, telematikId: String?): Flow<List<CommunicationErpModel>> =
         getCurrentDb().loadRepliedCommunications(taskIds, telematikId).also {
@@ -70,10 +56,7 @@ internal class CommunicationLocalDataSourceBridge(
         }
 
     override fun loadRepliedCommunications(orderId: String?): Flow<List<CommunicationErpModel>> =
-        getCurrentDb().loadRepliedCommunications(orderId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().loadRepliedCommunications(orderId)
 
     override fun loadRepliedCommunications(orderId: String, telematikId: String): Flow<List<CommunicationErpModel>> =
         getCurrentDb().loadRepliedCommunications(orderId, telematikId)
@@ -83,112 +66,61 @@ internal class CommunicationLocalDataSourceBridge(
     }
 
     override fun loadAllRepliedCommunications(taskIds: List<String>): Flow<List<CommunicationErpModel>> =
-        getCurrentDb().loadAllRepliedCommunications(taskIds).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().loadAllRepliedCommunications(taskIds)
 
     override fun hasUnreadDispenseMessage(taskIds: List<String>, orderId: String): Flow<Boolean> =
-        getCurrentDb().hasUnreadDispenseMessage(taskIds, orderId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().hasUnreadDispenseMessage(taskIds, orderId)
 
     override fun hasUnreadDispenseMessage(profileId: String): Flow<Boolean> =
-        getCurrentDb().hasUnreadDispenseMessage(profileId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().hasUnreadDispenseMessage(profileId)
 
     override fun unreadMessagesCount(): Flow<Long> =
-        getCurrentDb().unreadMessagesCount().also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().unreadMessagesCount()
 
     override fun getAllUnreadMessages(): Flow<List<CommunicationErpModel>> =
-        getCurrentDb().getAllUnreadMessages().also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().getAllUnreadMessages()
 
     override fun unreadPrescriptionsInAllOrders(profileId: String): Flow<Long> =
-        getCurrentDb().unreadPrescriptionsInAllOrders(profileId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().unreadPrescriptionsInAllOrders(profileId)
 
     override fun taskIdsByOrder(orderId: String): Flow<List<String>> =
-        getCurrentDb().taskIdsByOrder(orderId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().taskIdsByOrder(orderId)
 
     override fun getProfileIdByOrderId(orderId: String): Flow<String?> =
-        getCurrentDb().getProfileIdByOrderId(orderId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().getProfileIdByOrderId(orderId)
 
     override fun getProfileIdByTaskId(taskId: String): Flow<String?> =
-        getCurrentDb().getProfileIdByTaskId(taskId).also {
-            val op = getCurrentMethodName()
-            runBlocking(Dispatchers.IO) {
-                val r1 = v1.getProfileIdByTaskId(taskId).firstOrNull()
-                val r2 = v2.getProfileIdByTaskId(taskId).firstOrNull()
-                logger.addLog(
-                    DbMigrationLogEntry(
-                        operation = op,
-                        usesRoom = useRoom,
-                        functionalState = DbMigrationFunctionalState.CheckFunctionalityForDifferentModels,
-                        roomData = r2,
-                        realmData = r1
-                    )
-                )
-            }
-        }
+        getCurrentDb().getProfileIdByTaskId(taskId)
 
     override suspend fun setCommunicationStatus(communicationId: String, consumed: Boolean) {
-        val op = getCurrentMethodName()
         getCurrentDb().setCommunicationStatus(communicationId, consumed)
-        logger.logOperation(op, useRoom)
+    }
+
+    override suspend fun markOrderAsRead(orderId: String) {
+        getCurrentDb().markOrderAsRead(orderId)
     }
 
     override suspend fun updatePharmacyName(communicationId: String, pharmacyName: String) {
-        val op = getCurrentMethodName()
         getCurrentDb().updatePharmacyName(communicationId, pharmacyName)
-        logger.logOperation(op, useRoom)
     }
 
     override suspend fun saveLocalCommunication(taskId: String, pharmacyId: String, transactionId: String) {
-        val op = getCurrentMethodName()
         getCurrentDb().saveLocalCommunication(taskId, pharmacyId, transactionId)
-        logger.logOperation(op, useRoom)
     }
 
     override suspend fun saveCommunications(communicationModels: List<CommunicationErpModel>): Int {
-        val op = getCurrentMethodName()
         val result = getCurrentDb().saveCommunications(communicationModels)
-        logger.logOperation(op, useRoom)
         return result
     }
 
     override suspend fun saveCommunications(entities: FhirCommunicationBundleErpModel): Int {
-        val op = getCurrentMethodName()
         val result = getCurrentDb().saveCommunications(entities)
-        logger.logOperation(op, useRoom)
         return result
     }
 
     override fun latestCommunicationTimestamp(profileId: String) =
-        getCurrentDb().latestCommunicationTimestamp(profileId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().latestCommunicationTimestamp(profileId)
 
     override fun hasUnreadRepliedMessages(taskIds: List<String>, telematikId: String?): Flow<Boolean> =
-        getCurrentDb().hasUnreadRepliedMessages(taskIds, telematikId).also {
-            val op = getCurrentMethodName()
-            logger.logOperation(op, useRoom)
-        }
+        getCurrentDb().hasUnreadRepliedMessages(taskIds, telematikId)
 }

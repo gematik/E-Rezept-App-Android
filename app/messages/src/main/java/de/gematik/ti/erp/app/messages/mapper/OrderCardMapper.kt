@@ -44,31 +44,31 @@ fun OrderUseCaseData.OrderDetail.toCommResV3OrderModel(
     sentReplyMessages: List<CommunicationErpModel> = emptyList()
 ): OrderUseCaseData.OrderErpModel {
     val tasks = taskDetailedBundles.mapNotNull { it.prescription }
-    val requestSeen = !hasUnreadMessages
 
-    val cards = buildList {
-        add(
-            OrderUseCaseData.OrderCardErpModel.DispenseRequestCard(
-                sentOn = sentOn,
-                pharmacy = pharmacy,
-                tasks = tasks,
-                payload = requestPayload,
-                hasSeen = requestSeen
-            )
-        )
-
+    // The dispense request (and the text sent with it) starts the order, so it is always shown on top,
+    // even when a reply carries an earlier timestamp (e.g. a pharmacy clock running behind).
+    // It is sent by the user, so it is always seen and the unread cards stay together at the bottom.
+    val requestCards = listOfNotNull(
+        OrderUseCaseData.OrderCardErpModel.DispenseRequestCard(
+            sentOn = sentOn,
+            pharmacy = pharmacy,
+            tasks = tasks,
+            payload = requestPayload,
+            hasSeen = true
+        ),
         requestPayload
             ?.takeIf { it.userVisibleText() != null }
             ?.let { payload ->
-                add(
-                    OrderUseCaseData.OrderCardErpModel.UserReplyCard(
-                        sentOn = sentOn,
-                        payload = payload,
-                        hasSeen = requestSeen
-                    )
+                OrderUseCaseData.OrderCardErpModel.UserReplyCard(
+                    sentOn = sentOn,
+                    payload = payload,
+                    hasSeen = true
                 )
             }
+    )
 
+    // Oldest first
+    val followUpCards = buildList {
         val initialTransactionId = requestPayload?.transactionID
 
         sentReplyMessages
@@ -102,13 +102,13 @@ fun OrderUseCaseData.OrderDetail.toCommResV3OrderModel(
                 )
             }
         }
-    }.sortedWith(compareBy({ it.sentOn }, { it.renderOrder() }))
+    }.sortedWith(compareBy<OrderUseCaseData.OrderCardErpModel>({ it.sentOn }, { it.renderOrder() }))
 
     return OrderUseCaseData.OrderErpModel(
         orderId = orderId,
         tasks = tasks,
         pharmacy = pharmacy,
-        cards = cards
+        cards = requestCards + followUpCards
     )
 }
 
@@ -129,6 +129,28 @@ fun CommunicationPayloadErpModel?.dispenseSupplyOption(): CommunicationSupplyOpt
         is DispenseRequestShipmentPayloadErpModel -> supplyOptionsType
         else -> CommunicationSupplyOptionTypeErpModel.UNKNOWN
     }
+
+/**
+ * The delivery address the user entered in the dispense request, as one line (e.g. "Hauptstr. 1, 10115 Berlin, DE"),
+ * or null if the request has none.
+ */
+fun CommunicationPayloadErpModel?.dispenseDeliveryAddress(): String? {
+    val parts = when (this) {
+        is DispenseRequestCommunicationPayloadV1ErpModel -> address.orEmpty()
+        is DispenseRequestCommunicationPayloadV3ErpModel -> addressParts(address, postcode, city, country)
+        is DispenseRequestReservationPayloadErpModel -> addressParts(address, postcode, city, country)
+        is DispenseRequestDeliveryPayloadErpModel -> addressParts(address, postcode, city, country)
+        is DispenseRequestShipmentPayloadErpModel -> addressParts(address, postcode, city, country)
+        else -> emptyList()
+    }
+    return parts
+        .mapNotNull { it?.trim()?.takeUnless(String::isBlank) }
+        .joinToString(", ")
+        .takeUnless { it.isBlank() }
+}
+
+private fun addressParts(address: String?, postcode: String?, city: String?, country: String?): List<String?> =
+    listOf(address, listOfNotNull(postcode, city).joinToString(" "), country)
 
 fun CommunicationPayloadErpModel.userVisibleText(): String? =
     when (this) {
@@ -164,71 +186,12 @@ fun CommunicationPayloadErpModel.pickupMessageHint(): String? =
 fun CommunicationPayloadErpModel.toCommResV3Payloads(): List<CommunicationPayloadErpModel> =
     when (this) {
         is CommunicationReplyPayloadV1ErpModel -> toCommResV3PayloadsFromLegacyV1()
-        is CommunicationReplyLinkPayloadErpModel -> {
-            val nonBlankText = text.takeUnless { it.isBlank() }
-            if (version == 1 && nonBlankText != null) {
-                listOf(
-                    CommunicationReplyTextPayloadErpModel(
-                        version = version,
-                        transactionID = transactionID,
-                        text = nonBlankText
-                    ),
-                    copy(text = "")
-                )
-            } else {
-                listOf(this)
-            }
-        }
-
-        is CommunicationReplyPickupCodeHRPayloadErpModel -> {
-            val nonBlankText = text?.takeUnless { it.isBlank() }
-            if (version == 1 && nonBlankText != null) {
-                listOf(
-                    CommunicationReplyTextPayloadErpModel(
-                        version = version,
-                        transactionID = transactionID,
-                        text = nonBlankText
-                    ),
-                    copy(text = null)
-                )
-            } else {
-                listOf(this)
-            }
-        }
-
-        is CommunicationReplyPickupCodeDMCPayloadErpModel -> {
-            val nonBlankText = text?.takeUnless { it.isBlank() }
-            if (version == 1 && nonBlankText != null) {
-                listOf(
-                    CommunicationReplyTextPayloadErpModel(
-                        version = version,
-                        transactionID = transactionID,
-                        text = nonBlankText
-                    ),
-                    copy(text = null)
-                )
-            } else {
-                listOf(this)
-            }
-        }
-
         else -> listOf(this)
     }
 
 private fun CommunicationReplyPayloadV1ErpModel.toCommResV3PayloadsFromLegacyV1(): List<CommunicationPayloadErpModel> {
+    val nonBlankText = infoText?.takeUnless { it.isBlank() }
     val renderPayloads = buildList {
-        infoText
-            ?.takeUnless { it.isBlank() }
-            ?.let { text ->
-                add(
-                    CommunicationReplyTextPayloadErpModel(
-                        version = version,
-                        transactionID = transactionID.orEmpty(),
-                        text = text
-                    )
-                )
-            }
-
         url
             ?.takeUnless { it.isBlank() }
             ?.let { nonBlankUrl ->
@@ -236,7 +199,7 @@ private fun CommunicationReplyPayloadV1ErpModel.toCommResV3PayloadsFromLegacyV1(
                     CommunicationReplyLinkPayloadErpModel(
                         version = version,
                         transactionID = transactionID.orEmpty(),
-                        text = "",
+                        text = nonBlankText.orEmpty(),
                         url = nonBlankUrl
                     )
                 )
@@ -250,7 +213,7 @@ private fun CommunicationReplyPayloadV1ErpModel.toCommResV3PayloadsFromLegacyV1(
                         version = version,
                         transactionID = transactionID.orEmpty(),
                         pickUpCode = nonBlankCode,
-                        text = null
+                        text = nonBlankText.orEmpty()
                     )
                 )
             }
@@ -263,11 +226,21 @@ private fun CommunicationReplyPayloadV1ErpModel.toCommResV3PayloadsFromLegacyV1(
                         version = version,
                         transactionID = transactionID.orEmpty(),
                         pickUpCodeDmc = nonBlankCode,
-                        text = null
+                        text = nonBlankText.orEmpty()
                     )
                 )
             }
     }
 
-    return renderPayloads.ifEmpty { listOf(this) }
+    return renderPayloads.ifEmpty {
+        nonBlankText?.let {
+            listOf(
+                CommunicationReplyTextPayloadErpModel(
+                    version = version,
+                    transactionID = transactionID.orEmpty(),
+                    text = it
+                )
+            )
+        } ?: listOf(this)
+    }
 }

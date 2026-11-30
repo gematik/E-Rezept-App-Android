@@ -82,5 +82,11 @@
         "text": "**🗞️ Tá fógraí brú ar fáil**\nIs féidir fógraí brú a fháil anois le haghaidh imeachtaí éagsúla. Áirítear leis seo oidis leictreonacha nua, athruithe stádais oidis leictreonacha fuascailte, nó teachtaireachtaí ón gcógaslann.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Teachtaireachtaí Fada**\nTá an córas teachtaireachtaí leathnaithe go suntasach agus tá sé níos úsáidí anois. Is féidir le cógaslanna fógra a thabhairt anois nuair a bhíonn oideas leictreonach réidh le bailiú. Is féidir leo teachtaireachtaí díreacha, faisnéis sheachadadh reatha, agus roghanna íocaíochta a sheoladh freisin.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

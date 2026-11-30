@@ -27,6 +27,7 @@ import de.gematik.ti.erp.app.communication.model.payload.CommunicationSupplyOpti
 import de.gematik.ti.erp.app.communication.model.payload.DispenseRequestCommunicationPayloadV1ErpModel
 import de.gematik.ti.erp.app.communication.model.payload.DispenseRequestCommunicationPayloadV3ErpModel
 import de.gematik.ti.erp.app.fhir.constant.SafeJson
+import de.gematik.ti.erp.app.fhir.constant.communication.FhirCommunicationVersions.CommunicationPayloadVersion
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -58,7 +59,7 @@ class CommunicationDispenseRequestPayloadVersionTest {
         phone = "004916094858168"
     )
 
-    private fun payloadJsonOf(version: String, payload: CommunicationPayloadErpModel) =
+    private fun payloadJsonOf(version: CommunicationPayloadVersion, payload: CommunicationPayloadErpModel) =
         CommunicationDispenseRequest.createCommunicationDispenseRequest(
             orderId = "order-id-1",
             taskId = "160.000.006.394.157.15",
@@ -77,7 +78,7 @@ class CommunicationDispenseRequestPayloadVersionTest {
 
     @Test
     fun `payload version 1 serializes the v1 model`() {
-        val payloadJson = payloadJsonOf("1", v1Payload)
+        val payloadJson = payloadJsonOf(CommunicationPayloadVersion.V_1, v1Payload)
 
         assertEquals("1", payloadJson["version"]?.jsonPrimitive?.content)
         assertEquals("Erika Mustermann", payloadJson["name"]?.jsonPrimitive?.content)
@@ -90,7 +91,7 @@ class CommunicationDispenseRequestPayloadVersionTest {
 
     @Test
     fun `payload version 3 serializes the v3 model`() {
-        val payloadJson = payloadJsonOf("3", v3Payload)
+        val payloadJson = payloadJsonOf(CommunicationPayloadVersion.V_3, v3Payload)
 
         assertEquals("3", payloadJson["version"]?.jsonPrimitive?.content)
         assertEquals("order", payloadJson["communicationType"]?.jsonPrimitive?.content)
@@ -107,12 +108,12 @@ class CommunicationDispenseRequestPayloadVersionTest {
 
     @Test
     fun `mismatched payload model for version 3 throws`() {
-        assertFailsWith<IllegalArgumentException> { payloadJsonOf("3", v1Payload) }
+        assertFailsWith<IllegalArgumentException> { payloadJsonOf(CommunicationPayloadVersion.V_3, v1Payload) }
     }
 
     @Test
     fun `mismatched payload model for version 1 throws`() {
-        assertFailsWith<IllegalArgumentException> { payloadJsonOf("1", v3Payload) }
+        assertFailsWith<IllegalArgumentException> { payloadJsonOf(CommunicationPayloadVersion.V_1, v3Payload) }
     }
 
     @Test

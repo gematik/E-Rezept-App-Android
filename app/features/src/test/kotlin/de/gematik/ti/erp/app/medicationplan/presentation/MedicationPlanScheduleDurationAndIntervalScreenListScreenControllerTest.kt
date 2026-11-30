@@ -26,6 +26,7 @@ import app.cash.turbine.test
 import de.gematik.ti.erp.app.medicationplan.model.ProfileWithSchedules
 import de.gematik.ti.erp.app.medicationplan.model.toMedicationSchedule
 import de.gematik.ti.erp.app.medicationplan.repository.DefaultMedicationPlanRepository
+import de.gematik.ti.erp.app.medicationplan.usecase.AreNotificationsEnabledUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.GetAllProfileWithSchedulesUseCase
 import de.gematik.ti.erp.app.mocks.prescription.api.API_ACTIVE_SYNCED_TASK_STRUCTURED_DOSAGE
 import de.gematik.ti.erp.app.mocks.profile.api.API_MOCK_PROFILE
@@ -33,6 +34,7 @@ import de.gematik.ti.erp.app.profiles.repository.ProfileRepository
 import de.gematik.ti.erp.app.utils.uistate.UiState
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,7 +72,8 @@ class MedicationPlanScheduleDurationAndIntervalScreenListScreenControllerTest {
         )
 
         controllerUnderTest = MedicationPlanScheduleListScreenController(
-            getAllProfileWithSchedulesUseCase = getAllProfileWithSchedulesUseCase
+            getAllProfileWithSchedulesUseCase = getAllProfileWithSchedulesUseCase,
+            areNotificationsEnabledUseCase = mockk<AreNotificationsEnabledUseCase>().also { every { it() } returns true }
         )
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import de.gematik.ti.erp.app.base.Controller
 import de.gematik.ti.erp.app.medicationplan.model.ProfileWithSchedules
+import de.gematik.ti.erp.app.medicationplan.usecase.AreNotificationsEnabledUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.GetAllProfileWithSchedulesUseCase
 import de.gematik.ti.erp.app.utils.uistate.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,13 +37,17 @@ import kotlinx.coroutines.launch
 import org.kodein.di.compose.rememberInstance
 
 class MedicationPlanScheduleListScreenController(
-    getAllProfileWithSchedulesUseCase: GetAllProfileWithSchedulesUseCase
+    getAllProfileWithSchedulesUseCase: GetAllProfileWithSchedulesUseCase,
+    private val areNotificationsEnabledUseCase: AreNotificationsEnabledUseCase
 ) : Controller() {
     private val _profilesWithSchedules:
         MutableStateFlow<UiState<List<ProfileWithSchedules>>> =
             MutableStateFlow(UiState.Loading())
     val profilesWithSchedules: StateFlow<UiState<List<ProfileWithSchedules>>> =
         _profilesWithSchedules
+
+    private val _notificationsEnabled = MutableStateFlow(areNotificationsEnabledUseCase())
+    val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled
 
     init {
         controllerScope.launch {
@@ -62,14 +67,20 @@ class MedicationPlanScheduleListScreenController(
             )
         }
     }
+
+    fun refreshNotificationsEnabled() {
+        _notificationsEnabled.update { areNotificationsEnabledUseCase() }
+    }
 }
 
 @Composable
 fun rememberMedicationPlanScheduleListScreenController(): MedicationPlanScheduleListScreenController {
     val getAllProfileWithSchedulesUseCase by rememberInstance<GetAllProfileWithSchedulesUseCase>()
+    val areNotificationsEnabledUseCase by rememberInstance<AreNotificationsEnabledUseCase>()
     return remember {
         MedicationPlanScheduleListScreenController(
-            getAllProfileWithSchedulesUseCase = getAllProfileWithSchedulesUseCase
+            getAllProfileWithSchedulesUseCase = getAllProfileWithSchedulesUseCase,
+            areNotificationsEnabledUseCase = areNotificationsEnabledUseCase
         )
     }
 }

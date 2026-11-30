@@ -79,8 +79,6 @@ class DefaultErezeptApp : ErezeptApp(), DIAware {
 
         processLifecycleObserver.observeForInactivity()
 
-        PDFBoxResourceLoader.init(this)
-
         @Requirement(
             "A_27171#1",
             sourceSpecification = "gemF_PushNotification",
@@ -88,6 +86,11 @@ class DefaultErezeptApp : ErezeptApp(), DIAware {
             codeLines = 8
         )
         val processLifecycleScope = ProcessLifecycleOwner.get().lifecycleScope
+
+        processLifecycleScope.launch(Dispatchers.IO) {
+            PDFBoxResourceLoader.init(this@DefaultErezeptApp)
+        }
+
         processLifecycleScope.launch(Dispatchers.IO + startupExceptionHandler) {
             advancePushKeyChainUseCase()
         }

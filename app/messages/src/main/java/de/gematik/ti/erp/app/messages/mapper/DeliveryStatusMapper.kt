@@ -47,6 +47,9 @@ internal fun CommunicationDeliveryStatusErpModel.getDeliveryDescriptionText(payl
             stringResource(R.string.message_card_delivery_status_incident_content)
         } else null
 
-        CommunicationDeliveryStatusErpModel.Delivered -> stringResource(R.string.message_card_completed_delivery_content)
+        // The pharmacy text is shown as hint, so the default text is only a fallback to avoid showing the same message twice
+        CommunicationDeliveryStatusErpModel.Delivered -> if (payload.text.isNullOrBlank()) {
+            stringResource(R.string.message_card_completed_delivery_content)
+        } else null
         else -> null
     }

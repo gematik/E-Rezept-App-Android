@@ -22,6 +22,7 @@
 
 package de.gematik.ti.erp.app.migration.di
 
+import de.gematik.ti.erp.app.database.datastore.featuretoggle.IsRoomEnabled
 import de.gematik.ti.erp.app.database.di.ModuleTags
 import de.gematik.ti.erp.app.migration.presentation.DataMigrationViewModel
 import de.gematik.ti.erp.app.migration.usecase.ClearMigratedPharmacyAndShippingInfoUseCase
@@ -42,7 +43,7 @@ val dataMigrationModule = DI.Module("dataMigrationModule") {
         )
     }
     bindProvider { StartMigrationUseCase(instance()) }
-    bindProvider { CompleteMigrationUseCase(instance(tag = ModuleTags.SETTINGS_V2), instance(), instance()) }
+    bindProvider { CompleteMigrationUseCase(instance(tag = ModuleTags.SETTINGS_V2), instance(), instance(), instance(tag = IsRoomEnabled)) }
     bindProvider {
         ClearMigratedPharmacyAndShippingInfoUseCase(
             instance(tag = ModuleTags.PHARMACY_V2),

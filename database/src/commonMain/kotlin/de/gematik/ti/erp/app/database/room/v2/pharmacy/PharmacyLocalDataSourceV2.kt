@@ -111,6 +111,22 @@ class PharmacyLocalDataSourceV2(
         dao.markUsed(updated.id)
     }
 
+    override suspend fun updatePharmacyData(pharmacy: PharmacyErpModel) {
+        val existing = dao.getPharmacyById(pharmacy.telematikId)
+        val updated = existing?.copy(
+            name = pharmacy.name,
+            lineAddress = pharmacy.address?.lineAddress ?: "",
+            city = pharmacy.address?.city ?: "",
+            zip = pharmacy.address?.zip ?: "",
+            latitude = pharmacy.position?.latitude ?: 0.0,
+            longitude = pharmacy.position?.longitude ?: 0.0,
+            phone = pharmacy.contact?.phone ?: "",
+            email = pharmacy.contact?.mail ?: "",
+            web = pharmacy.contact?.url ?: ""
+        )
+        updated?.let { dao.upsert(it) }
+    }
+
     override fun isPharmacyInFavorites(pharmacy: PharmacyErpModel): Flow<Boolean> = dao.observeIsFavourite(id = pharmacy.telematikId)
 
     override fun isPharmacyOftenUsed(pharmacy: PharmacyErpModel): Flow<Boolean> = dao.observeIsOftenUsed(id = pharmacy.telematikId)

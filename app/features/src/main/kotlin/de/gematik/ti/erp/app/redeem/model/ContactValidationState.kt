@@ -31,17 +31,15 @@ sealed class ContactValidationState(open val selectedOrderOption: OrderOptionErp
     data class NoOrderOption(override val selectedOrderOption: OrderOptionErpModel?) : ContactValidationState(selectedOrderOption)
 
     enum class Error {
-        EmptyName, InvalidName,
         EmptyFirstName, InvalidFirstName,
         EmptyLastName, InvalidLastName,
         EmptyCountry, InvalidCountry,
-        EmptyLine1, InvalidLine1,
-        InvalidLine2,
+        EmptyStreet, InvalidStreet,
         EmptyPostalCode, InvalidPostalCode,
         EmptyCity, InvalidCity,
         EmptyPhoneNumber, InvalidPhoneNumber,
         EmptyMail, InvalidMail,
-        InvalidDeliveryInformation
+        EmptyDeliveryInformation, InvalidDeliveryInformation
     }
 
     fun hasError(error: Error): Boolean =
@@ -51,13 +49,13 @@ sealed class ContactValidationState(open val selectedOrderOption: OrderOptionErp
 
     fun isPersonalInformationMissing(): Boolean = this is Invalid && errors.any {
         it in setOf(
-            Error.EmptyName,
             Error.EmptyFirstName,
             Error.EmptyLastName,
             Error.EmptyCountry,
-            Error.EmptyLine1,
             Error.EmptyPostalCode,
-            Error.EmptyCity
+            Error.EmptyCity,
+            Error.EmptyCountry,
+            Error.EmptyStreet
         )
     }
 

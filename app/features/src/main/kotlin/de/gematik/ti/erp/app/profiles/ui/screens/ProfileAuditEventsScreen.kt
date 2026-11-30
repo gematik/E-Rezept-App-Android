@@ -187,6 +187,7 @@ private fun AuditEventsScaffold(
         bottomBar = {
             if (!isSsoTokenValid) {
                 ConnectBottomBar(
+                    buttonText = stringResource(R.string.invoices_connect_btn),
                     infoText = stringResource(R.string.audit_events_connect_info)
                 ) {
                     onInvalidSsoToken()

@@ -25,7 +25,6 @@ package de.gematik.ti.erp.app.messages.domain.usecase
 import de.gematik.ti.erp.app.messages.repository.CommunicationRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 
 class UpdateCommunicationConsumedStatusUseCase(
@@ -40,20 +39,8 @@ class UpdateCommunicationConsumedStatusUseCase(
                     repository.setCommunicationStatus(identifier.id, true)
                 }
 
-                is CommunicationIdentifier.Order -> {
-                    repository.taskIdsByOrder(identifier.id)
-                        .firstOrNull()
-                        ?.let { taskIds ->
-                            repository.loadAllRepliedCommunications(taskIds)
-                                .firstOrNull()?.forEach {
-                                    repository.setCommunicationStatus(it.communicationId, consumed = true)
-                                }
-                        }
-                    repository.loadDispReqCommunications(identifier.id)
-                        .firstOrNull()?.forEach {
-                            repository.setCommunicationStatus(it.communicationId, consumed = true)
-                        }
-                }
+                // One write for the whole order: a thread can hold hundreds of replies
+                is CommunicationIdentifier.Order -> repository.markOrderAsRead(identifier.id)
             }
         }
     }

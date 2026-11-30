@@ -70,6 +70,7 @@ fun PrescriptionDetailScreenScaffold(
     scaffoldState: ScaffoldState,
     listState: LazyListState,
     isDemoMode: Boolean,
+    notificationsEnabled: Boolean,
     medicationScheduleErpModel: MedicationScheduleErpModel?,
     prescription: TaskErpModel?,
     invoiceCardState: InvoiceCardUiState,
@@ -140,6 +141,7 @@ fun PrescriptionDetailScreenScaffold(
                     prescription = prescription,
                     now = now,
                     isDemoMode = isDemoMode,
+                    notificationsEnabled = notificationsEnabled,
                     onClickInvoice = onClickInvoice,
                     medicationScheduleErpModel = medicationScheduleErpModel,
                     onClickMedication = onClickMedication,
@@ -157,6 +159,7 @@ fun PrescriptionDetailScreenScaffold(
                     prescription = prescription,
                     medicationScheduleErpModel = medicationScheduleErpModel,
                     isDemoMode = isDemoMode,
+                    notificationsEnabled = notificationsEnabled,
                     onSwitchRedeemed = {
                         onSwitchRedeemed(it)
                     },

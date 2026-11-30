@@ -54,7 +54,6 @@ class ShippingInfoLocalDataSourceV2(
             firstname = firstname,
             lastname = lastname,
             street = street,
-            addressDetail = addressDetail,
             zip = zip,
             city = city,
             country = country,
@@ -77,7 +76,8 @@ class ShippingInfoLocalDataSourceV2(
             mail = mail,
             phone = phone,
             street = street,
-            addressDetail = addressDetail,
+            // addressDetail column kept for DB schema stability but no longer surfaced on the model (BS10)
+            addressDetail = "",
             city = city,
             zip = zip,
             country = country,

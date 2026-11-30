@@ -24,9 +24,12 @@ package de.gematik.ti.erp.app.messages.ui.preview
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
+import de.gematik.ti.erp.app.communication.model.payload.CommunicationSupplyOptionTypeErpModel
 import de.gematik.ti.erp.app.messages.model.InAppMessage
+import de.gematik.ti.erp.app.messages.model.InAppMessageStatus
 import de.gematik.ti.erp.app.messages.model.LastMessage
 import de.gematik.ti.erp.app.messages.model.LastMessageDetails
+import de.gematik.ti.erp.app.task.model.TaskStatusEnum
 import de.gematik.ti.erp.app.timestate.TimeState
 import de.gematik.ti.erp.app.utils.uistate.UiState
 import kotlinx.datetime.Instant
@@ -49,6 +52,36 @@ class MessageListParameterProvider : PreviewParameterProvider<UiState<List<InApp
                 )
             )
         )
+}
+
+class CommResV3MessageListParameterProvider : PreviewParameterProvider<UiState<List<InAppMessage>>> {
+    override val values: Sequence<UiState<List<InAppMessage>>>
+        get() = MessageListParameterProvider().values.map { state ->
+            state.copy(
+                data = state.data?.mapIndexed { index, message ->
+                    when (index) {
+                        0 -> message.copy(
+                            supplyOption = CommunicationSupplyOptionTypeErpModel.ON_PREMISE,
+                            orderStatus = InAppMessageStatus.PICKED_UP,
+                            taskStatus = TaskStatusEnum.Completed
+                        )
+                        1 -> message.copy(
+                            supplyOption = CommunicationSupplyOptionTypeErpModel.DELIVERY,
+                            orderStatus = InAppMessageStatus.NOT_AVAILABLE
+                        )
+                        3 -> message.copy(
+                            supplyOption = CommunicationSupplyOptionTypeErpModel.SHIPMENT,
+                            orderStatus = InAppMessageStatus.READY_FOR_PICKUP
+                        )
+                        4 -> message.copy(
+                            supplyOption = CommunicationSupplyOptionTypeErpModel.UNKNOWN,
+                            orderStatus = InAppMessageStatus.READY_TOMORROW
+                        )
+                        else -> message
+                    }.copy(id = "message-$index")
+                }
+            )
+        }
 }
 
 const val LATEST_MESSAGE = "order message here!"

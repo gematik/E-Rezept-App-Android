@@ -35,12 +35,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import de.gematik.ti.erp.app.theme.AppTheme
 import de.gematik.ti.erp.app.theme.PaddingDefaults
 import de.gematik.ti.erp.app.theme.SizeDefaults
 import de.gematik.ti.erp.app.utils.SpacerTiny
+import kotlin.math.ceil
 
 @Composable
 fun InfoChip(
@@ -48,12 +55,14 @@ fun InfoChip(
     modifier: Modifier = Modifier,
     backgroundColor: Color = AppTheme.colors.primary100,
     contentColor: Color = AppTheme.colors.primary900,
-    leadingIcon: ImageVector? = null
+    leadingIcon: ImageVector? = null,
+    maxLines: Int = 3,
+    shape: Shape = CircleShape
 ) {
     Box(
         modifier
             .padding(bottom = PaddingDefaults.Tiny)
-            .clip(CircleShape)
+            .clip(shape)
             .background(backgroundColor)
             .padding(horizontal = PaddingDefaults.Small, vertical = PaddingDefaults.Tiny),
         contentAlignment = Alignment.Center
@@ -68,14 +77,40 @@ fun InfoChip(
                 )
                 SpacerTiny()
             }
+            val style = AppTheme.typography.caption1l
+            val textMeasurer = rememberTextMeasurer()
             Text(
+                modifier = if (maxLines > 1) Modifier.wrapToLongestLine(textMeasurer, content, style, maxLines) else Modifier,
                 text = content,
-                style = AppTheme.typography.caption1l,
+                style = style,
                 overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
+                maxLines = maxLines,
                 color = contentColor
             )
         }
     }
     SpacerTiny()
+}
+
+/**
+ * Wrapped text takes the full available width, which leaves an empty area after the shorter lines.
+ * The text is measured first and then only gets the width of its longest line.
+ */
+private fun Modifier.wrapToLongestLine(
+    textMeasurer: TextMeasurer,
+    text: String,
+    style: TextStyle,
+    maxLines: Int
+): Modifier = layout { measurable, constraints ->
+    val textLayout = textMeasurer.measure(
+        text = text,
+        style = style,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = maxLines,
+        constraints = Constraints(maxWidth = constraints.maxWidth)
+    )
+    val longestLine = (0 until textLayout.lineCount).maxOf { textLayout.getLineRight(it) - textLayout.getLineLeft(it) }
+    val width = ceil(longestLine).toInt().coerceIn(constraints.minWidth, constraints.maxWidth)
+    val placeable = measurable.measure(constraints.copy(maxWidth = width))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }

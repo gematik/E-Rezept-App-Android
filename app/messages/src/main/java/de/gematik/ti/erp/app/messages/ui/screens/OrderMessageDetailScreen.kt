@@ -126,8 +126,8 @@ class OrderMessageDetailScreen(
                 letNotNull(order.data, selectedMessage) { orderDetail, selected ->
                     navController.navigate(
                         MessagesRoutes.MessageBottomSheetScreen.path(
-                            orderDetail = orderDetail,
-                            selectedMessage = selected
+                            communicationId = selected.communicationId,
+                            orderId = orderDetail.orderId
                         )
                     )
                 }

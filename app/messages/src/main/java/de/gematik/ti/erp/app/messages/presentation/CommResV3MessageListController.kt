@@ -29,43 +29,52 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import de.gematik.ti.erp.app.analytics.model.TrackedEvent
 import de.gematik.ti.erp.app.analytics.tracker.Tracker
-import de.gematik.ti.erp.app.base.Controller
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesController
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesDependencies
+import de.gematik.ti.erp.app.base.presentation.rememberRefreshResourcesDependencies
 import de.gematik.ti.erp.app.messages.domain.usecase.GetArchivedMessageKeysUseCase
 import de.gematik.ti.erp.app.messages.domain.usecase.GetCombinedMessagesAsInAppMessageUseCase
 import de.gematik.ti.erp.app.messages.domain.usecase.GetHideCompletedUseCase
 import de.gematik.ti.erp.app.messages.domain.usecase.SetCompletedMessageStateUseCase
 import de.gematik.ti.erp.app.messages.domain.usecase.SetHideCompletedUseCase
 import de.gematik.ti.erp.app.messages.model.InAppMessage
-import de.gematik.ti.erp.app.profiles.usecase.GetActiveProfileUseCase
 import de.gematik.ti.erp.app.utils.uistate.UiState
+import de.gematik.ti.erp.app.utils.uistate.UiState.Companion.isErrorState
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.kodein.di.compose.rememberInstance
 
 @Stable
 data class CommResV3MessageListScreenState(
     val visibleMessages: UiState<List<InAppMessage>> = UiState.Loading(),
-    val hasAnyMessages: Boolean = false,
+    val totalThreadCount: Int = 0,
     val searchValue: String = "",
     val hideCompleted: Boolean = true,
     val isSelectionMode: Boolean = false,
     val completedMessageKeys: Set<String> = emptySet(),
-    val pendingCompletedMessageKeys: Set<String> = emptySet(),
-    val activeProfileName: String? = null
-)
+    val pendingCompletedMessageKeys: Set<String> = emptySet()
+) {
+    val hasAnyMessages: Boolean get() = totalThreadCount > 0
+    val selectedThreadCount: Int
+        get() = visibleMessages.data.orEmpty().count { it.archiveKey() in pendingCompletedMessageKeys }
+}
 
 private data class CommResV3VisibilityState(
     val visibleMessages: UiState<List<InAppMessage>>,
-    val hasAnyMessages: Boolean,
+    val totalThreadCount: Int,
     val searchValue: String,
     val hideCompleted: Boolean,
     val completedMessageKeys: Set<String>
@@ -78,20 +87,17 @@ class CommResV3MessageListController(
     private val setCompletedMessageStateUseCase: SetCompletedMessageStateUseCase,
     private val getHideCompletedUseCase: GetHideCompletedUseCase,
     private val setHideCompletedUseCase: SetHideCompletedUseCase,
-    private val getActiveProfileUseCase: GetActiveProfileUseCase,
     private val tracker: Tracker,
-    private val context: Context
-) : Controller() {
+    private val context: Context,
+    refreshDependencies: RefreshResourcesDependencies,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default
+) : RefreshResourcesController(refreshDependencies) {
     private val selectedAppLanguage = context.resources.configuration.locales[0].language
     private var fetchJob: Job? = null
     private val _messagesList = MutableStateFlow<UiState<List<InAppMessage>>>(UiState.Loading())
     private val _searchValue = MutableStateFlow("")
     private val _selectionMode = MutableStateFlow(false)
     private val _pendingCompletedMessageKeys = MutableStateFlow<Set<String>>(emptySet())
-
-    private val activeProfileName = getActiveProfileUseCase()
-        .map { it.name }
-        .stateIn(controllerScope, SharingStarted.WhileSubscribed(), null)
 
     private val completedMessageKeys = getArchivedMessageKeysUseCase()
         .stateIn(controllerScope, SharingStarted.WhileSubscribed(), emptySet())
@@ -106,7 +112,7 @@ class CommResV3MessageListController(
         completedMessageKeys
     ) { messagesState, searchValue, hideCompleted, completedKeys ->
         buildVisibleMessagesState(messagesState, searchValue, hideCompleted, completedKeys)
-    }
+    }.conflate().flowOn(dispatcher)
 
     private val visibilityState = combine(
         visibleMessagesState,
@@ -117,7 +123,7 @@ class CommResV3MessageListController(
     ) { visibleMessages, messagesState, searchValue, hideCompleted, completedKeys ->
         CommResV3VisibilityState(
             visibleMessages = visibleMessages,
-            hasAnyMessages = messagesState.data?.isNotEmpty() == true,
+            totalThreadCount = messagesState.data.orEmpty().size,
             searchValue = searchValue,
             hideCompleted = hideCompleted,
             completedMessageKeys = completedKeys
@@ -127,24 +133,24 @@ class CommResV3MessageListController(
     val screenState: StateFlow<CommResV3MessageListScreenState> = combine(
         visibilityState,
         _selectionMode,
-        _pendingCompletedMessageKeys,
-        activeProfileName
-    ) { visibilityState, selectionMode, pendingKeys, profileName ->
+        _pendingCompletedMessageKeys
+    ) { visibilityState, selectionMode, pendingKeys ->
         CommResV3MessageListScreenState(
             visibleMessages = visibilityState.visibleMessages,
-            hasAnyMessages = visibilityState.hasAnyMessages,
+            totalThreadCount = visibilityState.totalThreadCount,
             searchValue = visibilityState.searchValue,
             hideCompleted = visibilityState.hideCompleted,
             isSelectionMode = selectionMode,
             completedMessageKeys = visibilityState.completedMessageKeys,
-            pendingCompletedMessageKeys = pendingKeys,
-            activeProfileName = profileName
+            pendingCompletedMessageKeys = pendingKeys
         )
     }.stateIn(controllerScope, SharingStarted.WhileSubscribed(), CommResV3MessageListScreenState())
 
     init {
         fetchMessagesList()
     }
+
+    override fun onRefreshed() = retryFetchMessagesList()
 
     fun retryFetchMessagesList() {
         fetchMessagesList()
@@ -181,6 +187,20 @@ class CommResV3MessageListController(
         }
     }
 
+    fun toggleAllVisibleMessages() {
+        val state = screenState.value
+        if (!state.isSelectionMode) return
+
+        val visibleKeys = state.visibleMessages.data.orEmpty().map(InAppMessage::archiveKey)
+        _pendingCompletedMessageKeys.update { pendingKeys ->
+            if (visibleKeys.all { it in pendingKeys }) {
+                pendingKeys - visibleKeys.toSet()
+            } else {
+                pendingKeys + visibleKeys
+            }
+        }
+    }
+
     fun applyArchivedStatusChanges() {
         val currentCompleted = completedMessageKeys.value
         val pendingCompleted = _pendingCompletedMessageKeys.value
@@ -211,11 +231,18 @@ class CommResV3MessageListController(
         // Cancel the previous collector, otherwise every refresh adds another live collection of the heavy order flow
         fetchJob?.cancel()
         fetchJob = controllerScope.launch {
-            _messagesList.value = UiState.Loading()
+            // Only the first load and a retry after an error show the loading shimmer. A pull to refresh keeps the
+            // current list (or empty state) until the new one is there, otherwise the list flickers.
+            if (_messagesList.value.isErrorState) {
+                _messagesList.value = UiState.Loading()
+            }
             try {
-                getCombinedMessagesAsInAppMessageUseCase(selectedAppLanguage).collect { combinedList ->
-                    _messagesList.value = if (combinedList.isEmpty()) UiState.Empty() else UiState.Data(combinedList)
-                }
+                getCombinedMessagesAsInAppMessageUseCase(selectedAppLanguage)
+                    .conflate()
+                    .flowOn(dispatcher)
+                    .collect { combinedList ->
+                        _messagesList.value = if (combinedList.isEmpty()) UiState.Empty() else UiState.Data(combinedList)
+                    }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -276,19 +303,19 @@ fun rememberCommResV3MessageListController(): CommResV3MessageListController {
     val setCompletedMessageStateUseCase by rememberInstance<SetCompletedMessageStateUseCase>()
     val getHideCompletedUseCase by rememberInstance<GetHideCompletedUseCase>()
     val setHideCompletedUseCase by rememberInstance<SetHideCompletedUseCase>()
-    val getActiveProfileUseCase by rememberInstance<GetActiveProfileUseCase>()
     val tracker by rememberInstance<Tracker>()
     val context = LocalContext.current
-    val controller = remember {
+    val refreshDependencies = rememberRefreshResourcesDependencies()
+    val controller = remember(refreshDependencies) {
         CommResV3MessageListController(
             getCombinedMessagesAsInAppMessageUseCase = getCombinedMessagesAsInAppMessageUseCase,
             getArchivedMessageKeysUseCase = getArchivedMessageKeysUseCase,
             setCompletedMessageStateUseCase = setCompletedMessageStateUseCase,
             getHideCompletedUseCase = getHideCompletedUseCase,
             setHideCompletedUseCase = setHideCompletedUseCase,
-            getActiveProfileUseCase = getActiveProfileUseCase,
             tracker = tracker,
-            context = context
+            context = context,
+            refreshDependencies = refreshDependencies
         )
     }
     controller.CancelScopeOnDispose()
