@@ -33,42 +33,34 @@ import de.gematik.ti.erp.app.analytics.model.TrackedEvent.ArchivePrescriptionCou
 import de.gematik.ti.erp.app.analytics.model.TrackedEvent.ScannedPrescriptionCount
 import de.gematik.ti.erp.app.analytics.model.TrackedEvent.SyncedPrescriptionCount
 import de.gematik.ti.erp.app.analytics.tracker.Tracker
-import de.gematik.ti.erp.app.api.ApiCallException
-import de.gematik.ti.erp.app.api.httpErrorState
-import de.gematik.ti.erp.app.authentication.presentation.BiometricAuthenticator
-import de.gematik.ti.erp.app.authentication.presentation.ChooseAuthenticationController
-import de.gematik.ti.erp.app.authentication.usecase.ChooseAuthenticationDataUseCase
-import de.gematik.ti.erp.app.base.NetworkStatusTracker
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesController
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesDependencies
+import de.gematik.ti.erp.app.base.presentation.rememberRefreshResourcesDependencies
 import de.gematik.ti.erp.app.base.model.DownloadResourcesState
-import de.gematik.ti.erp.app.base.usecase.DownloadAllResourcesUseCase
 import de.gematik.ti.erp.app.consent.usecase.GetConsentUseCase
 import de.gematik.ti.erp.app.consent.usecase.ShowGrantConsentDrawerUseCase
-import de.gematik.ti.erp.app.core.LocalBiometricAuthenticator
 import de.gematik.ti.erp.app.core.complexAutoSaver
 import de.gematik.ti.erp.app.fhir.consent.model.ConsentCategory
 import de.gematik.ti.erp.app.mainscreen.model.MultiProfileAppBarWrapper
 import de.gematik.ti.erp.app.mainscreen.model.ProfileLifecycleState
-import de.gematik.ti.erp.app.prescription.model.PrescriptionErrorState
 import de.gematik.ti.erp.app.prescription.usecase.ArchiveExpiredDigasUseCase
 import de.gematik.ti.erp.app.prescription.usecase.GetActivePrescriptionsUseCase
 import de.gematik.ti.erp.app.prescription.usecase.GetArchivedDigasUseCase
 import de.gematik.ti.erp.app.prescription.usecase.GetArchivedPrescriptionsUseCase
 import de.gematik.ti.erp.app.prescription.usecase.GetDownloadResourcesSnapshotStateUseCase
-import de.gematik.ti.erp.app.profile.model.ProfileErpModel
 import de.gematik.ti.erp.app.profile.repository.ProfileIdentifier
 import de.gematik.ti.erp.app.profiles.usecase.GetActiveProfileUseCase
-import de.gematik.ti.erp.app.profiles.usecase.GetProfileByIdUseCase
-import de.gematik.ti.erp.app.profiles.usecase.GetProfilesUseCase
 import de.gematik.ti.erp.app.profiles.usecase.SwitchActiveProfileUseCase
 import de.gematik.ti.erp.app.redeem.usecase.HasRedeemableTasksUseCase
 import de.gematik.ti.erp.app.settings.usecase.GetShowWelcomeDrawerUseCase
 import de.gematik.ti.erp.app.task.model.TaskErpModel
 import de.gematik.ti.erp.app.utils.compose.ComposableEvent
 import de.gematik.ti.erp.app.utils.uistate.UiState
-import de.gematik.ti.erp.app.utils.uistate.UiState.Companion.extract
 import de.gematik.ti.erp.app.utils.uistate.UiState.Companion.isDataState
 import de.gematik.ti.erp.app.utils.uistate.UiState.Companion.isNotDataState
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -87,19 +79,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.kodein.di.compose.rememberInstance
 
-private val TAG = PrescriptionListController::class.qualifiedName.toString()
-
 @Suppress("ConstructorParameterNaming", "LongParameterList")
 @Stable
 class PrescriptionListController(
-    getProfileByIdUseCase: GetProfileByIdUseCase,
-    getProfilesUseCase: GetProfilesUseCase,
-    chooseAuthenticationDataUseCase: ChooseAuthenticationDataUseCase,
     snapshotStateUseCase: GetDownloadResourcesSnapshotStateUseCase,
-    biometricAuthenticator: BiometricAuthenticator,
+    refreshDependencies: RefreshResourcesDependencies,
     private val tracker: Tracker,
-    private val getActiveProfileUseCase: GetActiveProfileUseCase,
-    private val downloadAllResourcesUseCase: DownloadAllResourcesUseCase,
     private val activePrescriptionsUseCase: GetActivePrescriptionsUseCase,
     private val archivedPrescriptionsUseCase: GetArchivedPrescriptionsUseCase,
     private val getArchivedDigasUseCase: GetArchivedDigasUseCase,
@@ -108,95 +93,39 @@ class PrescriptionListController(
     private val getConsentUseCase: GetConsentUseCase,
     private val switchActiveProfileUseCase: SwitchActiveProfileUseCase,
     private val hasRedeemableTasksUseCase: HasRedeemableTasksUseCase,
-    private val networkStatusTracker: NetworkStatusTracker,
     private val archiveExpiredDigasUseCase: ArchiveExpiredDigasUseCase,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     // events
-    val refreshEvent: ComposableEvent<Boolean> = ComposableEvent(),
     val onUserNotAuthenticatedErrorEvent: ComposableEvent<Unit> = ComposableEvent()
-) : ChooseAuthenticationController(
-    getProfileByIdUseCase = getProfileByIdUseCase,
-    getActiveProfileUseCase = getActiveProfileUseCase,
-    getProfilesUseCase = getProfilesUseCase,
-    chooseAuthenticationDataUseCase = chooseAuthenticationDataUseCase,
-    biometricAuthenticator = biometricAuthenticator,
-    networkStatusTracker = networkStatusTracker
-) {
+) : RefreshResourcesController(refreshDependencies) {
+    private val getProfilesUseCase = refreshDependencies.getProfilesUseCase
+    private val networkStatusTracker = refreshDependencies.networkStatusTracker
+
     private val _isProfileRefreshing: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    private var downloadJob: kotlinx.coroutines.Job? = null
 
-    init {
-        biometricAuthenticationSuccessEvent.listen(controllerScope) {
-            Napier.d { "dvg biometricAuthenticationSuccessEvent" }
-            refreshDownload()
-        }
-
-        isProfileRefreshingEvent.listen(controllerScope) { isRefreshing ->
-            Napier.i(tag = "Profile") { "profile refresh state $isRefreshing" }
-            updateProfileRefreshingState(isRefreshing)
-        }
-    }
-
-    private fun updateProfileRefreshingState(isRefreshing: Boolean) {
+    // the login of the profile is shown in the top bar, not as pull to refresh
+    override fun onProfileRefreshing(isRefreshing: Boolean) {
+        Napier.i(tag = "Profile") { "profile refresh state $isRefreshing" }
         _isProfileRefreshing.value = isRefreshing
     }
 
-    private suspend fun getActiveProfile(): ProfileErpModel? {
-        val profile = activeProfile.extract()
-        return if (profile != null && profile.isSSOTokenValid()) {
-            profile
-        } else {
-            Napier.e { "No active profile or token is invalid" }
-            null
+    override fun onDownloadStarted() {
+        _isProfileRefreshing.value = false
+    }
+
+    override fun onRefreshed() {
+        controllerScope.launch {
+            archiveExpiredDigasUseCase(activePrescriptions.value.data ?: emptyList())
         }
-    }
-
-    private fun downloadAllResources() {
-        if (downloadJob?.isActive == true) return
-        downloadJob = controllerScope.launch {
-            getActiveProfile()?.let { profile ->
-                disableProfileRefresh()
-                enablePrescriptionsRefresh()
-                downloadAllResourcesUseCase.invoke(profile.id).fold(
-                    onSuccess = { numberOfNewPrescriptions ->
-                        Napier.d { "Download successful with $numberOfNewPrescriptions prescriptions" }
-                        val activePrescriptionsList = activePrescriptions.value.data ?: emptyList()
-                        archiveExpiredDigasUseCase(activePrescriptionsList)
-                        disablePrescriptionRefresh()
-                    },
-                    onFailure = { exception ->
-                        handleError(exception) { error ->
-                            disablePrescriptionRefresh()
-                            Napier.e { "error: $error" }
-                        }
-                    }
-                )
-            } ?: disablePrescriptionRefresh()
-        }
-    }
-
-    private fun disableProfileRefresh() {
-        isProfileRefreshingEvent.trigger(false)
-    }
-
-    private fun enablePrescriptionsRefresh() {
-        refreshEvent.trigger(true)
     }
 
     fun disablePrescriptionRefresh() {
         refreshEvent.trigger(false)
     }
 
-    private fun handleError(error: Throwable, tag: String = TAG, onFailure: ((PrescriptionErrorState) -> Unit)? = null) {
-        val errorState: PrescriptionErrorState = when (error) {
-            is ApiCallException -> PrescriptionErrorState.HttpError(errorState = error.response.httpErrorState())
-            else -> PrescriptionErrorState.UnknownError
-        }
-        Napier.e(tag = tag) { "Error on download: ${error.stackTraceToString()}" }
-        onFailure?.invoke(errorState)
-    }
-
+    /** Downloads everything if the user is logged in, e.g. when the screen is opened; never starts the login. */
     fun refreshDownload() {
-        downloadAllResources()
+        controllerScope.launch { refreshIfLoggedIn() }
     }
 
     fun switchActiveProfile(id: ProfileIdentifier) {
@@ -339,14 +268,21 @@ class PrescriptionListController(
         )
     }
 
+    // Called while the screen is disposed: the archive is counted off the main thread and without starting the
+    // archive state of the screen
     fun trackPrescriptionCounts() {
-        controllerScope.launch {
+        controllerScope.launch(dispatcher) {
             with(tracker) {
                 activePrescriptions.syncedCount()?.let { trackMetric(SyncedPrescriptionCount(it)) }
                 activePrescriptions.scannedCount()?.let { trackMetric(ScannedPrescriptionCount(it)) }
-                archivedPrescriptions.count()?.let { trackMetric(ArchivePrescriptionCount(it)) }
+                archivedPrescriptionCount()?.let { trackMetric(ArchivePrescriptionCount(it)) }
             }
         }
+    }
+
+    private suspend fun archivedPrescriptionCount(): Int? {
+        val profileId = activeProfile.first { it.isDataState }.data?.id ?: return null
+        return archivedPrescriptionsUseCase(profileId).first().takeIf { it.isNotEmpty() }?.size
     }
 
     companion object {
@@ -354,8 +290,6 @@ class PrescriptionListController(
         private suspend fun StateFlow<UiState<List<TaskErpModel>>>.syncedCount(): Int? = countByType<TaskErpModel.Synced.Prescription>()
 
         private suspend fun StateFlow<UiState<List<TaskErpModel>>>.scannedCount(): Int? = countByType<TaskErpModel.Scanned>()
-
-        private suspend fun StateFlow<UiState<List<TaskErpModel>>>.count(): Int? = first { it.isDataState }.data?.takeIf { it.isNotEmpty() }?.count()
 
         private suspend inline fun <reified T : TaskErpModel> StateFlow<UiState<List<TaskErpModel>>>.countByType(): Int? {
             return first { it.isDataState }.data?.filterIsInstance<T>()?.takeIf { it.isNotEmpty() }?.count()
@@ -372,37 +306,26 @@ fun rememberPrescriptionListController(): PrescriptionListController {
     val getShowWelcomeDrawerUseCase by rememberInstance<GetShowWelcomeDrawerUseCase>()
     val showGrantConsentDrawerUseCase by rememberInstance<ShowGrantConsentDrawerUseCase>()
     val getConsentUseCase by rememberInstance<GetConsentUseCase>()
-    val getProfileByIdUseCase by rememberInstance<GetProfileByIdUseCase>()
-    val getProfilesUseCase by rememberInstance<GetProfilesUseCase>()
-    val downloadAllResourcesUseCase by rememberInstance<DownloadAllResourcesUseCase>()
-    val chooseAuthenticationDataUseCase by rememberInstance<ChooseAuthenticationDataUseCase>()
     val getDownloadResourcesSnapshotStateUseCase by rememberInstance<GetDownloadResourcesSnapshotStateUseCase>()
-    val networkStatusTracker by rememberInstance<NetworkStatusTracker>()
     val tracker by rememberInstance<Tracker>()
     val hasRedeemableTasksUseCase by rememberInstance<HasRedeemableTasksUseCase>()
     val getArchivedDigasUseCase by rememberInstance<GetArchivedDigasUseCase>()
     val archiveExpiredDigasUseCase by rememberInstance<ArchiveExpiredDigasUseCase>()
-    val biometricAuthenticator = LocalBiometricAuthenticator.current
+    val refreshDependencies = rememberRefreshResourcesDependencies()
     val activeProfile by getActiveProfileUseCase().collectAsStateWithLifecycle(null)
 
     return rememberSaveable(activeProfile?.id, saver = complexAutoSaver()) {
         PrescriptionListController(
-            getActiveProfileUseCase = getActiveProfileUseCase,
-            getProfileByIdUseCase = getProfileByIdUseCase,
-            getProfilesUseCase = getProfilesUseCase,
-            chooseAuthenticationDataUseCase = chooseAuthenticationDataUseCase,
+            refreshDependencies = refreshDependencies,
             activePrescriptionsUseCase = activePrescriptionsUseCase,
             archivedPrescriptionsUseCase = archivedPrescriptionsUseCase,
             showGrantConsentDrawerUseCase = showGrantConsentDrawerUseCase,
             getShowWelcomeDrawerUseCase = getShowWelcomeDrawerUseCase,
             getConsentUseCase = getConsentUseCase,
-            downloadAllResourcesUseCase = downloadAllResourcesUseCase,
             switchActiveProfileUseCase = switchActiveProfileUseCase,
             snapshotStateUseCase = getDownloadResourcesSnapshotStateUseCase,
             tracker = tracker,
-            networkStatusTracker = networkStatusTracker,
             hasRedeemableTasksUseCase = hasRedeemableTasksUseCase,
-            biometricAuthenticator = biometricAuthenticator,
             getArchivedDigasUseCase = getArchivedDigasUseCase,
             archiveExpiredDigasUseCase = archiveExpiredDigasUseCase
         )

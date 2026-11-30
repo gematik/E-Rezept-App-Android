@@ -49,6 +49,138 @@ class GetPharmaciesUseCaseTest {
     private val dispatcher = StandardTestDispatcher()
     private val testScope = TestScope(dispatcher)
 
+    private val fav1 = PharmacyErpModel(
+        Instant.parse("2024-08-01T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = false,
+        usageCount = 1,
+        telematikId = "Fav 1",
+        name = "Fav 1",
+        address = null,
+        contact = null
+    )
+
+    private val fav2 = PharmacyErpModel(
+        Instant.parse("2024-08-02T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = false,
+        usageCount = 1,
+        telematikId = "Fav 2",
+        name = "Fav 2",
+        address = null,
+        contact = null
+    )
+
+    private val fav3 = PharmacyErpModel(
+        Instant.parse("2024-08-03T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = false,
+        usageCount = 1,
+        telematikId = "Fav 3",
+        name = "Fav 3",
+        address = null,
+        contact = null
+    )
+
+    private val fav4 = PharmacyErpModel(
+        Instant.parse("2024-08-04T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = false,
+        usageCount = 1,
+        telematikId = "Fav 4",
+        name = "Fav 4",
+        address = null,
+        contact = null
+    )
+
+    private val fav5 = PharmacyErpModel(
+        Instant.parse("2024-08-05T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = false,
+        usageCount = 1,
+        telematikId = "Fav 5",
+        name = "Fav 5",
+        address = null,
+        contact = null
+    )
+
+    private val fav6 = PharmacyErpModel(
+        Instant.parse("2024-08-06T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = false,
+        usageCount = 1,
+        telematikId = "Fav 6",
+        name = "Fav 6",
+        address = null,
+        contact = null
+    )
+
+    private val fav7 = PharmacyErpModel(
+        Instant.parse("2024-08-07T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = false,
+        usageCount = 1,
+        telematikId = "Fav 7",
+        name = "Fav 7",
+        address = null,
+        contact = null
+    )
+
+    private val favAlsoOften = PharmacyErpModel(
+        Instant.parse("2024-08-08T00:00:00Z"),
+        isFavorite = true,
+        isOftenUsed = true,
+        usageCount = 1,
+        telematikId = "Fav Also Often",
+        name = "Fav Also Often",
+        address = null,
+        contact = null
+    )
+
+    private val often1 = PharmacyErpModel(
+        Instant.parse("2024-08-01T00:00:00Z"),
+        isFavorite = false,
+        isOftenUsed = true,
+        usageCount = 1,
+        telematikId = "Often 1",
+        name = "Often 1",
+        address = null,
+        contact = null
+    )
+
+    private val often2 = PharmacyErpModel(
+        Instant.parse("2024-08-02T00:00:00Z"),
+        isFavorite = false,
+        isOftenUsed = true,
+        usageCount = 1,
+        telematikId = "Often 2",
+        name = "Often 2",
+        address = null,
+        contact = null
+    )
+
+    private val often3 = PharmacyErpModel(
+        Instant.parse("2024-08-03T00:00:00Z"),
+        isFavorite = false,
+        isOftenUsed = true,
+        usageCount = 1,
+        telematikId = "Often 3",
+        name = "Often 3",
+        address = null,
+        contact = null
+    )
+
+    private val often4 = PharmacyErpModel(
+        Instant.parse("2024-08-04T00:00:00Z"),
+        isFavorite = false,
+        isOftenUsed = true,
+        usageCount = 1,
+        telematikId = "Often 4",
+        name = "Often 4",
+        address = null,
+        contact = null
+    )
+
     private lateinit var useCase: GetPharmaciesUseCase
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,51 +188,6 @@ class GetPharmaciesUseCaseTest {
     fun setUp() {
         MockKAnnotations.init(this)
         Dispatchers.setMain(dispatcher)
-        coEvery { repository.loadPharmacies() } returns flowOf(
-            listOf(
-                PharmacyErpModel(
-                    Instant.parse("2024-08-06T09:00:00Z"),
-                    isFavorite = false,
-                    isOftenUsed = true,
-                    usageCount = 5,
-                    telematikId = "ID003",
-                    name = "Pharmacy C Often",
-                    address = null,
-                    contact = null
-                ),
-                PharmacyErpModel(
-                    Instant.parse("2024-08-01T10:00:00Z"),
-                    isFavorite = false,
-                    isOftenUsed = false,
-                    usageCount = 10,
-                    telematikId = "ID001",
-                    name = "Pharmacy B Often",
-                    address = null,
-                    contact = null
-                ),
-                PharmacyErpModel(
-                    Instant.parse("2024-08-02T11:00:00Z"),
-                    isFavorite = true,
-                    isOftenUsed = false,
-                    usageCount = 20,
-                    telematikId = "ID002",
-                    name = "Pharmacy A Fav",
-                    address = null,
-                    contact = null
-                ),
-                PharmacyErpModel(
-                    Instant.parse("2024-08-05T12:00:00Z"),
-                    isFavorite = true,
-                    isOftenUsed = false,
-                    usageCount = 15,
-                    telematikId = "ID004",
-                    name = "Pharmacy D Fav",
-                    address = null,
-                    contact = null
-                )
-            )
-        )
-
         useCase = GetPharmaciesUseCase(repository, dispatcher)
     }
 
@@ -115,37 +202,23 @@ class GetPharmaciesUseCaseTest {
     fun `when no favourites show the often used ones in descending order`() {
         coEvery { repository.loadPharmacies() } returns flowOf(
             listOf(
-                PharmacyErpModel(
-                    Instant.parse("2024-08-06T09:00:00Z"),
-                    isFavorite = false,
-                    isOftenUsed = true,
-                    usageCount = 5,
-                    telematikId = "ID003",
-                    name = "Pharmacy C Often",
-                    address = null,
-                    contact = null
-                ),
-                PharmacyErpModel(
-                    Instant.parse("2024-08-01T10:00:00Z"),
-                    isFavorite = false,
-                    isOftenUsed = true,
-                    usageCount = 10,
-                    telematikId = "ID001",
-                    name = "Pharmacy B Often",
-                    address = null,
-                    contact = null
-                )
+                often1,
+                often2,
+                often3,
+                often4
             )
         )
 
         testScope.runTest {
             advanceUntilIdle()
-            val results = useCase.invoke().first().map { it.name }
-            assert(results.size == 2)
+            val results = useCase.invoke().first()
+            assert(results.size == 4)
             assertEquals(
                 listOf(
-                    "Pharmacy C Often",
-                    "Pharmacy B Often"
+                    often4,
+                    often3,
+                    often2,
+                    often1
                 ),
                 results
             )
@@ -164,6 +237,48 @@ class GetPharmaciesUseCaseTest {
                 emptyList<String>(),
                 results
             )
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `favourites are followed by often used ones until five entries are reached`() {
+        coEvery { repository.loadPharmacies() } returns flowOf(
+            listOf(fav1, favAlsoOften, often1, often2, often3, often4)
+        )
+
+        testScope.runTest {
+            advanceUntilIdle()
+            val results = useCase.invoke().first().map { it.name }
+            assertEquals(listOf("Fav Also Often", "Fav 1", "Often 4", "Often 3", "Often 2"), results)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `exactly five favourites show no often used ones`() {
+        coEvery { repository.loadPharmacies() } returns flowOf(
+            listOf(fav1, fav2, fav3, fav4, fav5, often1)
+        )
+
+        testScope.runTest {
+            advanceUntilIdle()
+            val results = useCase.invoke().first().map { it.name }
+            assertEquals(listOf("Fav 5", "Fav 4", "Fav 3", "Fav 2", "Fav 1"), results)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `more than five favourites are all shown without often used ones`() {
+        coEvery { repository.loadPharmacies() } returns flowOf(
+            listOf(fav1, fav2, fav3, fav4, fav5, fav6, fav7, often1)
+        )
+
+        testScope.runTest {
+            advanceUntilIdle()
+            val results = useCase.invoke().first().map { it.name }
+            assertEquals(listOf("Fav 7", "Fav 6", "Fav 5", "Fav 4", "Fav 3", "Fav 2", "Fav 1"), results)
         }
     }
 }

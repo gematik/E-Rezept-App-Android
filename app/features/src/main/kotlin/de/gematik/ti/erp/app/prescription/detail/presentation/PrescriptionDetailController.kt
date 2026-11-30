@@ -33,6 +33,7 @@ import de.gematik.ti.erp.app.base.usecase.IsFeatureToggleEnabledUseCase
 import de.gematik.ti.erp.app.core.LocalBiometricAuthenticator
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.EU_REDEEM
 import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleErpModel
+import de.gematik.ti.erp.app.medicationplan.usecase.AreNotificationsEnabledUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.GetMedicationScheduleByTaskIdUseCase
 import de.gematik.ti.erp.app.prescription.usecase.DeletePrescriptionUseCase
 import de.gematik.ti.erp.app.prescription.usecase.GetPrescriptionByTaskIdUseCase
@@ -74,7 +75,8 @@ class PrescriptionDetailController(
     private val deletePrescriptionUseCase: DeletePrescriptionUseCase,
     private val getPrescriptionByTaskIdUseCase: GetPrescriptionByTaskIdUseCase,
     private val updateScannedTaskNameUseCase: UpdateScannedTaskNameUseCase,
-    private val isFeatureToggleEnabledUseCase: IsFeatureToggleEnabledUseCase
+    private val isFeatureToggleEnabledUseCase: IsFeatureToggleEnabledUseCase,
+    private val areNotificationsEnabledUseCase: AreNotificationsEnabledUseCase
 ) : ChooseAuthenticationController(
     getProfileByIdUseCase = getProfileByIdUseCase,
     getProfilesUseCase = getProfilesUseCase,
@@ -85,6 +87,8 @@ class PrescriptionDetailController(
 ) {
     private val _euRedeemFeatureFlag: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val euRedeemFeatureFlag: StateFlow<Boolean> = _euRedeemFeatureFlag
+    private val _notificationsEnabled = MutableStateFlow(areNotificationsEnabledUseCase())
+    val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled
     val onBiometricAuthenticationSubmitSuccessEvent = ComposableEvent<Unit>()
     val onBiometricAuthenticationDeletedSuccessEvent = ComposableEvent<Unit>()
 
@@ -199,6 +203,10 @@ class PrescriptionDetailController(
     fun resetDeletePrescriptionState() {
         _prescriptionDeleted.value = DeletePrescriptionUseCase.DeletePrescriptionState.ValidState.NotDeleted
     }
+
+    fun refreshNotificationsEnabled() {
+        _notificationsEnabled.update { areNotificationsEnabledUseCase() }
+    }
 }
 
 @Composable
@@ -215,6 +223,7 @@ fun rememberPrescriptionDetailController(taskId: String): PrescriptionDetailCont
     val updateScannedTaskNameUseCase by rememberInstance<UpdateScannedTaskNameUseCase>()
     val getActiveProfileUseCase by rememberInstance<GetActiveProfileUseCase>()
     val isFeatureToggleEnabledUseCase by rememberInstance<IsFeatureToggleEnabledUseCase>()
+    val areNotificationsEnabledUseCase by rememberInstance<AreNotificationsEnabledUseCase>()
 
     return remember(taskId) {
         PrescriptionDetailController(
@@ -230,7 +239,8 @@ fun rememberPrescriptionDetailController(taskId: String): PrescriptionDetailCont
             deletePrescriptionUseCase = deletePrescriptionUseCase,
             loadMedicationScheduleByTaskIdUseCase = loadMedicationScheduleByTaskIdUseCase,
             updateScannedTaskNameUseCase = updateScannedTaskNameUseCase,
-            isFeatureToggleEnabledUseCase = isFeatureToggleEnabledUseCase
+            isFeatureToggleEnabledUseCase = isFeatureToggleEnabledUseCase,
+            areNotificationsEnabledUseCase = areNotificationsEnabledUseCase
         )
     }
 }

@@ -40,7 +40,8 @@ object RoomSchemaVersion {
         RoomSchemaMigration(11, "Force re-mapping of cached invoices and GKV medications"),
         RoomSchemaMigration(12, "Change payload column to structured CommunicationPayloadErpModel"),
         RoomSchemaMigration(13, "Normalize communications payload column nullability to match migrated Room data"),
-        RoomSchemaMigration(14, "Add country column to ShippingInfoEntity")
+        RoomSchemaMigration(14, "Add country column to ShippingInfoEntity"),
+        RoomSchemaMigration(15, "Store pharmacy as telematikId and patient as kvnr for dispense requests")
     )
-    const val ACTUAL = 14
+    const val ACTUAL = 15
 }

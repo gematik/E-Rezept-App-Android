@@ -273,6 +273,12 @@ class SecureMessaging(private val paceKey: PaceKey) {
     private fun removePaddingIndicator(dataBytes: ByteArray): ByteArray =
         dataBytes.copyOfRange(1, dataBytes.size)
 
+    /**
+     * AES-CBC without integrity protection is intentional: secure messaging as specified in
+     * BSI TR-03110 (Part 3, Secure Messaging) and gemSpec_COS uses AES-CBC for encryption and a
+     * separate AES-CMAC (DO'8E') for integrity. The cipher mode is dictated by the eGK operating
+     * system (COS) and cannot be changed without breaking card communication.
+     */
     private fun getCipher(mode: Int): Cipher =
         Cipher.getInstance("AES/CBC/NoPadding", BCProvider).apply {
             val key: Key = SecretKeySpec(paceKey.enc, "AES")
@@ -282,8 +288,13 @@ class SecureMessaging(private val paceKey: PaceKey) {
             init(mode, key, aps)
         }
 
+    /**
+     * Derives the CBC IV by encrypting the send sequence counter (SSC) with K_enc in AES-ECB mode,
+     * as specified in BSI TR-03110 (Part 3, Secure Messaging) and gemSpec_COS.
+     * ECB is safe here because exactly one block (the unique, incrementing SSC) is encrypted;
+     * the eGK COS requires this IV derivation, so it cannot be changed.
+     */
     private fun createCipherIV(): ByteArray =
-        // ECB instead of CBC on purpose. COS doesn't support CBC for this.
         Cipher.getInstance("AES/ECB/NoPadding", BCProvider).let {
             val key: Key = SecretKeySpec(paceKey.enc, "AES")
             it.init(ENCRYPT_MODE, key)

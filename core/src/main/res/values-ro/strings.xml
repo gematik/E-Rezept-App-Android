@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Niciun mesaj</string>
     <string name="a11y_messages_error_state">Eroare la încărcarea mesajelor</string>
     <string name="a11y_messages_loading">Mesajele se încarcă</string>
+    <string name="a11y_messages_reveal_medication">Afișează medicamentul</string>
     <string name="a11y_not_selected">neselectat</string>
     <string name="a11y_onboarding_progress_description">Pagina %1$d din %2$d</string>
     <string name="a11y_open_link_submit">Deschide linkul pe un site web extern</string>
@@ -546,8 +547,11 @@
     <string name="edit_shipping_contact_calling_code_search">Codul țării sau căutare după țară</string>
     <string name="edit_shipping_contact_calling_code_title">Selectați codul țării</string>
     <string name="edit_shipping_contact_city">Locație</string>
+    <string name="edit_shipping_contact_city_optional">Oraș (opțional)</string>
     <string name="edit_shipping_contact_country">ţară</string>
+    <string name="edit_shipping_contact_country_optional">Țară (opțional)</string>
     <string name="edit_shipping_contact_delivery_information">Instructiuni de livrare (optional)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Instrucțiuni de livrare (opțional)</string>
     <string name="edit_shipping_contact_empty_city">Vă rugăm să indicați locul de reședință pentru a ne contacta.</string>
     <string name="edit_shipping_contact_empty_country">Vă rugăm să introduceți un prefix de țară.</string>
     <string name="edit_shipping_contact_empty_first_name">Vă rugăm să introduceți un prenume.</string>
@@ -558,29 +562,34 @@
     <string name="edit_shipping_contact_empty_phone">Vă rugăm să furnizați un număr de telefon pentru a ne contacta.</string>
     <string name="edit_shipping_contact_empty_postal_code">Vă rugăm să furnizați codul poștal pentru a ne contacta.</string>
     <string name="edit_shipping_contact_first_name">Prenume</string>
-    <string name="edit_shipping_contact_invalid_city">Vă rugăm să introduceți maximum 50 de caractere.</string>
+    <string name="edit_shipping_contact_first_name_optional">Prenume (opțional)</string>
+    <string name="edit_shipping_contact_invalid_city">Vă rugăm să introduceți între 2 și 100 caractere.</string>
     <string name="edit_shipping_contact_invalid_country">Vă rugăm să introduceți un cod de țară din 2 cifre (de exemplu, DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Vă rugăm să introduceți maximum 500 de caractere.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Vă rugăm să introduceți maximum 100 de caractere.</string>
     <string name="edit_shipping_contact_invalid_first_name">Vă rugăm să introduceți maximum 45 de caractere.</string>
     <string name="edit_shipping_contact_invalid_last_name">Vă rugăm să introduceți maximum 45 de caractere.</string>
-    <string name="edit_shipping_contact_invalid_line1">Vă rugăm să introduceți maximum 50 de caractere.</string>
-    <string name="edit_shipping_contact_invalid_line2">Vă rugăm să introduceți maximum 50 de caractere.</string>
+    <string name="edit_shipping_contact_invalid_line1">Vă rugăm să introduceți între 3 și 100 caractere.</string>
     <string name="edit_shipping_contact_invalid_mail">Adresa de e-mail introdusă este nevalidă.</string>
-    <string name="edit_shipping_contact_invalid_name">Vă rugăm să introduceți maximum 50 de caractere.</string>
-    <string name="edit_shipping_contact_invalid_phone">Vă rugăm să introduceți maximum 25 de caractere. Sunt permise doar numere și caracterele - + \' /.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Vă rugăm să introduceți maximum 8 numere fără caractere speciale.</string>
+    <string name="edit_shipping_contact_invalid_name">Vă rugăm să introduceți maximum 100 de caractere.</string>
+    <string name="edit_shipping_contact_invalid_phone">Vă rugăm să introduceți maximum 32 de caractere. Sunt permise doar numere și caracterele - + \' /.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Vă rugăm să introduceți între 3 și 10 caractere.</string>
     <string name="edit_shipping_contact_last_name">Nume</string>
-    <string name="edit_shipping_contact_line2">Adresă suplimentară (opțional)</string>
+    <string name="edit_shipping_contact_last_name_optional">Nume de familie (opțional)</string>
     <string name="edit_shipping_contact_mail">Adresă de e-mail (opțional)</string>
+    <string name="edit_shipping_contact_mail_optional">Adresă de e-mail (opțional)</string>
     <string name="edit_shipping_contact_name">Primul nume si ultimul nume</string>
+    <string name="edit_shipping_contact_name_optional">Prenume și nume de familie (opțional)</string>
     <string name="edit_shipping_contact_phone">Număr de telefon</string>
     <string name="edit_shipping_contact_phone_optional">Număr de telefon (opțional)</string>
     <string name="edit_shipping_contact_postal_code">Cod poștal</string>
+    <string name="edit_shipping_contact_postal_code_optional">Cod poștal (opțional)</string>
     <string name="edit_shipping_contact_save">Salvați</string>
     <string name="edit_shipping_contact_title_address">adresă de livrare</string>
     <string name="edit_shipping_contact_title_contact">a lua legatura</string>
     <string name="edit_shipping_contact_title_line1">Strada și numărul casei</string>
+    <string name="edit_shipping_contact_title_line1_optional">Strada și numărul casei (opțional)</string>
     <string name="edit_shipping_contact_top_bar_title">Date de contact si adresa</string>
+    <string name="edit_shipping_open_country_selection">Deschideți selecția țării</string>
     <string name="empty_dosage_info_body">Nu există informații despre cum să luați medicamentul din rețetă.</string>
     <string name="empty_dosage_info_dosage_text">Nu este specificat</string>
     <string name="empty_medication_plan_info">Puteți seta mementouri pentru medicamentele dumneavoastră. Pentru a face acest lucru, accesați rețeta relevantă și selectați „Memento medicație”.</string>
@@ -850,6 +859,15 @@
     <string name="invoice_details_submit">Trimite</string>
     <string name="invoice_details_supply_shortage_fee">Rată fixă ​​de livrare</string>
     <string name="invoice_details_t_prescription_fee">Taxa de rețetă T</string>
+    <string name="invoice_error_400">Factura farmaciei nu a putut fi procesată. Vă rugăm să încercați din nou.</string>
+    <string name="invoice_error_401">Nu aveți permisiunea de a accesa această factură de farmacie.</string>
+    <string name="invoice_error_403">Accesul la această factură de farmacie a fost refuzat.</string>
+    <string name="invoice_error_404">Factura farmaciei nu a putut fi găsită. Dacă eroarea persistă, vă rugăm să contactați asistența.</string>
+    <string name="invoice_error_405">Această acțiune nu este permisă pentru facturile de farmacie.</string>
+    <string name="invoice_error_408">A expirat timpul de procesare a facturii farmaciei. Vă rugăm să încercați din nou mai târziu.</string>
+    <string name="invoice_error_409">A apărut un conflict la procesarea facturii farmaciei.</string>
+    <string name="invoice_error_410">Factura farmaciei nu mai este disponibilă și a fost ștearsă.</string>
+    <string name="invoice_error_429">Au fost trimise prea multe solicitări. Vă rugăm să așteptați puțin și să încercați din nou.</string>
     <string name="invoice_header_delete">Șterge</string>
     <string name="invoice_header_select">Alege</string>
     <string name="invoice_header_share">Distribuie</string>
@@ -980,6 +998,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">ia %s %s acum</string>
     <string name="medication_plan_notification_description_today" formatted="false">luați la ora %s %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">Anula</string>
+    <string name="medication_plan_notifications_disabled_alert_message">Notificările sunt dezactivate în setările dispozitivului. Pentru a primi mementouri, te rugăm să activezi notificările în setări.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Deschideți setările</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Activezi notificările push?</string>
     <string name="medication_plan_overview">Prezentare generală a mementourilor privind medicamentele</string>
     <string name="medication_plan_reminder_duration_header">Durată de timp</string>
     <string name="medication_plan_reminder_interval_daily">zilnic</string>
@@ -1012,9 +1034,10 @@
     <string name="message_card_completed_shipping_content">Medicația ta a sosit. Însănătoșește-te curând!</string>
     <string name="message_card_completed_shipping_title">Comanda livrată</string>
     <string name="message_card_delivery_action_tracking">Urmărirea expedierilor</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Livrare estimată</string>
-    <string name="message_card_delivery_eta_today">Astăzi, %1$s - %2$s Ceas</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> În prezent închis</string>
+    <string name="message_card_delivery_eta_today">Astăzi, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> în prezent închis</string>
     <string name="message_card_delivery_incident_pharmacy_open"> deschis în prezent</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">Farmacia este </string>
     <string name="message_card_delivery_status_delivered">Comanda livrată</string>
@@ -1022,7 +1045,7 @@
     <string name="message_card_delivery_status_in_transport_content">Urmărește-ți comanda pe site-ul furnizorului de servicii de livrare:</string>
     <string name="message_card_delivery_status_incident">Livrarea este întârziată.</string>
     <string name="message_card_delivery_status_incident_content">Vă rugăm să contactați farmacia pentru mai multe informații.</string>
-    <string name="message_card_delivery_status_preparing">Comanda este în curs de pregătire</string>
+    <string name="message_card_delivery_status_preparing">Se ambalează</string>
     <string name="message_card_delivery_status_unknown">Starea livrării este necunoscută</string>
     <string name="message_card_invoice_button">Vizualizați factura farmaciei</string>
     <string name="message_card_invoice_content">Ați primit o factură de la farmacie pentru medicamentele dumneavoastră.</string>
@@ -1046,6 +1069,8 @@
     <string name="message_card_payment_method_bankaccount">Cont bancar</string>
     <string name="message_card_payment_method_cash">Plată în numerar</string>
     <string name="message_card_payment_method_creditcard">Card de credit</string>
+    <string name="message_card_payment_method_empty">Vă rugăm să plătiți suma direct la farmacie.</string>
+    <string name="message_card_payment_method_not_empty">Puteți plăti suma ca de obicei la fața locului sau puteți plăti online în avans. Farmacia oferă următoarele opțiuni de plată online:</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Necunoscut</string>
     <string name="message_card_payment_methods_description">Puteți plăti suma ca de obicei la fața locului sau puteți plăti online în avans. Farmacia oferă următoarele opțiuni de plată online:</string>
@@ -1053,7 +1078,6 @@
     <string name="message_card_payment_required_title">Plată necesară</string>
     <string name="message_card_pharmacy_hint_title">Notă de la farmacie:</string>
     <string name="message_card_pickupcode_button">Cod de colectare</string>
-    <string name="message_card_pickupcode_content">🎉 Comanda dumneavoastră este gata de ridicare. Vă rugăm să prezentați codul de ridicare pentru identificare.</string>
     <string name="message_card_pickupcode_title">Medicamente gata de colectare</string>
     <string name="message_card_received_title" formatted="false">%s la %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Comanda dumneavoastră este gata de ridicare. Vă rugăm să prezentați codul de ridicare pentru identificare.</string>
@@ -1072,7 +1096,6 @@
     <string name="message_card_reservation_state_unknown_title">Medicația a fost comandată</string>
     <string name="message_list_time_state_hours">%s ora</string>
     <string name="message_reply_input_placeholder">Introduceți mesajul</string>
-    <string name="messages_active_profile_name_prefix">Pentru %s</string>
     <string name="messages_archived_label">Arhivat</string>
     <string name="messages_bottombar">Ştiri</string>
     <string name="messages_cart_title">Comanda</string>
@@ -1085,9 +1108,11 @@
     <string name="messages_history_title">Ştiri</string>
     <string name="messages_search_clear">Șterge căutarea</string>
     <string name="messages_search_hint">Căutați mesaje</string>
+    <string name="messages_select_all_visible">Selectați tot</string>
     <string name="messages_status_picked_up">Ridicat</string>
     <string name="messages_status_ready_tomorrow">Gata de ridicare mâine</string>
     <string name="messages_title">Mesaje</string>
+    <string name="messages_total_thread_count">În total: %1$d</string>
     <string name="mini_cdw_fasttrack_next">Mai departe</string>
     <string name="mini_cdw_fasttrack_search">Căutare</string>
     <string name="mini_cdw_intro_description">Din motive de securitate, conexiunea la serverul de rețete este deconectată după 12 ore. Pentru a vă reconecta, veți avea nevoie de un card de sănătate și PIN pentru fiecare proces de conectare.</string>
@@ -1226,7 +1251,6 @@
     <string name="order_onb_how_to_online">Trimite la farmacie</string>
     <string name="order_onb_how_to_online_desc">Rezervați sau primiți-l</string>
     <string name="order_onb_how_to_title">Cum să răscumpărați?</string>
-    <string name="order_pickup_general_message">🎉 Comanda ta este gata de ridicare. Vă rugăm să afișați acest cod de ridicare pentru a vă identifica.</string>
     <string name="orders_cart_ready">Coșul de cumpărături este gata</string>
     <string name="orders_cart_ready_info">Rețeta a fost adăugată în coșul dumneavoastră. Vă rugăm să accesați site-ul farmaciei pentru a finaliza comanda.</string>
     <string name="orders_cart_title">Ordinea</string>
@@ -1238,6 +1262,7 @@
     <string name="orders_generic_pharmacy_name">Farmacie</string>
     <string name="orders_history_title">Curs</string>
     <string name="orders_label_new">Nou</string>
+    <string name="orders_link_info">Dând clic pe acest link, veți părăsi aplicația de rețete electronice. Linkul vă va duce la următorul site web:</string>
     <string name="orders_no_message">Vă rugăm să contactați farmacia ( %s ).</string>
     <string name="orders_no_message_title">Mesajul nu poate fi afișat</string>
     <string name="orders_open_cart_link">link către farmacia dumneavoastră</string>
@@ -1507,6 +1532,8 @@
     <string name="prescription_phrase_generic">Aș dori să răscumpăr o rețetă germană.</string>
     <string name="prescription_status_completed">Răscumpărat</string>
     <string name="prescription_status_deleted">Șters</string>
+    <string name="prescription_status_delivered">Livrat</string>
+    <string name="prescription_status_delivery_delayed">Livrare întârziată</string>
     <string name="prescription_status_direct_assignment_closed">A fost răscumpărat pentru tine</string>
     <string name="prescription_status_direct_assignment_ready">Va fi răscumpărat pentru tine</string>
     <string name="prescription_status_expired">Nu mai este valabil</string>
@@ -1514,12 +1541,15 @@
     <string name="prescription_status_in_progress">Este în curs de procesare</string>
     <string name="prescription_status_in_redemption">În răscumpărare</string>
     <string name="prescription_status_later_redeemable">Rambursabil mai târziu</string>
+    <string name="prescription_status_not_deliverable">Indisponibil</string>
+    <string name="prescription_status_on_the_way">Pe drum</string>
     <string name="prescription_status_ordered">Ordonat</string>
     <string name="prescription_status_pending">Astept raspuns</string>
     <string name="prescription_status_ready">Rambursabil</string>
     <string name="prescription_status_ready_for_pickup">Gata de colectare</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Postat</string>
+    <string name="prescription_status_shipped">Expediat</string>
     <string name="prescription_status_unknown">Necunoscut</string>
     <string name="prescription_unknown_problem">Rețeta nu a putut fi procesată. Vă rugăm să încercați din nou mai târziu.</string>
     <string name="prescription_unknown_problem_title">Eroare necunoscută</string>

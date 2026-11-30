@@ -35,6 +35,9 @@ import de.gematik.ti.erp.app.di.delayedLeakCanary
 import de.gematik.ti.erp.app.medicationplan.alarm.MedicationPlanRescheduleAllSchedulesManager
 import de.gematik.ti.erp.app.utils.buildImageLoader
 import de.gematik.ti.erp.app.utils.extensions.BuildConfigExtension
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 open class ErezeptApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
@@ -44,8 +47,14 @@ open class ErezeptApp : Application(), ImageLoaderFactory {
         applicationModule = ApplicationModule(this)
         debugChecks()
 
-        MedicationPlanRescheduleAllSchedulesManager(context = this).enqueueRescheduling()
-        MlKit.initialize(this)
+        CoroutineScope(Dispatchers.IO).launch {
+            MedicationPlanRescheduleAllSchedulesManager(context = this@ErezeptApp)
+                .enqueueRescheduling()
+        }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            MlKit.initialize(this@ErezeptApp)
+        }
     }
 
     /**

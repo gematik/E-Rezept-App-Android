@@ -31,11 +31,12 @@ import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleErpModel
 @Composable
 fun MedicationPlanLineItem(
     medicationSchedule: MedicationScheduleErpModel?,
+    notificationsEnabled: Boolean,
     onClick: () -> Unit
 ) {
     val text = when {
         medicationSchedule == null -> stringResource(R.string.pres_details_schedule_medication_title_not_scheduled)
-        medicationSchedule.isActive -> stringResource(R.string.pres_details_schedule_medication_title_scheduled_active)
+        medicationSchedule.isActive && notificationsEnabled -> stringResource(R.string.pres_details_schedule_medication_title_scheduled_active)
         else -> stringResource(R.string.pres_details_schedule_medication_title_scheduled_not_active)
     }
     Label(

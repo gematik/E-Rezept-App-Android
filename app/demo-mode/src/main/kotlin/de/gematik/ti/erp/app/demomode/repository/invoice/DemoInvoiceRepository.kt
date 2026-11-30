@@ -133,7 +133,7 @@ class DemoInvoiceRepository(
         profileId: ProfileIdentifier
     ): Result<Unit> = Result.success(Unit)
 
-    override fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? =
+    override suspend fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? =
         null
 
     override suspend fun deleteLocalInvoiceById(taskId: String) {

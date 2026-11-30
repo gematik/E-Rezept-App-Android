@@ -22,39 +22,36 @@
 
 package de.gematik.ti.erp.app.messages.domain.usecase
 
-import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.messages.mapper.OrderToInAppMessageMapper
 import de.gematik.ti.erp.app.messages.model.InAppMessage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.milliseconds
 
 class GetExternalInAppMessagesUseCase(
     private val getMessagesUseCase: GetMessagesUseCase,
     private val orderToInAppMessageMapper: OrderToInAppMessageMapper,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
+    // A sync writes many rows in a row, every write re-emits all orders; only the settled state is of interest
+    @OptIn(FlowPreview::class)
     operator fun invoke(): Flow<List<InAppMessage>> =
-        getMessagesUseCase.observe().flatMapLatest { erpCommunications ->
-            val observableOrders = erpCommunications
-                .filter {
-                    it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq ||
-                        it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationReply
-                }
-                .map(getMessagesUseCase::observeOrder)
-
-            if (observableOrders.isEmpty()) {
-                flowOf(emptyList())
-            } else {
-                combine(observableOrders) { orders ->
-                    orders.map(orderToInAppMessageMapper::map)
-                        .sortedByDescending { it.timeState.timestamp }
-                }
+        getMessagesUseCase.observeOrders()
+            .debounce(ORDERS_DEBOUNCE_MILLIS.milliseconds)
+            .map { orders ->
+                orders.map(orderToInAppMessageMapper::map)
+                    .sortedByDescending { it.timeState.timestamp }
             }
-        }.distinctUntilChanged().flowOn(dispatcher)
+            .distinctUntilChanged()
+            .flowOn(dispatcher)
+
+    private companion object {
+        const val ORDERS_DEBOUNCE_MILLIS = 150
+    }
 }

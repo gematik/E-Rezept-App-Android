@@ -82,5 +82,11 @@
         "text": "**🗞️ Push-notifikationer tilgængelige**\nPush-notifikationer kan nu modtages for forskellige begivenheder. Disse inkluderer nye e-recepter, statusændringer for indløste e-recepter eller beskeder fra apoteket.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Udvidede beskeder**\nBeskedsystemet er blevet betydeligt udvidet og gjort mere brugervenligt. Apoteker kan nu annoncere, når en e-recept er klar til afhentning. De kan også sende direkte beskeder, aktuelle leveringsoplysninger og betalingsmuligheder.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

@@ -47,6 +47,7 @@ import de.gematik.ti.erp.app.database.datastore.debug.versions.consent.consentVe
 import de.gematik.ti.erp.app.database.datastore.debug.versions.deprecation.android13DeprecationLocalDataSource
 import de.gematik.ti.erp.app.database.datastore.debug.versions.eu.euVersionLocalDataSource
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.IsRoomEnabled
+import de.gematik.ti.erp.app.database.datastore.featuretoggle.RoomBackendSelector
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.RoomFeatureToggle
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.featureToggleLocalDataSource
 import de.gematik.ti.erp.app.database.datastore.settings.SettingsLocalDataSourceV2
@@ -65,9 +66,8 @@ import de.gematik.ti.erp.app.utils.extensions.BuildConfigExtension
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
 import org.kodein.di.DI
+import org.kodein.di.bindEagerSingleton
 import org.kodein.di.bindProvider
 import org.kodein.di.bindSingleton
 import org.kodein.di.instance
@@ -95,21 +95,16 @@ val appModules = DI.Module("appModules") {
         val context = instance<Context>()
         context.mainLooper
     }
-    // A scope for the whole application
     bindSingleton<CoroutineScope>(applicationScope) {
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
     bindSingleton(ApplicationPreferencesTag) {
         val context = instance<Context>()
-        runBlocking(Dispatchers.IO) {
-            context.getSharedPreferences(PREFERENCES_FILE_NAME, Context.MODE_PRIVATE)
-        }
+        context.getSharedPreferences(PREFERENCES_FILE_NAME, Context.MODE_PRIVATE)
     }
     bindSingleton(NetworkPreferencesTag) {
         val context = instance<Context>()
-        runBlocking(Dispatchers.IO) {
-            context.getSharedPreferences(NETWORK_PREFS_FILE_NAME, Context.MODE_PRIVATE)
-        }
+        context.getSharedPreferences(NETWORK_PREFS_FILE_NAME, Context.MODE_PRIVATE)
     }
     bindSingleton(NetworkSecurePreferencesTag) {
         val context = instance<Context>()
@@ -121,47 +116,31 @@ val appModules = DI.Module("appModules") {
             sourceSpecification = "BSI-eRp-ePA",
             rationale = "Data storage using EncryptedSharedPreferences."
         )
-        runBlocking(Dispatchers.IO) {
-            EncryptedSharedPreferences.create(
-                context,
-                NETWORK_SECURE_PREFS_FILE_NAME,
-                MasterKey.Builder(context, MASTER_KEY_ALIAS)
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-        }
+        EncryptedSharedPreferences.create(
+            context,
+            NETWORK_SECURE_PREFS_FILE_NAME,
+            MasterKey.Builder(context, MASTER_KEY_ALIAS)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
     }
 
     bindSingleton { EndpointHelper(networkPrefs = instance(NetworkPreferencesTag)) }
-    // data store
-    // feature toggle
     bindSingleton<FeatureToggleRepository> { DefaultFeatureToggleRepository(instance()) }
-    bindSingleton<RoomFeatureToggle>(tag = IsRoomEnabled) {
-        RoomFeatureToggle {
-            runBlocking {
-                val settingsLocalDataSource = instance<SettingsLocalDataSource>(tag = ModuleTags.SETTINGS_V2)
-                val isPorted = settingsLocalDataSource
-                    .isDataPortedToRoom()
-                    .firstOrNull() ?: false
-                when {
-                    isPorted -> true
-                    else -> {
-                        val migrationRequired = runCatching {
-                            instance<DataMigrator>().isMigrationRequired()
-                        }.getOrDefault(true)
-                        !migrationRequired
-                    }
-                }
-            }
-        }
+    // Eager, so the database backend is already decided when the first database operation asks for it
+    bindEagerSingleton<RoomFeatureToggle>(tag = IsRoomEnabled) {
+        RoomBackendSelector(
+            scope = instance(applicationScope),
+            isDataPortedToRoom = { instance<SettingsLocalDataSource>(tag = ModuleTags.SETTINGS_V2).isDataPortedToRoom() },
+            isMigrationRequired = { instance<DataMigrator>().isMigrationRequired() }
+        )
     }
     bindSingleton { featureToggleLocalDataSource(instance(), BuildConfigExtension.isInternalDebug) }
     bindProvider { IsFeatureToggleEnabledUseCase(instance()) }
     bindSingleton<SettingsLocalDataSourceV2> { settingsLocalDataSource(instance()) }
 
     bindSingleton<Android13DeprecationLocalDataSource> { android13DeprecationLocalDataSource(instance()) }
-    // DEBUG ONLY
     bindSingleton<ConsentVersionLocalDataSource> { consentVersionLocalDataSource(instance()) }
     bindSingleton<CommunicationVersionLocalDataSource> { communicationVersionLocalDataSource(instance()) }
     bindSingleton<CommunicationDigaVersionLocalDataSource> { communicationDigaVersionLocalDataSource(instance()) }

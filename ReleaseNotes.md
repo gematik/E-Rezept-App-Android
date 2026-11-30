@@ -1,9 +1,74 @@
+# Release 1.41.5
+
+### ✨ New Features
+
+- Select several message threads at once to hide them, with the total number of selected threads shown
+
+### 🐛 Bug Fixes
+
+- Show "Abholcode erhalten" as the title of pickup code messages and remove the redundant ready-for-pickup text
+- Accept `-`, `'` and `/` as separators in phone numbers when ordering, as the validation hint describes
+- Keep the keyboard open while typing in the message search field
+- Remove excessive spacing above the navigation bar in messages
+- Show estimated delivery time ranges that cross midnight correctly
+- Allow translating pharmacy text that accompanies pickup codes, links, delivery statuses and payment
+  information
+
+# Release 1.41.4
+
+### 🐛 Bug Fixes
+
+- Update the org.json library to version 20260719 to address a dependency security finding
+
+# Release 1.41.3
+
+### ✨ New Features
+
+- Add a dialog linking to Android notification settings when medication reminders cannot be enabled
+  because app notifications are disabled
+
+### 🐛 Bug Fixes
+
+- Refresh saved pharmacy details with current server data
+- Show all favorite pharmacies and fill remaining slots with frequently used pharmacies when there
+  are fewer than five favorites
+- Keep medication reminder and push notification settings in sync with Android notification permissions
+- Update notification guidance and translations
+- Update the Bouncy Castle cryptography library to version 1.86 to address dependency security findings
+
+# Release 1.41.2
+
+### ✨ New Features
+
+- Add login-aware pull-to-refresh to the message list, order details and EU message details to download
+  new messages for the active profile
+
+### 🐛 Bug Fixes
+
+- Load all communication pages, including when a page contains DiGA messages
+- Fix order contact validation, required-field indicators and clear buttons; preserve entered contact
+  information and handle the default country correctly
+- Correct pharmacy reply grouping, repeated message content and message previews
+- Fix delivery status text, estimated delivery formatting and delivery route direction
+- Correct translation chip placement and reduce map flickering when scrolling through messages
+- Restore missing data in exported invoice PDFs
+- Require login before deleting invoices and improve invoice error messages
+- Prevent repeated saved-credential login failures by excluding unsupported weak biometric authentication
+- Detect NFC changes from Android settings and Quick Settings during card login and card unlocking
+- Reduce startup freezes by moving initialization work off the main thread
+- Remove extra bullet points from the German data protection text
+
 # Release 1.41.1
 
-### ✨ fixed (2 changes):
+### ✨ New Features
 
-- Add transaction id for dispense request
-- Make communication version 3 screen as default communication screen without feature flag
+- Make the communication version 3 message screens available by default, replacing the previous screens
+
+### 🐛 Bug Fixes
+
+- Include the order ID as the transaction ID in dispense requests and use it to match pharmacy replies
+  to the correct order, with fallback matching for older messages
+- Show an error instead of crashing when database migration recovery fails
 
 # Release 1.41.0
 

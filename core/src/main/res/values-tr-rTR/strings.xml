@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Mesaj yok.</string>
     <string name="a11y_messages_error_state">Mesajlar yüklenirken hata oluştu.</string>
     <string name="a11y_messages_loading">Mesajlar yükleniyor</string>
+    <string name="a11y_messages_reveal_medication">İlacı göster</string>
     <string name="a11y_not_selected">seçilmedi</string>
     <string name="a11y_onboarding_progress_description">Sayfa %1$d / %2$d</string>
     <string name="a11y_open_link_submit">Bağlantıyı harici web sitesinde aç</string>
@@ -541,8 +542,11 @@
     <string name="edit_shipping_contact_calling_code_search">Ülke kodu veya ülke araması</string>
     <string name="edit_shipping_contact_calling_code_title">Ülke kodunu seçin</string>
     <string name="edit_shipping_contact_city">Konum</string>
+    <string name="edit_shipping_contact_city_optional">Şehir (isteğe bağlı)</string>
     <string name="edit_shipping_contact_country">ülke</string>
+    <string name="edit_shipping_contact_country_optional">Ülke (isteğe bağlı)</string>
     <string name="edit_shipping_contact_delivery_information">Teslimat talimatları (opsiyonel)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Teslimat talimatları (opsiyonel)</string>
     <string name="edit_shipping_contact_empty_city">Bizimle iletişime geçmek için lütfen ikamet ettiğiniz yeri belirtin.</string>
     <string name="edit_shipping_contact_empty_country">Lütfen ülke kodunu girin.</string>
     <string name="edit_shipping_contact_empty_first_name">Lütfen adınızı girin.</string>
@@ -553,29 +557,34 @@
     <string name="edit_shipping_contact_empty_phone">İletişime geçmek için bir telefon numarası girin.</string>
     <string name="edit_shipping_contact_empty_postal_code">Lütfen bizimle iletişime geçmek için posta kodunuzu girin.</string>
     <string name="edit_shipping_contact_first_name">İlk adı</string>
-    <string name="edit_shipping_contact_invalid_city">Lütfen en fazla 50 karakter girin.</string>
+    <string name="edit_shipping_contact_first_name_optional">Adı (isteğe bağlı)</string>
+    <string name="edit_shipping_contact_invalid_city">Lütfen 2 ile 100 arasında karakter girin.</string>
     <string name="edit_shipping_contact_invalid_country">Lütfen 2 haneli bir ülke kodu girin (örneğin, DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Lütfen en fazla 500 karakter girin.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Lütfen en fazla 100 karakter girin.</string>
     <string name="edit_shipping_contact_invalid_first_name">Lütfen en fazla 45 karakter girin.</string>
     <string name="edit_shipping_contact_invalid_last_name">Lütfen en fazla 45 karakter girin.</string>
-    <string name="edit_shipping_contact_invalid_line1">Lütfen en fazla 50 karakter girin.</string>
-    <string name="edit_shipping_contact_invalid_line2">Lütfen en fazla 50 karakter girin.</string>
+    <string name="edit_shipping_contact_invalid_line1">Lütfen 3 ile 100 arasında karakter girin.</string>
     <string name="edit_shipping_contact_invalid_mail">Girilen e-posta adresi geçersiz.</string>
-    <string name="edit_shipping_contact_invalid_name">Lütfen en fazla 50 karakter girin.</string>
-    <string name="edit_shipping_contact_invalid_phone">Lütfen en fazla 25 karakter girin. Sadece rakamlar ve - + \' / karakterleri kullanılabilir.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Lütfen özel karakter içermeyen en fazla 8 rakam girin.</string>
+    <string name="edit_shipping_contact_invalid_name">Lütfen en fazla 100 karakter girin.</string>
+    <string name="edit_shipping_contact_invalid_phone">Lütfen en fazla 32 karakter girin. Sadece rakamlar ve - + \' / karakterleri kullanılabilir.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Lütfen 3 ile 10 arasında karakter girin.</string>
     <string name="edit_shipping_contact_last_name">Soy isim</string>
-    <string name="edit_shipping_contact_line2">Adres eki (opsiyonel)</string>
+    <string name="edit_shipping_contact_last_name_optional">Soyadı (isteğe bağlı)</string>
     <string name="edit_shipping_contact_mail">E-posta adresi (opsiyonel)</string>
+    <string name="edit_shipping_contact_mail_optional">E-posta adresi (opsiyonel)</string>
     <string name="edit_shipping_contact_name">Ad ve soyad</string>
+    <string name="edit_shipping_contact_name_optional">Ad ve soyad (isteğe bağlı)</string>
     <string name="edit_shipping_contact_phone">Telefon numarası</string>
     <string name="edit_shipping_contact_phone_optional">Telefon numarası (isteğe bağlı)</string>
     <string name="edit_shipping_contact_postal_code">Posta kodu</string>
+    <string name="edit_shipping_contact_postal_code_optional">Posta kodu (isteğe bağlı)</string>
     <string name="edit_shipping_contact_save">Kaydet</string>
     <string name="edit_shipping_contact_title_address">Teslimat adresi</string>
     <string name="edit_shipping_contact_title_contact">İletişim</string>
     <string name="edit_shipping_contact_title_line1">Sokak ve bina numarası</string>
+    <string name="edit_shipping_contact_title_line1_optional">Sokak ve ev numarası (isteğe bağlı)</string>
     <string name="edit_shipping_contact_top_bar_title">İletişim verileri ve adres</string>
+    <string name="edit_shipping_open_country_selection">Ülke seçimini açın</string>
     <string name="empty_dosage_info_body">Reçetenizde ilacı nasıl alacağınıza dair bir bilgi yok.</string>
     <string name="empty_dosage_info_dosage_text">Belirtilmedi</string>
     <string name="empty_medication_plan_info">İlaçlarınız için hatırlatıcılar ayarlayabilirsiniz. Bunu yapmak için ilgili reçeteye gidin ve \"İlaç Hatırlatıcısı\"nı seçin.</string>
@@ -845,6 +854,15 @@
     <string name="invoice_details_submit">Göndermek</string>
     <string name="invoice_details_supply_shortage_fee">Teslimat darboğazı sabit ücreti</string>
     <string name="invoice_details_t_prescription_fee">T-reçete ücreti</string>
+    <string name="invoice_error_400">Eczane faturası işlenemedi. Lütfen tekrar deneyin.</string>
+    <string name="invoice_error_401">Bu eczane faturasına erişim izniniz yok.</string>
+    <string name="invoice_error_403">Bu eczane faturasına erişim reddedildi.</string>
+    <string name="invoice_error_404">Eczane faturası bulunamadı. Hata devam ederse lütfen destek ekibiyle iletişime geçin.</string>
+    <string name="invoice_error_405">Bu işleme eczane faturaları için izin verilmiyor.</string>
+    <string name="invoice_error_408">Eczane faturası işlenirken zaman aşımı oluştu. Lütfen daha sonra tekrar deneyin.</string>
+    <string name="invoice_error_409">Eczane faturası işlenirken bir çakışma oluştu.</string>
+    <string name="invoice_error_410">Eczane faturası artık mevcut değil ve silindi.</string>
+    <string name="invoice_error_429">Çok fazla istek gönderildi. Lütfen biraz bekleyip tekrar deneyin.</string>
     <string name="invoice_header_delete">Sil</string>
     <string name="invoice_header_select">Seçmek</string>
     <string name="invoice_header_share">Paylaşmak</string>
@@ -974,6 +992,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">şimdi %s %s al</string>
     <string name="medication_plan_notification_description_today" formatted="false">%s saatinde %s %s alın</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">İptal etmek</string>
+    <string name="medication_plan_notifications_disabled_alert_message">Cihazınızın ayarlarından bildirimler devre dışı bırakılmıştır. Hatırlatıcıları almak için lütfen ayarlarınızdan bildirimleri etkinleştirin.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Ayarları aç</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Anlık bildirimleri açayım mı?</string>
     <string name="medication_plan_overview">İlaç hatırlatıcısı genel bakışı</string>
     <string name="medication_plan_reminder_duration_header">Zaman uzunluğu</string>
     <string name="medication_plan_reminder_interval_daily">günlük</string>
@@ -1006,9 +1028,10 @@
     <string name="message_card_completed_shipping_content">İlaçlarınız geldi. Geçmiş olsun!</string>
     <string name="message_card_completed_shipping_title">Sipariş teslim edildi.</string>
     <string name="message_card_delivery_action_tracking">Gönderi takibi</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Tahmini teslimat</string>
-    <string name="message_card_delivery_eta_today">Bugün, %1$s - %2$s Saat</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> Şu anda kapalı</string>
+    <string name="message_card_delivery_eta_today">Bugün, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> şu anda kapalı</string>
     <string name="message_card_delivery_incident_pharmacy_open"> şu anda açık</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">Eczane </string>
     <string name="message_card_delivery_status_delivered">Sipariş teslim edildi.</string>
@@ -1016,7 +1039,7 @@
     <string name="message_card_delivery_status_in_transport_content">Siparişinizi kargo şirketinin internet sitesinden takip edebilirsiniz:</string>
     <string name="message_card_delivery_status_incident">Teslimat gecikti.</string>
     <string name="message_card_delivery_status_incident_content">Daha fazla bilgi için lütfen eczaneyle iletişime geçin.</string>
-    <string name="message_card_delivery_status_preparing">Sipariş hazırlanıyor.</string>
+    <string name="message_card_delivery_status_preparing">Paketleniyor</string>
     <string name="message_card_delivery_status_unknown">Teslimat durumu bilinmiyor.</string>
     <string name="message_card_invoice_button">Eczane faturasını görüntüle</string>
     <string name="message_card_invoice_content">İlaçlarınız için eczane faturası aldınız.</string>
@@ -1040,6 +1063,8 @@
     <string name="message_card_payment_method_bankaccount">Banka hesabı</string>
     <string name="message_card_payment_method_cash">Nakit ödeme</string>
     <string name="message_card_payment_method_creditcard">kredi kartı</string>
+    <string name="message_card_payment_method_empty">Lütfen tutarı doğrudan eczanede ödeyiniz.</string>
+    <string name="message_card_payment_method_not_empty">Ödemeyi her zamanki gibi yerinde veya rahatlıkla online olarak önceden yapabilirsiniz. Eczane aşağıdaki online ödeme seçeneklerini sunmaktadır:</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Bilinmiyor</string>
     <string name="message_card_payment_methods_description">Ödemeyi her zamanki gibi yerinde veya rahatlıkla online olarak önceden yapabilirsiniz. Eczane aşağıdaki online ödeme seçeneklerini sunmaktadır:</string>
@@ -1047,7 +1072,6 @@
     <string name="message_card_payment_required_title">Ödeme yapılması gerekmektedir.</string>
     <string name="message_card_pharmacy_hint_title">Eczaneden not:</string>
     <string name="message_card_pickupcode_button">Teslim alma kodu</string>
-    <string name="message_card_pickupcode_content">🎉 Siparişiniz teslim almaya hazır. Lütfen kimlik tespiti için teslim alma kodunu gösterin.</string>
     <string name="message_card_pickupcode_title">Teslim alınmaya hazır ilaçlar</string>
     <string name="message_card_received_title" formatted="false">%s ile %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Siparişiniz teslim almaya hazır. Lütfen kimlik tespiti için teslim alma kodunu gösterin.</string>
@@ -1066,7 +1090,6 @@
     <string name="message_card_reservation_state_unknown_title">İlaç siparişi verildi.</string>
     <string name="message_list_time_state_hours">%s saat</string>
     <string name="message_reply_input_placeholder">Mesaj girin</string>
-    <string name="messages_active_profile_name_prefix">İçin %s</string>
     <string name="messages_archived_label">Arşivlendi</string>
     <string name="messages_bottombar">Haberler</string>
     <string name="messages_cart_title">Emir</string>
@@ -1075,12 +1098,15 @@
     <string name="messages_empty_title">Haber yok</string>
     <string name="messages_filtered_empty_subtitle">Arama veya filtrelerinizi özelleştirin.</string>
     <string name="messages_filtered_empty_title">Hiçbir mesaj bulunamadı.</string>
+    <string name="messages_hide_archived">Tamamlananları gizle</string>
     <string name="messages_history_title">Haberler</string>
     <string name="messages_search_clear">Aramayı temizle</string>
     <string name="messages_search_hint">Arama mesajları</string>
+    <string name="messages_select_all_visible">Tümünü seç</string>
     <string name="messages_status_picked_up">Aldı</string>
     <string name="messages_status_ready_tomorrow">Yarın teslim almaya hazır.</string>
     <string name="messages_title">Mesajlar</string>
+    <string name="messages_total_thread_count">Toplamda: %1$d</string>
     <string name="mini_cdw_fasttrack_next">İleri</string>
     <string name="mini_cdw_fasttrack_search">Aramak</string>
     <string name="mini_cdw_intro_description">Güvenlik nedeniyle, reçete sunucusuna bağlantı 12 saat sonra sonlandırılır. Yeniden bağlanmak için her bağlantı işlemi için bir sağlık kartına ve PIN\'e ihtiyacınız vardır.</string>
@@ -1218,7 +1244,6 @@
     <string name="order_onb_how_to_online">Eczaneye gönder</string>
     <string name="order_onb_how_to_online_desc">Rezerve edin veya teslim ettirin</string>
     <string name="order_onb_how_to_title">Nasıl geri alınır?</string>
-    <string name="order_pickup_general_message">🎉 Siparişiniz teslime hazır. Kendinizi tanıtmak için lütfen bu teslim alma kodunu gösterin.</string>
     <string name="orders_cart_ready">Alışveriş sepeti hazır</string>
     <string name="orders_cart_ready_info">Tarif sepetinize eklendi. Siparişi tamamlamak için lütfen eczanenin web sitesine gidin.</string>
     <string name="orders_cart_title">Emir</string>
@@ -1230,6 +1255,7 @@
     <string name="orders_generic_pharmacy_name">Eczane</string>
     <string name="orders_history_title">Kurs</string>
     <string name="orders_label_new">Yeni</string>
+    <string name="orders_link_info">Bu bağlantıya tıklayarak e-reçete uygulamasından çıkacaksınız. Bağlantı sizi aşağıdaki web sitesine yönlendirecektir:</string>
     <string name="orders_no_message">Lütfen eczanenizle iletişime geçin ( %s ).</string>
     <string name="orders_no_message_title">Mesaj gösterilemiyor</string>
     <string name="orders_open_cart_link">eczanenize bağlantı</string>
@@ -1497,6 +1523,8 @@
     <string name="prescription_phrase_generic">Alman reçetesini kullanmak istiyorum.</string>
     <string name="prescription_status_completed">Kullanıldı</string>
     <string name="prescription_status_deleted">Silindi</string>
+    <string name="prescription_status_delivered">Teslim edildi</string>
+    <string name="prescription_status_delivery_delayed">Teslimat gecikiyor</string>
     <string name="prescription_status_direct_assignment_closed">Senin için kurtarıldı</string>
     <string name="prescription_status_direct_assignment_ready">Senin için kurtarılacak</string>
     <string name="prescription_status_expired">Artık geçerli değil</string>
@@ -1504,12 +1532,15 @@
     <string name="prescription_status_in_progress">İşleniyor</string>
     <string name="prescription_status_in_redemption">kurtuluşta</string>
     <string name="prescription_status_later_redeemable">Daha sonra kullanılabilir</string>
+    <string name="prescription_status_not_deliverable">Mevcut değil</string>
+    <string name="prescription_status_on_the_way">Yolda</string>
     <string name="prescription_status_ordered">Sipariş edildi</string>
     <string name="prescription_status_pending">Cevap bekliyor</string>
     <string name="prescription_status_ready">Kullanılabilir</string>
     <string name="prescription_status_ready_for_pickup">Teslim almaya hazır</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Gönderildi</string>
+    <string name="prescription_status_shipped">Kargoya verildi</string>
     <string name="prescription_status_unknown">Bilinmiyor</string>
     <string name="prescription_unknown_problem">Tarif işlenemedi. Lütfen daha sonra tekrar deneyin.</string>
     <string name="prescription_unknown_problem_title">Bilinmeyen hata</string>

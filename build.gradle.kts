@@ -40,6 +40,7 @@ plugins {
     alias(libs.plugins.release.notification)
     alias(libs.plugins.mr.notification)
     alias(libs.plugins.module.names)
+    alias(libs.plugins.android.test) apply false
 }
 
 val sourcesKt: List<String> by lazy {

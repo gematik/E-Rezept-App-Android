@@ -42,17 +42,30 @@ import de.gematik.ti.erp.app.profiles.repository.ProfileRepository
 import de.gematik.ti.erp.app.task.model.TaskErpModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Instant
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * All communications of all profiles, loaded with one query per profile and kind.
+ * Everything that belongs to a single order is derived from these lists in memory instead of observing the
+ * database again for every order.
+ */
+private data class ProfileCommunications(
+    val dispenseRequests: List<CommunicationErpModel>,
+    val replies: List<CommunicationErpModel>
+)
 
 class GetMessagesUseCase(
     private val communicationRepository: CommunicationRepository,
@@ -65,6 +78,10 @@ class GetMessagesUseCase(
         private const val DEFAULT_PHARMACY_NAME = "Unbekannte Apotheke"
     }
 
+    // Pharmacy names by telematik id, looked up once for all orders of a pharmacy. A failed lookup is kept as an
+    // empty name, so it is not repeated every time the communications change.
+    private val pharmacyNames = ConcurrentHashMap<String, String>()
+
     /**
      * Observes the list of order-related communications by reactively following profile,
      * dispense-request and reply changes, so later status changes (e.g. a reply arriving)
@@ -73,182 +90,216 @@ class GetMessagesUseCase(
      * @return A [Flow] of [CommunicationErpModel] lists, sorted by the latest sent date and distinct by order ID.
      */
     fun observe(): Flow<List<CommunicationErpModel>> =
-        profileRepository.profiles().flatMapLatest { profiles ->
-            val dispenseFlows = profiles.map { profile ->
-                communicationRepository.loadDispReqCommunicationsByProfileId(profile.id)
+        observeProfileCommunications()
+            .map { groupCommunications(it) }
+            .distinctUntilChanged()
+
+    /**
+     * Observes all orders at once. The communications of every order come from the per-profile queries, only
+     * prescriptions and invoices are observed per task.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeOrders(): Flow<List<OrderUseCaseData.Order>> =
+        observeProfileCommunications().flatMapLatest { all ->
+            val communications = groupCommunications(all)
+            resolveMissingPharmacyNames(communications)
+            val orderFlows = communications.map { observeOrder(it, all) }
+            if (orderFlows.isEmpty()) {
+                flowOf(emptyList())
+            } else {
+                combine(orderFlows) { orders -> orders.toList() }
             }
-            val replyFlows = profiles.map { profile ->
-                communicationRepository.loadRepliedCommunicationsByProfileId(profile.id)
-            }
-
-            combineCommunicationLists(dispenseFlows, replyFlows)
-        }.distinctUntilChanged()
-
-    fun observeOrder(communication: CommunicationErpModel): Flow<OrderUseCaseData.Order> =
-        flow {
-            val pharmacyName = communication.pharmacyName?.takeIf { it.isNotBlank() } ?: resolvePharmacyName(
-                pharmacyRepository = pharmacyRepository,
-                communicationRepository = communicationRepository,
-                communicationId = communication.communicationId,
-                telematikId = when (communication.profile) {
-                    CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq -> communication.recipient
-                    CommunicationErpModel.CommunicationProfile.ErxCommunicationReply -> communication.senderTelematikId
-                    else -> ""
-                }
-            ).orEmpty()
-
-            emitAllObservedOrder(communication = communication, pharmacyName = pharmacyName)
-        }.distinctUntilChanged()
-
-    private suspend fun getSupplyOption(communication: CommunicationErpModel): CommunicationSupplyOptionTypeErpModel {
-        val dispReq = if (communication.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq) {
-            communication
-        } else {
-            communicationRepository.loadDispReqCommunicationsByTaskId(communication.taskId)
-                .firstOrNull()?.firstOrNull()
         }
 
-        val parsedPayload = dispReq?.payload ?: return CommunicationSupplyOptionTypeErpModel.UNKNOWN
-        return when (parsedPayload) {
-            is DispenseRequestCommunicationPayloadV1ErpModel -> parsedPayload.supplyOptionsType
-            is DispenseRequestReservationPayloadErpModel -> parsedPayload.supplyOptionsType
-            is DispenseRequestDeliveryPayloadErpModel -> parsedPayload.supplyOptionsType
-            is DispenseRequestShipmentPayloadErpModel -> parsedPayload.supplyOptionsType
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeProfileCommunications(): Flow<ProfileCommunications> =
+        profileRepository.profiles().flatMapLatest { profiles ->
+            combine(
+                combineCommunicationList(profiles.map { communicationRepository.loadDispReqCommunicationsByProfileId(it.id) }),
+                combineCommunicationList(profiles.map { communicationRepository.loadRepliedCommunicationsByProfileId(it.id) })
+            ) { dispenseRequests, replies ->
+                ProfileCommunications(dispenseRequests = dispenseRequests, replies = replies)
+            }
+        }.distinctUntilChanged()
+
+    /**
+     * Looks up the names of all pharmacies without a stored name, once per pharmacy. The names are not written back
+     * to the communications: every write would re-emit the communications and rebuild all orders.
+     */
+    private suspend fun resolveMissingPharmacyNames(communications: List<CommunicationErpModel>) {
+        val telematikIds = communications
+            .filter { it.pharmacyName.isNullOrBlank() }
+            .map { it.pharmacyTelematikId() }
+            .filter { it.isNotBlank() && !pharmacyNames.containsKey(it) }
+            .distinct()
+
+        coroutineScope {
+            telematikIds.map { telematikId ->
+                async { telematikId to findPharmacyName(pharmacyRepository, telematikId).orEmpty() }
+            }.awaitAll()
+        }.forEach { (telematikId, name) -> pharmacyNames[telematikId] = name }
+    }
+
+    private fun CommunicationErpModel.pharmacyTelematikId(): String =
+        when (profile) {
+            CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq -> recipient
+            CommunicationErpModel.CommunicationProfile.ErxCommunicationReply -> senderTelematikId
+            else -> ""
+        }
+
+    private fun observeOrder(
+        communication: CommunicationErpModel,
+        all: ProfileCommunications
+    ): Flow<OrderUseCaseData.Order> =
+        flow {
+            val pharmacyName = communication.pharmacyName?.takeIf { it.isNotBlank() }
+                ?: pharmacyNames[communication.pharmacyTelematikId()].orEmpty()
+
+            when (communication.profile) {
+                CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq ->
+                    emitAll(observeDispenseOrder(communication, pharmacyName, all))
+
+                CommunicationErpModel.CommunicationProfile.ErxCommunicationReply ->
+                    emitAll(observeReplyOrder(communication, pharmacyName, all))
+
+                else -> Unit
+            }
+        }.distinctUntilChanged()
+
+    private fun observeDispenseOrder(
+        communication: CommunicationErpModel,
+        pharmacyName: String,
+        all: ProfileCommunications
+    ): Flow<OrderUseCaseData.Order> {
+        val orderId = communication.orderId
+        val orderCommunications = (all.dispenseRequests + all.replies).filter { it.orderId == orderId }
+        val taskIds = orderCommunications.map { it.taskId }.distinct()
+        val replies = all.replies.filter { it.orderId == orderId }
+        val dispenseRequests = all.dispenseRequests.filter { it.orderId == orderId }
+        val hasUnreadCommunications = orderCommunications.any { !it.consumed }
+        val latestCommunicationMessage = buildLastMessage(
+            communications = replies + dispenseRequests,
+            pharmacyName = pharmacyName,
+            latestOf = { it.latestOfOrder() }
+        )
+        val latestRepliedTimestamp = latestRepliedTimestamp(replies, communication)
+        val supplyOption = supplyOptionOf(communication)
+
+        return combine(
+            observePrescriptions(taskIds),
+            invoiceRepository.hasUnreadInvoiceMessagesOrFalse(taskIds),
+            observeLatestInvoice(taskIds)
+        ) { prescriptions, hasUnreadInvoices, latestInvoice ->
+            val invoiceInfo = OrderUseCaseData.InvoiceInfo(
+                hasInvoice = latestInvoice != null,
+                invoiceSentOn = latestInvoice?.timestamp,
+                medicationName = latestInvoice?.medicationRequest?.medication?.name()
+            )
+
+            OrderUseCaseData.Order(
+                orderId = orderId,
+                prescriptions = prescriptions,
+                sentOn = invoiceInfo.invoiceSentOn?.let { maxOf(it, latestRepliedTimestamp) } ?: latestRepliedTimestamp,
+                pharmacy = OrderUseCaseData.Pharmacy(id = communication.recipient, name = pharmacyName),
+                hasUnreadMessages = hasUnreadCommunications || hasUnreadInvoices,
+                latestCommunicationMessage = latestCommunicationMessage,
+                invoiceInfo = invoiceInfo,
+                supplyOption = supplyOption
+            )
+        }
+    }
+
+    private fun observeReplyOrder(
+        communication: CommunicationErpModel,
+        pharmacyName: String,
+        all: ProfileCommunications
+    ): Flow<OrderUseCaseData.Order> {
+        val taskIds = listOf(communication.taskId)
+        val telematikId = communication.senderTelematikId
+        // Replies without a dispense request of their own, e.g. from a pharmacy the task was never sent to
+        val replies = if (communication.orderId.isNotEmpty()) {
+            all.replies.filter { it.orderId == communication.orderId }
+        } else {
+            all.replies.filter { it.taskId == communication.taskId }
+        }
+
+        val hasUnreadReplies = replies.any {
+            it.taskId == communication.taskId && it.senderTelematikId == telematikId && !it.consumed
+        }
+        val latestCommunicationMessage = buildLastMessage(
+            communications = replies,
+            pharmacyName = pharmacyName,
+            latestOf = { list -> list.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST } }
+        )
+        val latestRepliedTimestamp = latestRepliedTimestamp(replies, communication)
+        val supplyOption = supplyOptionOf(all.dispenseRequests.firstOrNull { it.taskId == communication.taskId })
+
+        return combine(
+            observePrescriptions(taskIds),
+            invoiceRepository.hasUnreadInvoiceMessagesOrFalse(taskIds),
+            observeLatestInvoice(taskIds)
+        ) { prescriptions, hasUnreadInvoices, latestInvoice ->
+            val invoiceInfo = OrderUseCaseData.InvoiceInfo(
+                hasInvoice = latestInvoice != null,
+                invoiceSentOn = latestInvoice?.timestamp
+            )
+
+            OrderUseCaseData.Order(
+                orderId = communication.orderId,
+                prescriptions = prescriptions,
+                sentOn = invoiceInfo.invoiceSentOn?.let { maxOf(it, latestRepliedTimestamp) } ?: latestRepliedTimestamp,
+                pharmacy = OrderUseCaseData.Pharmacy(
+                    id = communication.senderTelematikId,
+                    name = pharmacyName.ifBlank { DEFAULT_PHARMACY_NAME }
+                ),
+                hasUnreadMessages = hasUnreadReplies || hasUnreadInvoices,
+                latestCommunicationMessage = latestCommunicationMessage,
+                invoiceInfo = invoiceInfo,
+                supplyOption = supplyOption
+            )
+        }
+    }
+
+    private fun supplyOptionOf(dispenseRequest: CommunicationErpModel?): CommunicationSupplyOptionTypeErpModel =
+        when (val payload = dispenseRequest?.payload) {
+            is DispenseRequestCommunicationPayloadV1ErpModel -> payload.supplyOptionsType
+            is DispenseRequestReservationPayloadErpModel -> payload.supplyOptionsType
+            is DispenseRequestDeliveryPayloadErpModel -> payload.supplyOptionsType
+            is DispenseRequestShipmentPayloadErpModel -> payload.supplyOptionsType
             else -> CommunicationSupplyOptionTypeErpModel.UNKNOWN
         }
-    }
 
-    private suspend fun FlowCollector<OrderUseCaseData.Order>.emitAllObservedOrder(
-        communication: CommunicationErpModel,
-        pharmacyName: String
-    ) {
-        when (communication.profile) {
-            CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq -> {
-                val telematikId = communication.recipient
-                emitAll(
-                    communicationRepository.taskIdsByOrder(communication.orderId).flatMapLatest { taskIds ->
-                        combine(
-                            observePrescriptions(taskIds),
-                            observeUnreadStateForDispReq(taskIds, communication.orderId, telematikId),
-                            observeLatestInvoice(taskIds),
-                            observeLatestCommunicationMessageForDispense(
-                                orderId = communication.orderId,
-                                pharmacyName = pharmacyName,
-                                telematikId = telematikId,
-                                taskIds = taskIds
-                            ),
-                            observeLatestRepliedTimestamp(taskIds, telematikId, communication)
-                        ) { prescriptions, hasUnreadMessages, latestInvoice, latestCommunicationMessage, latestMessageSentOnDate ->
-                            val invoiceInfo = OrderUseCaseData.InvoiceInfo(
-                                hasInvoice = latestInvoice != null,
-                                invoiceSentOn = latestInvoice?.timestamp,
-                                medicationName = latestInvoice?.medicationRequest?.medication?.name()
-                            )
-
-                            OrderUseCaseData.Order(
-                                orderId = communication.orderId,
-                                prescriptions = prescriptions,
-                                sentOn = invoiceInfo.invoiceSentOn?.let {
-                                    maxOf(it, latestMessageSentOnDate)
-                                } ?: latestMessageSentOnDate,
-                                pharmacy = OrderUseCaseData.Pharmacy(
-                                    id = communication.recipient,
-                                    name = pharmacyName
-                                ),
-                                hasUnreadMessages = hasUnreadMessages,
-                                latestCommunicationMessage = latestCommunicationMessage,
-                                invoiceInfo = invoiceInfo,
-                                supplyOption = getSupplyOption(communication)
-                            )
-                        }
-                    }
-                )
-            }
-
-            CommunicationErpModel.CommunicationProfile.ErxCommunicationReply -> {
-                val taskIds = listOf(communication.taskId)
-                val telematikId = communication.senderTelematikId
-                val latestMessageAndSupplyOption = combine(
-                    observeLatestCommunicationMessageForReply(
-                        pharmacyName = pharmacyName,
-                        telematikId = telematikId,
-                        taskIds = taskIds
-                    ),
-                    observeSupplyOptionForReply(communication)
-                ) { latestCommunicationMessage, supplyOption ->
-                    latestCommunicationMessage to supplyOption
-                }
-                emitAll(
-                    combine(
-                        observePrescriptions(taskIds),
-                        observeUnreadStateForReply(taskIds, telematikId),
-                        observeLatestInvoice(taskIds),
-                        observeLatestRepliedTimestamp(taskIds, telematikId, communication),
-                        latestMessageAndSupplyOption
-                    ) { prescriptions, hasUnreadMessages, latestInvoice, latestMessageSentOnDate, latestMessageAndSupply ->
-                        val (latestCommunicationMessage, supplyOption) = latestMessageAndSupply
-                        val invoiceInfo = OrderUseCaseData.InvoiceInfo(
-                            hasInvoice = latestInvoice != null,
-                            invoiceSentOn = latestInvoice?.timestamp
-                        )
-
-                        OrderUseCaseData.Order(
-                            orderId = communication.orderId,
-                            prescriptions = prescriptions,
-                            sentOn = invoiceInfo.invoiceSentOn?.let {
-                                maxOf(it, latestMessageSentOnDate)
-                            } ?: latestMessageSentOnDate,
-                            pharmacy = OrderUseCaseData.Pharmacy(
-                                id = communication.senderTelematikId,
-                                name = pharmacyName.ifBlank { DEFAULT_PHARMACY_NAME }
-                            ),
-                            hasUnreadMessages = hasUnreadMessages,
-                            latestCommunicationMessage = latestCommunicationMessage,
-                            invoiceInfo = invoiceInfo,
-                            supplyOption = supplyOption
-                        )
-                    }
-                )
-            }
-
-            else -> Unit
+    private fun groupCommunications(all: ProfileCommunications): List<CommunicationErpModel> {
+        val dispReqCommunications = all.dispenseRequests
+        // Replies are shown within their dispense order. Replies of an order without a dispense request
+        // (e.g. from another pharmacy than the one the task was sent to) are shown as their own order.
+        val dispReqOrderIds = dispReqCommunications.map { it.orderId }.filter { it.isNotEmpty() }.toSet()
+        val dispReqTaskIds = dispReqCommunications.map { it.taskId }.toSet()
+        val filteredRepliedCommunications = all.replies.filter {
+            if (it.orderId.isNotEmpty()) it.orderId !in dispReqOrderIds else it.taskId !in dispReqTaskIds
         }
-    }
 
-    private fun combineCommunicationLists(
-        dispenseFlows: List<Flow<List<CommunicationErpModel>>>,
-        replyFlows: List<Flow<List<CommunicationErpModel>>>
-    ): Flow<List<CommunicationErpModel>> =
-        combine(
-            combineCommunicationList(dispenseFlows),
-            combineCommunicationList(replyFlows)
-        ) { dispReqCommunications, repliedCommunications ->
-            val dispReqTaskIds = dispReqCommunications.map { it.taskId }.toSet()
-            val filteredRepliedCommunications = repliedCommunications.filter {
-                it.taskId !in dispReqTaskIds
+        val groupedReplies = filteredRepliedCommunications.groupBy {
+            listOf(it.taskId, it.recipient, it.payload)
+        }.values.map { group ->
+            group.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST } ?: group.first()
+        }.sortedByDescending { it.timeStamp }
+            .distinctBy { it.orderId.ifEmpty { it.taskId } }
+
+        val groupedDispenses = dispReqCommunications
+            .groupBy {
+                listOf(it.taskId, it.orderId, it.recipient, it.payload)
             }
-
-            val groupedReplies = filteredRepliedCommunications.groupBy {
-                listOf(it.taskId, it.recipient, it.payload)
-            }.values.map { group ->
+            .values
+            .map { group ->
                 group.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST } ?: group.first()
-            }.sortedByDescending { it.timeStamp }
-                .distinctBy { it.taskId }
+            }
+            .sortedByDescending { it.timeStamp }
+            .distinctBy { it.orderId }
 
-            val groupedDispenses = dispReqCommunications
-                .groupBy {
-                    listOf(it.taskId, it.orderId, it.recipient, it.payload)
-                }
-                .values
-                .map { group ->
-                    group.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST } ?: group.first()
-                }
-                .sortedByDescending { it.timeStamp }
-                .distinctBy { it.orderId }
-
-            (groupedDispenses + groupedReplies)
-                .sortedByDescending { it.timeStamp }
-        }
+        return (groupedDispenses + groupedReplies)
+            .sortedByDescending { it.timeStamp }
+    }
 
     private fun combineCommunicationList(
         flows: List<Flow<List<CommunicationErpModel>>>
@@ -293,142 +344,61 @@ class GetMessagesUseCase(
             }.distinctUntilChanged()
         }
 
-    private fun observeUnreadStateForDispReq(
-        taskIds: List<String>,
-        orderId: String,
-        telematikId: String
-    ): Flow<Boolean> = flow {
-        val hasUnreadReplies = communicationRepository.hasUnreadRepliedMessages(taskIds = taskIds, telematikId = telematikId)
-        emitAll(
-            combine(
-                communicationRepository.hasUnreadDispenseMessage(taskIds, orderId),
-                hasUnreadReplies,
-                invoiceRepository.hasUnreadInvoiceMessages(taskIds)
-            ) { hasUnreadDispenseMessage, hasUnreadMessages, hasUnreadInvoices ->
-                hasUnreadDispenseMessage || hasUnreadMessages || hasUnreadInvoices
-            }
-        )
-    }.distinctUntilChanged()
+    private fun InvoiceRepository.hasUnreadInvoiceMessagesOrFalse(taskIds: List<String>): Flow<Boolean> =
+        if (taskIds.isEmpty()) flowOf(false) else hasUnreadInvoiceMessages(taskIds).distinctUntilChanged()
 
-    private fun observeUnreadStateForReply(
-        taskIds: List<String>,
-        telematikId: String
-    ): Flow<Boolean> = flow {
-        val hasUnreadReplies = communicationRepository.hasUnreadRepliedMessages(taskIds = taskIds, telematikId = telematikId)
-        emitAll(
-            combine(
-                hasUnreadReplies,
-                invoiceRepository.hasUnreadInvoiceMessages(taskIds)
-            ) { hasUnreadMessages, hasUnreadInvoices ->
-                hasUnreadMessages || hasUnreadInvoices
-            }
-        )
-    }.distinctUntilChanged()
-
-    private fun observeLatestCommunicationMessageForDispense(
-        orderId: String,
-        pharmacyName: String,
-        telematikId: String,
-        taskIds: List<String>
-    ): Flow<LastMessage?> =
-        combine(
-            communicationRepository.loadAllRepliedCommunications(taskIds),
-            communicationRepository.loadDispReqCommunications(orderId)
-        ) { repliedCommunications, dispReqCommunications ->
-            (repliedCommunications + dispReqCommunications)
-                .groupByPayloadForPreview()
-        }.map { combinedCommunication ->
-            val lastCommunication = combinedCommunication.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
-            val latestReservationComm = combinedCommunication
-                .filter {
-                    it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationReply &&
-                        it.payload is CommunicationReplyReservationStatusPayloadErpModel
-                }
-                .maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
-            val reservationPayload = latestReservationComm?.payload as? CommunicationReplyReservationStatusPayloadErpModel
-
-            val latestDeliveryComm = combinedCommunication
-                .filter {
-                    it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationReply &&
-                        it.payload is CommunicationReplyDeliveryStatusPayloadErpModel
-                }
-                .maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
-            val deliveryPayload = latestDeliveryComm?.payload as? CommunicationReplyDeliveryStatusPayloadErpModel
-
-            lastCommunication?.let { communication ->
-                communication.generatePreviewMessage(pharmacyName)?.let { lastMessageDetails ->
-                    LastMessage(
-                        lastMessageDetails = lastMessageDetails,
-                        profile = communication.profile,
-                        payload = communication.payload,
-                        latestReservationPayload = reservationPayload,
-                        latestDeliveryPayload = deliveryPayload
-                    )
-                }
-            }
-        }.distinctUntilChanged()
-
-    private fun observeLatestCommunicationMessageForReply(
-        pharmacyName: String,
-        telematikId: String,
-        taskIds: List<String>
-    ): Flow<LastMessage?> =
-        communicationRepository.loadAllRepliedCommunications(taskIds).map { list ->
-            val combinedCommunication = list.groupByPayloadForPreview()
-            val lastCommunication = combinedCommunication.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
-            val latestReservationComm = combinedCommunication
-                .filter {
-                    it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationReply &&
-                        it.payload is CommunicationReplyReservationStatusPayloadErpModel
-                }
-                .maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
-            val reservationPayload = latestReservationComm?.payload as? CommunicationReplyReservationStatusPayloadErpModel
-
-            val latestDeliveryComm = combinedCommunication
-                .filter {
-                    it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationReply &&
-                        it.payload is CommunicationReplyDeliveryStatusPayloadErpModel
-                }
-                .maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
-            val deliveryPayload = latestDeliveryComm?.payload as? CommunicationReplyDeliveryStatusPayloadErpModel
-
-            lastCommunication?.let { communication ->
-                communication.generatePreviewMessage(pharmacyName)?.let { lastMessageDetails ->
-                    LastMessage(
-                        lastMessageDetails = lastMessageDetails,
-                        profile = communication.profile,
-                        payload = communication.payload,
-                        latestReservationPayload = reservationPayload,
-                        latestDeliveryPayload = deliveryPayload
-                    )
-                }
-            }
-        }.distinctUntilChanged()
-
-    private fun observeLatestRepliedTimestamp(
-        taskIds: List<String>,
-        telematikId: String,
+    private fun latestRepliedTimestamp(
+        replies: List<CommunicationErpModel>,
         requestCommunication: CommunicationErpModel
-    ): Flow<Instant> =
-        communicationRepository.loadAllRepliedCommunications(taskIds).map { replies ->
-            replies.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
-                ?.timeStamp
-                ?.coerceAtLeast(requestCommunication.timeStamp ?: Instant.DISTANT_PAST)
-                ?: (requestCommunication.timeStamp ?: Instant.DISTANT_PAST)
-        }.distinctUntilChanged()
+    ): Instant =
+        replies.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
+            ?.timeStamp
+            ?.coerceAtLeast(requestCommunication.timeStamp ?: Instant.DISTANT_PAST)
+            ?: (requestCommunication.timeStamp ?: Instant.DISTANT_PAST)
 
-    private fun observeSupplyOptionForReply(
-        communication: CommunicationErpModel
-    ): Flow<CommunicationSupplyOptionTypeErpModel> =
-        communicationRepository.loadDispReqCommunicationsByTaskId(communication.taskId).map { communications ->
-            val dispReq = communications.firstOrNull()
-            val parsedPayload = dispReq?.payload ?: return@map CommunicationSupplyOptionTypeErpModel.UNKNOWN
-            when (parsedPayload) {
-                is DispenseRequestCommunicationPayloadV1ErpModel -> parsedPayload.supplyOptionsType
-                is DispenseRequestReservationPayloadErpModel -> parsedPayload.supplyOptionsType
-                is DispenseRequestDeliveryPayloadErpModel -> parsedPayload.supplyOptionsType
-                is DispenseRequestShipmentPayloadErpModel -> parsedPayload.supplyOptionsType
-                else -> CommunicationSupplyOptionTypeErpModel.UNKNOWN
+    private fun buildLastMessage(
+        communications: List<CommunicationErpModel>,
+        pharmacyName: String,
+        latestOf: (List<CommunicationErpModel>) -> CommunicationErpModel?
+    ): LastMessage? {
+        val combinedCommunication = communications.groupByPayloadForPreview()
+        val lastCommunication = latestOf(combinedCommunication) ?: return null
+        val reservationPayload = combinedCommunication
+            .filter {
+                it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationReply &&
+                    it.payload is CommunicationReplyReservationStatusPayloadErpModel
             }
-        }.distinctUntilChanged()
+            .maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
+            ?.payload as? CommunicationReplyReservationStatusPayloadErpModel
+        val deliveryPayload = combinedCommunication
+            .filter {
+                it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationReply &&
+                    it.payload is CommunicationReplyDeliveryStatusPayloadErpModel
+            }
+            .maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
+            ?.payload as? CommunicationReplyDeliveryStatusPayloadErpModel
+
+        return lastCommunication.generatePreviewMessage(pharmacyName)?.let { lastMessageDetails ->
+            LastMessage(
+                lastMessageDetails = lastMessageDetails,
+                profile = lastCommunication.profile,
+                payload = lastCommunication.payload,
+                latestReservationPayload = reservationPayload,
+                latestDeliveryPayload = deliveryPayload
+            )
+        }
+    }
+}
+
+/**
+ * The latest communication of an order, as shown in the order list. Like the detail screen, every reply counts as
+ * newer than the dispense request it answers, even when a reply carries an earlier timestamp (e.g. a pharmacy clock
+ * running behind).
+ */
+internal fun List<CommunicationErpModel>.latestOfOrder(): CommunicationErpModel? {
+    val (dispenseRequests, replies) = partition {
+        it.profile == CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq
+    }
+    return replies.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
+        ?: dispenseRequests.maxByOrNull { it.timeStamp ?: Instant.DISTANT_PAST }
 }

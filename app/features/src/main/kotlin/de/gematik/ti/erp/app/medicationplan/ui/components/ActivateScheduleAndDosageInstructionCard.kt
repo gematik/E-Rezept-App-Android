@@ -57,6 +57,7 @@ internal fun LazyListScope.activateScheduleAndDosageInstructionCard(
     schedule: MedicationScheduleErpModel,
     dosageInstruction: MedicationPlanDosageInstructionErpModel,
     isIgnoringBatteryOptimizations: Boolean,
+    notificationsEnabled: Boolean,
     onIgnoreBatteryOptimizations: () -> Unit,
     onActivateSchedule: () -> Unit,
     onDeactivateSchedule: () -> Unit,
@@ -70,7 +71,12 @@ internal fun LazyListScope.activateScheduleAndDosageInstructionCard(
             elevation = SizeDefaults.quarter
         ) {
             Column(modifier = Modifier.padding(vertical = PaddingDefaults.Small)) {
-                ScheduleActivitySection(schedule, onActivateSchedule, onDeactivateSchedule)
+                ScheduleActivitySection(
+                    schedule = schedule,
+                    notificationsEnabled = notificationsEnabled,
+                    onActivateSchedule = onActivateSchedule,
+                    onDeactivateSchedule = onDeactivateSchedule
+                )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     IgnoreBatteryOptimizationSection(
                         batteryOptimizationDisabled = isIgnoringBatteryOptimizations,
@@ -87,13 +93,15 @@ internal fun LazyListScope.activateScheduleAndDosageInstructionCard(
 @Composable
 private fun ScheduleActivitySection(
     schedule: MedicationScheduleErpModel,
+    notificationsEnabled: Boolean,
     onActivateSchedule: () -> Unit,
     onDeactivateSchedule: () -> Unit
 ) {
+    val displayedActive = schedule.isActive && notificationsEnabled
     ListItem(
         modifier = Modifier
             .toggleable(
-                value = schedule.isActive,
+                value = displayedActive,
                 onValueChange = { checked ->
                     if (checked) {
                         onActivateSchedule()
@@ -114,7 +122,7 @@ private fun ScheduleActivitySection(
         },
         trailing = {
             GemSwitch(
-                checked = schedule.isActive,
+                checked = displayedActive,
                 onCheckedChange = null
             )
         }

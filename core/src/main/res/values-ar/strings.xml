@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">لا توجد رسائل</string>
     <string name="a11y_messages_error_state">رسائل خطأ في التحميل</string>
     <string name="a11y_messages_loading">جارٍ تحميل الرسائل</string>
+    <string name="a11y_messages_reveal_medication">عرض الدواء</string>
     <string name="a11y_not_selected">لم يتم اختياره</string>
     <string name="a11y_onboarding_progress_description">الصفحة %1$d من %2$d</string>
     <string name="a11y_open_link_submit">فتح الرابط على موقع خارجي</string>
@@ -561,8 +562,11 @@
     <string name="edit_shipping_contact_calling_code_search">رمز الدولة أو ابحث عن الدولة</string>
     <string name="edit_shipping_contact_calling_code_title">حدد رمز البلد</string>
     <string name="edit_shipping_contact_city">المكان</string>
+    <string name="edit_shipping_contact_city_optional">المدينة (اختياري)</string>
     <string name="edit_shipping_contact_country">دولة</string>
+    <string name="edit_shipping_contact_country_optional">البلد (اختياري)</string>
     <string name="edit_shipping_contact_delivery_information">إرشادات التسليم (اختياري)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">إرشادات التسليم (اختياري)</string>
     <string name="edit_shipping_contact_empty_city">يرجى الإشارة إلى مكان إقامتك للاتصال بنا.</string>
     <string name="edit_shipping_contact_empty_country">الرجاء إدخال رمز الدولة.</string>
     <string name="edit_shipping_contact_empty_first_name">الرجاء إدخال الاسم الأول.</string>
@@ -573,29 +577,34 @@
     <string name="edit_shipping_contact_empty_phone">يُرجى إدخال رقم الهاتف من أجل التواصل معك.</string>
     <string name="edit_shipping_contact_empty_postal_code">يرجى تقديم الرمز البريدي الخاص بك للاتصال بنا.</string>
     <string name="edit_shipping_contact_first_name">الاسم الأول</string>
-    <string name="edit_shipping_contact_invalid_city">يرجى إدخال 50 حرفًا كحد أقصى.</string>
+    <string name="edit_shipping_contact_first_name_optional">الاسم الأول (اختياري)</string>
+    <string name="edit_shipping_contact_invalid_city">يرجى إدخال 2 إلى 100 حرفًا.</string>
     <string name="edit_shipping_contact_invalid_country">يرجى إدخال رمز البلد المكون من رقمين (على سبيل المثال DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">يرجى إدخال 500 حرف كحد أقصى.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">يرجى إدخال 100 حرف كحد أقصى.</string>
     <string name="edit_shipping_contact_invalid_first_name">يرجى إدخال 45 حرفًا كحد أقصى.</string>
     <string name="edit_shipping_contact_invalid_last_name">يرجى إدخال 45 حرفًا كحد أقصى.</string>
-    <string name="edit_shipping_contact_invalid_line1">يرجى إدخال 50 حرفًا كحد أقصى.</string>
-    <string name="edit_shipping_contact_invalid_line2">يرجى إدخال 50 حرفًا كحد أقصى.</string>
+    <string name="edit_shipping_contact_invalid_line1">يرجى إدخال 3 إلى 100 حرفًا.</string>
     <string name="edit_shipping_contact_invalid_mail">عنوان البريد الإلكتروني الذي تم إدخاله غير صالح.</string>
-    <string name="edit_shipping_contact_invalid_name">يرجى إدخال 50 حرفًا كحد أقصى.</string>
-    <string name="edit_shipping_contact_invalid_phone">يرجى إدخال 25 حرفًا كحد أقصى. يُسمح فقط بالأرقام والأحرف - + \' /.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">يرجى إدخال 8 أرقام كحد أقصى بدون رموز خاصة.</string>
+    <string name="edit_shipping_contact_invalid_name">يرجى إدخال 100 حرف كحد أقصى.</string>
+    <string name="edit_shipping_contact_invalid_phone">يرجى إدخال 32 حرفًا كحد أقصى. يُسمح فقط بالأرقام والأحرف - + \' /.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">يرجى إدخال 3 إلى 10 حرفًا.</string>
     <string name="edit_shipping_contact_last_name">اسم العائلة</string>
-    <string name="edit_shipping_contact_line2">العنوان التكميلي (اختياري)</string>
+    <string name="edit_shipping_contact_last_name_optional">اسم العائلة (اختياري)</string>
     <string name="edit_shipping_contact_mail">البريد الإليكتروني (اختياري)</string>
+    <string name="edit_shipping_contact_mail_optional">البريد الإليكتروني (اختياري)</string>
     <string name="edit_shipping_contact_name">الاسم الأول والأخير</string>
+    <string name="edit_shipping_contact_name_optional">الاسم الأول واسم العائلة (اختياري)</string>
     <string name="edit_shipping_contact_phone">رقم الهاتف</string>
     <string name="edit_shipping_contact_phone_optional">رقم الهاتف (اختياري)</string>
     <string name="edit_shipping_contact_postal_code">الرمز البريدي</string>
+    <string name="edit_shipping_contact_postal_code_optional">الرمز البريدي (اختياري)</string>
     <string name="edit_shipping_contact_save">حفظ</string>
     <string name="edit_shipping_contact_title_address">عنوان التسليم</string>
     <string name="edit_shipping_contact_title_contact">الاتصال</string>
     <string name="edit_shipping_contact_title_line1">الشارع ورقم المنزل</string>
+    <string name="edit_shipping_contact_title_line1_optional">رقم الشارع والمنزل (اختياري)</string>
     <string name="edit_shipping_contact_top_bar_title">بيانات الاتصال والعنوان</string>
+    <string name="edit_shipping_open_country_selection">افتح قائمة اختيار البلد</string>
     <string name="empty_dosage_info_body">لا توجد معلومات حول كيفية تناول الدواء في الوصفة الطبية الخاصة بك.</string>
     <string name="empty_dosage_info_dosage_text">بدون بيان</string>
     <string name="empty_medication_plan_info">يمكنك ضبط تذكيرات لأدويتك. للقيام بذلك، انتقل إلى الوصفة الطبية ذات الصلة وحدد \"تذكير بالدواء\".</string>
@@ -865,6 +874,15 @@
     <string name="invoice_details_submit">يُقدِّم</string>
     <string name="invoice_details_supply_shortage_fee">معدل ثابت لاختناق التسليم</string>
     <string name="invoice_details_t_prescription_fee">رسوم الوصفة الطبية</string>
+    <string name="invoice_error_400">تعذّرت معالجة فاتورة الصيدلية. يرجى المحاولة مرة أخرى.</string>
+    <string name="invoice_error_401">ليس لديك إذن للوصول إلى فاتورة الصيدلية هذه.</string>
+    <string name="invoice_error_403">تم رفض الوصول إلى فاتورة الصيدلية هذه.</string>
+    <string name="invoice_error_404">تعذّر العثور على فاتورة الصيدلية. إذا استمر الخطأ، يرجى التواصل مع الدعم.</string>
+    <string name="invoice_error_405">هذا الإجراء غير مسموح به لفواتير الصيدلية.</string>
+    <string name="invoice_error_408">انتهت مهلة معالجة فاتورة الصيدلية. يرجى المحاولة مرة أخرى لاحقًا.</string>
+    <string name="invoice_error_409">حدث تعارض أثناء معالجة فاتورة الصيدلية.</string>
+    <string name="invoice_error_410">لم تعد فاتورة الصيدلية متوفرة وقد تم حذفها.</string>
+    <string name="invoice_error_429">تم إرسال عدد كبير جدًا من الطلبات. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.</string>
     <string name="invoice_header_delete">حذف</string>
     <string name="invoice_header_select">الاختيار</string>
     <string name="invoice_header_share">يشارك</string>
@@ -998,6 +1016,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">خذ %s %s الآن</string>
     <string name="medication_plan_notification_description_today" formatted="false">خذ في الساعة %s %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">يلغي</string>
+    <string name="medication_plan_notifications_disabled_alert_message">تم تعطيل الإشعارات في إعدادات جهازك. لتلقي التذكيرات، يرجى تفعيل الإشعارات في الإعدادات.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">افتح الإعدادات</string>
+    <string name="medication_plan_notifications_disabled_alert_title">هل تريد تفعيل الإشعارات الفورية؟</string>
     <string name="medication_plan_overview">نظرة عامة على تذكير الأدوية</string>
     <string name="medication_plan_reminder_duration_header">طول المدة</string>
     <string name="medication_plan_reminder_interval_daily">يوميًا</string>
@@ -1030,8 +1052,9 @@
     <string name="message_card_completed_shipping_content">وصل دوائك. نتمنى لك الشفاء العاجل!</string>
     <string name="message_card_completed_shipping_title">تم تسليم الطلب</string>
     <string name="message_card_delivery_action_tracking">تتبع الشحنات</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">موعد التسليم المتوقع</string>
-    <string name="message_card_delivery_eta_today">اليوم، %1$s - %2$s ساعة</string>
+    <string name="message_card_delivery_eta_today">اليوم، %1$s - %2$s</string>
     <string name="message_card_delivery_incident_pharmacy_closed"> مغلق حاليًا</string>
     <string name="message_card_delivery_incident_pharmacy_open"> مفتوح حاليًا</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">الصيدلية هي </string>
@@ -1040,7 +1063,7 @@
     <string name="message_card_delivery_status_in_transport_content">تتبع طلبك على موقع شركة الشحن الإلكتروني:</string>
     <string name="message_card_delivery_status_incident">تأخر التسليم.</string>
     <string name="message_card_delivery_status_incident_content">يرجى الاتصال بالصيدلية لمزيد من المعلومات.</string>
-    <string name="message_card_delivery_status_preparing">يتم تجهيز الطلب</string>
+    <string name="message_card_delivery_status_preparing">قيد التغليف</string>
     <string name="message_card_delivery_status_unknown">حالة التسليم غير معروفة</string>
     <string name="message_card_invoice_button">عرض فاتورة الصيدلية</string>
     <string name="message_card_invoice_content">لقد استلمت فاتورة صيدلية لأدويتك.</string>
@@ -1064,6 +1087,8 @@
     <string name="message_card_payment_method_bankaccount">الحساب المصرفي</string>
     <string name="message_card_payment_method_cash">الدفع نقداً</string>
     <string name="message_card_payment_method_creditcard">بطاقة إئتمان</string>
+    <string name="message_card_payment_method_empty">يرجى دفع المبلغ مباشرة في الصيدلية.</string>
+    <string name="message_card_payment_method_not_empty">يمكنك دفع المبلغ كالمعتاد في الصيدلية أو بسهولة عبر الإنترنت مسبقًا. توفر الصيدلية خيارات الدفع الإلكتروني التالية:</string>
     <string name="message_card_payment_method_paypal">باي بال</string>
     <string name="message_card_payment_method_unknown">مجهول</string>
     <string name="message_card_payment_methods_description">يمكنك دفع المبلغ كالمعتاد في الصيدلية أو بسهولة عبر الإنترنت مسبقًا. توفر الصيدلية خيارات الدفع الإلكتروني التالية:</string>
@@ -1071,7 +1096,6 @@
     <string name="message_card_payment_required_title">الدفع مطلوب</string>
     <string name="message_card_pharmacy_hint_title">ملاحظة من الصيدلية:</string>
     <string name="message_card_pickupcode_button">كود الاستلام</string>
-    <string name="message_card_pickupcode_content">🎉 طلبك جاهز للاستلام. يرجى تقديم رمز الاستلام للتحقق من الهوية.</string>
     <string name="message_card_pickupcode_title">الأدوية جاهزة للاستلام</string>
     <string name="message_card_received_title" formatted="false">%s ل %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 طلبك جاهز للاستلام. يرجى تقديم رمز الاستلام للتحقق من الهوية.</string>
@@ -1090,7 +1114,6 @@
     <string name="message_card_reservation_state_unknown_title">تم وصف الدواء</string>
     <string name="message_list_time_state_hours">%s الساعة</string>
     <string name="message_reply_input_placeholder">أدخل الرسالة</string>
-    <string name="messages_active_profile_name_prefix">ل %s</string>
     <string name="messages_archived_label">مؤرشفة</string>
     <string name="messages_bottombar">أخبار</string>
     <string name="messages_cart_title">طلب</string>
@@ -1103,9 +1126,11 @@
     <string name="messages_history_title">أخبار</string>
     <string name="messages_search_clear">مسح البحث</string>
     <string name="messages_search_hint">رسائل البحث</string>
+    <string name="messages_select_all_visible">حدد الكل</string>
     <string name="messages_status_picked_up">التقطت</string>
     <string name="messages_status_ready_tomorrow">جاهز للاستلام غداً</string>
     <string name="messages_title">رسائل</string>
+    <string name="messages_total_thread_count">المجموع: %1$d</string>
     <string name="mini_cdw_fasttrack_next">متابعة</string>
     <string name="mini_cdw_fasttrack_search">يبحث</string>
     <string name="mini_cdw_intro_description">لأسباب أمنية ، يتم إنهاء الاتصال بخادم الوصفات بعد 12 ساعة. لإعادة الاتصال ، تحتاج إلى بطاقة صحية ورقم تعريف شخصي لكل عملية اتصال.</string>
@@ -1247,7 +1272,6 @@
     <string name="order_onb_how_to_online">إرسال إلى الصيدلية</string>
     <string name="order_onb_how_to_online_desc">حجز أو تسليمها</string>
     <string name="order_onb_how_to_title">كيفية تخليص؟</string>
-    <string name="order_pickup_general_message">🎉 طلبك جاهز للاستلام. يرجى إظهار رمز الالتقاط هذا لتعريف هويتك.</string>
     <string name="orders_cart_ready">عربة التسوق جاهزة</string>
     <string name="orders_cart_ready_info">تمت إضافة الوصفة إلى سلة التسوق الخاصة بك. برجاء الدخول إلى موقع الصيدلية لإتمام الطلب.</string>
     <string name="orders_cart_title">الأمر - الطلب</string>
@@ -1259,6 +1283,7 @@
     <string name="orders_generic_pharmacy_name">الصيدلية</string>
     <string name="orders_history_title">دورة</string>
     <string name="orders_label_new">جديد</string>
+    <string name="orders_link_info">بالنقر على هذا الرابط، ستغادر تطبيق الوصفات الطبية الإلكترونية. سينقلك الرابط إلى الموقع الإلكتروني التالي:</string>
     <string name="orders_no_message">من فضلك اتصل بالصيدلية الخاصة بك ( %s ).</string>
     <string name="orders_no_message_title">لا يمكن عرض الرسالة</string>
     <string name="orders_open_cart_link">رابط إلى الصيدلية الخاصة بك</string>
@@ -1534,6 +1559,8 @@
     <string name="prescription_phrase_generic">أريد استرداد الوصفة الطبية الألمانية.</string>
     <string name="prescription_status_completed">تم الصرف</string>
     <string name="prescription_status_deleted">تم الحذف</string>
+    <string name="prescription_status_delivered">تم التوصيل</string>
+    <string name="prescription_status_delivery_delayed">التوصيل متأخر</string>
     <string name="prescription_status_direct_assignment_closed">تم استبدالها من أجلك</string>
     <string name="prescription_status_direct_assignment_ready">سيتم استبدالها لك</string>
     <string name="prescription_status_expired">لم يعد صالحًا</string>
@@ -1541,12 +1568,15 @@
     <string name="prescription_status_in_progress">يتم تجهيزها</string>
     <string name="prescription_status_in_redemption">في الخلاص</string>
     <string name="prescription_status_later_redeemable">قابلة للاسترداد في وقت لاحق</string>
+    <string name="prescription_status_not_deliverable">غير متوفر</string>
+    <string name="prescription_status_on_the_way">في الطريق</string>
     <string name="prescription_status_ordered">تم الطلب</string>
     <string name="prescription_status_pending">انتظر الرد</string>
     <string name="prescription_status_ready">قابلة للصرف</string>
     <string name="prescription_status_ready_for_pickup">جاهز للاستلام</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">نشر</string>
+    <string name="prescription_status_shipped">تم الشحن</string>
     <string name="prescription_status_unknown">غير معروف</string>
     <string name="prescription_unknown_problem">تعذّرت معالجة الوصفة. يُرجى المحاولة لاحقًا.</string>
     <string name="prescription_unknown_problem_title">خطأ غير معروف</string>

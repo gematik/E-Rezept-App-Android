@@ -44,7 +44,7 @@ data class ShippingInfoEntity(
     val phone: String,
 
     val street: String,
-    val addressDetail: String, // e.g., Apt/Floor/Company
+    val addressDetail: String, // unused
     val city: String,
     val zip: String,
     val country: String,

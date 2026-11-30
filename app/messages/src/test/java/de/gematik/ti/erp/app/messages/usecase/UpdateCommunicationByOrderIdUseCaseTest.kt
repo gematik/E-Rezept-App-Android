@@ -26,6 +26,7 @@ import de.gematik.ti.erp.app.messages.domain.usecase.UpdateCommunicationConsumed
 import de.gematik.ti.erp.app.messages.repository.CommunicationRepository
 import de.gematik.ti.erp.app.mocks.messages.model.MessageMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,7 +35,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
 
 @ExperimentalCoroutinesApi
 class UpdateCommunicationByOrderIdUseCaseTest {
@@ -65,37 +65,12 @@ class UpdateCommunicationByOrderIdUseCaseTest {
     }
 
     @Test
-    fun `invoke should update communication status`() = runTest(dispatcher) {
-        val communicationIdsCaptured = mutableListOf<String>()
-
-        coEvery {
-            repository.loadDispReqCommunications(any())
-        } returns flowOf(
-            listOf(
-                MessageMocks.MOCK_DISP_REQ_COMMUNICATION_01_ERP,
-                MessageMocks.MOCK_DISP_REQ_COMMUNICATION_02_ERP
-            )
-        )
-        coEvery {
-            repository.taskIdsByOrder(any())
-        } returns flowOf(listOf(MessageMocks.MOCK_TASK_ID_01, MessageMocks.MOCK_TASK_ID_02))
-
-        coEvery {
-            repository.loadAllRepliedCommunications(any())
-        } returns flowOf(listOf())
-
-        coEvery {
-            repository.setCommunicationStatus(capture(communicationIdsCaptured), true)
-        } returns Unit
+    fun `invoke marks the whole order as read at once`() = runTest(dispatcher) {
+        coEvery { repository.markOrderAsRead(any()) } returns Unit
 
         useCase(UpdateCommunicationConsumedStatusUseCase.Companion.CommunicationIdentifier.Order(MessageMocks.MOCK_ORDER_ID))
 
-        assertEquals(
-            communicationIdsCaptured,
-            listOf(
-                MessageMocks.MOCK_DISP_REQ_COMMUNICATION_01.communicationId,
-                MessageMocks.MOCK_DISP_REQ_COMMUNICATION_02.communicationId
-            )
-        )
+        coVerify(exactly = 1) { repository.markOrderAsRead(MessageMocks.MOCK_ORDER_ID) }
+        coVerify(exactly = 0) { repository.setCommunicationStatus(any(), any()) }
     }
 }

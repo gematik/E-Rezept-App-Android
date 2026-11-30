@@ -47,6 +47,8 @@ interface PharmacyRepository {
 
     suspend fun deleteFavoritePharmacy(favoritePharmacy: PharmacyErpModel)
 
+    suspend fun updatePharmacyData(pharmacy: PharmacyErpModel)
+
     suspend fun searchInsuranceProviderByInstitutionIdentifier(iknr: String): Result<FhirInsuranceProvider?>
 
     suspend fun searchPharmacyByTelematikId(telematikId: String): Result<FhirPharmacyErpModelCollection>

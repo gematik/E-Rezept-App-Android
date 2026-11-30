@@ -119,6 +119,7 @@ val messageRepositoryModule = DI.Module("messageRepositoryModule", allowSilentOv
             instance(),
             instance(),
             instance(),
+            instance(),
             instance()
         )
     }

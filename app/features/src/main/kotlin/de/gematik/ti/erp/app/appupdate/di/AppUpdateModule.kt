@@ -37,8 +37,6 @@ import de.gematik.ti.erp.app.appupdate.usecase.ChangeAppUpdateManagerFlagUseCase
 import de.gematik.ti.erp.app.appupdate.usecase.GetAppUpdateFlagUseCase
 import de.gematik.ti.erp.app.appupdate.usecase.GetAppUpdateManagerFlagUseCase
 import de.gematik.ti.erp.app.appupdate.usecase.GetAppUpdateManagerUseCase
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.kodein.di.DI
 import org.kodein.di.bindProvider
 import org.kodein.di.bindSingleton
@@ -52,31 +50,26 @@ private const val ENCRYPTED_SHARED_PREFS_TAG = "EncryptedAppUpdateSharedPrefsTag
 val appUpdateModule = DI.Module("appUpdateModule") {
     bindSingleton(ENCRYPTED_PREFS_MASTER_KEY_ALIAS) {
         val context = instance<Context>()
-        runBlocking(Dispatchers.IO) {
-            val masterKey = MasterKey.Builder(context, ENCRYPTED_PREFS_MASTER_KEY_ALIAS)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build()
-            masterKey
-        }
+        MasterKey.Builder(context, ENCRYPTED_PREFS_MASTER_KEY_ALIAS)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
     }
     bindSingleton(ENCRYPTED_SHARED_PREFS_TAG) {
         val context = instance<Context>()
-        runBlocking(Dispatchers.IO) {
-            val masterKey = instance<MasterKey>(ENCRYPTED_PREFS_MASTER_KEY_ALIAS)
-            @Requirement(
-                "O.Data_2#2",
-                "O.Data_3#2",
-                sourceSpecification = "BSI-eRp-ePA",
-                rationale = "Data storage using EncryptedSharedPreferences."
-            )
-            EncryptedSharedPreferences.create(
-                context,
-                ENCRYPTED_PREFS_FILE_NAME,
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-        }
+        val masterKey = instance<MasterKey>(ENCRYPTED_PREFS_MASTER_KEY_ALIAS)
+        @Requirement(
+            "O.Data_2#2",
+            "O.Data_3#2",
+            sourceSpecification = "BSI-eRp-ePA",
+            rationale = "Data storage using EncryptedSharedPreferences."
+        )
+        EncryptedSharedPreferences.create(
+            context,
+            ENCRYPTED_PREFS_FILE_NAME,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
     }
     bindProvider {
         val sharedPreferences = instance<SharedPreferences>(ENCRYPTED_SHARED_PREFS_TAG)

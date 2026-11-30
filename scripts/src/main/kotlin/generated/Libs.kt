@@ -250,6 +250,15 @@ internal val VersionCatalog.imageCropperLibrary: Provider<MinimalExternalModuleD
 internal val VersionCatalog.jacksonCoreLibrary: Provider<MinimalExternalModuleDependency>
     get() = getLibrary("jackson-core")
 
+internal val VersionCatalog.jacksonDatabindLibrary: Provider<MinimalExternalModuleDependency>
+    get() = getLibrary("jackson-databind")
+
+internal val VersionCatalog.asmLibrary: Provider<MinimalExternalModuleDependency>
+    get() = getLibrary("asm")
+
+internal val VersionCatalog.objenesisLibrary: Provider<MinimalExternalModuleDependency>
+    get() = getLibrary("objenesis")
+
 internal val VersionCatalog.jsonLibrary: Provider<MinimalExternalModuleDependency>
     get() = getLibrary("json")
 

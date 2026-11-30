@@ -33,6 +33,11 @@ private const val PASSWORDLASTBYTE = 3
 
 /**
  * This class provides functionality to derive AES-128 keys.
+ *
+ * Uses the key derivation function KDF(K, c) = SHA-1(K || c) truncated to 128 bits as specified
+ * for AES-128 in BSI TR-03110 (Part 3, Key Derivation Function) and used by PACE on the eGK.
+ * SHA-1 is mandated by the specification and the card; it derives keys from a high-entropy
+ * shared secret and is not used for password hashing, so it cannot be replaced.
  */
 object KeyDerivationFunction {
     /**

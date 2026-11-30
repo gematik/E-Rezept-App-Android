@@ -23,7 +23,9 @@
 package de.gematik.ti.erp.app.messages.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
@@ -46,6 +48,7 @@ import de.gematik.ti.erp.app.utils.SpacerSmall
 fun TranslateChip(
     isEnabled: Boolean,
     isTranslationInProgress: Boolean,
+    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
     onClick: () -> Unit
 ) {
     val translationText = if (isEnabled) {
@@ -54,7 +57,8 @@ fun TranslateChip(
         stringResource(R.string.offline_translation_show_original)
     }
     TextButton(
-        onClick = onClick
+        onClick = onClick,
+        contentPadding = contentPadding
     ) {
         Icon(
             imageVector = Icons.Outlined.Translate,

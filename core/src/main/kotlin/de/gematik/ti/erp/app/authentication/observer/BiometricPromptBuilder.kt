@@ -72,10 +72,10 @@ open class BiometricPromptBuilder(val activity: AppCompatActivity) {
         method: BiometricMethod
     ): BiometricPrompt.PromptInfo {
         val authenticators = when (method) {
-            BiometricMethod.StrongBiometric -> BiometricManager.Authenticators.BIOMETRIC_STRONG
-            BiometricMethod.WeakBiometric -> BiometricManager.Authenticators.BIOMETRIC_WEAK
-            BiometricMethod.DeviceCredential -> BiometricManager.Authenticators.DEVICE_CREDENTIAL or BiometricManager.Authenticators.BIOMETRIC_WEAK
-            BiometricMethod.None -> BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            BiometricMethod.StrongBiometric -> BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            BiometricMethod.WeakBiometric -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            BiometricMethod.DeviceCredential -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            BiometricMethod.None -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
         }
 
         Napier.i(

@@ -40,6 +40,7 @@ import de.gematik.ti.erp.app.messages.domain.usecase.UpdateInvoicesByTaskIdUseCa
 import de.gematik.ti.erp.app.messages.mapper.toMessage
 import de.gematik.ti.erp.app.pharmacy.model.PharmacyDetailsErpModel
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPharmacyByTelematikIdUseCase
+import de.gematik.ti.erp.app.pharmacy.usecase.UpdatePharmacyDataUseCase
 import de.gematik.ti.erp.app.profile.model.ProfileErpModel
 import de.gematik.ti.erp.app.translation.domain.model.TranslationState
 import de.gematik.ti.erp.app.translation.usecase.DownloadLanguageModelUseCase
@@ -50,6 +51,7 @@ import de.gematik.ti.erp.app.translation.usecase.TranslateTextUseCase
 import de.gematik.ti.erp.app.utils.uistate.UiState
 import de.gematik.ti.erp.app.utils.uistate.UiState.Companion.extract
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,6 +64,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.kodein.di.compose.rememberInstance
 
 @Stable
@@ -78,6 +81,7 @@ class UnknownOrderMessageDetailController(
     private val isTargetLanguageSetUseCase: IsTargetLanguageSetUseCase,
     private val toggleTranslationConsentUseCase: ToggleTranslationConsentUseCase,
     private val downloadedLanguagesUseCase: DownloadLanguageModelUseCase,
+    private val updatePharmacyDataUseCase: UpdatePharmacyDataUseCase,
     private val translateTextUseCase: TranslateTextUseCase
 ) : AndroidViewModel(application) {
     private val selectedAppLanguage = application.resources.configuration.locales[0].language
@@ -162,17 +166,20 @@ class UnknownOrderMessageDetailController(
 
     fun consumeAllMessages(onMessagesConsumed: () -> Unit = {}) {
         viewModelScope.launch {
-            // Marks the replied messages as read
-            val messages = _messages.extract()
+            // Must finish even when the screen is left right away, otherwise messages stay unread
+            withContext(NonCancellable) {
+                // Marks the replied messages as read
+                val messages = _messages.extract()
 
-            messages?.forEach { message ->
-                updateCommunicationConsumedStatusUseCase(CommunicationIdentifier.Communication(message.communicationId))
-            }
+                messages?.forEach { message ->
+                    updateCommunicationConsumedStatusUseCase(CommunicationIdentifier.Communication(message.communicationId))
+                }
 
-            // Marks the dispense request and invoice messages as read
-            _order.value.data?.let { orderDetail ->
-                updateCommunicationConsumedStatusUseCase(CommunicationIdentifier.Order(orderDetail.orderId))
-                updateInvoicesByTaskIdUseCase(orderDetail.orderId)
+                // Marks the dispense request and invoice messages as read
+                _order.value.data?.let { orderDetail ->
+                    updateCommunicationConsumedStatusUseCase(CommunicationIdentifier.Order(orderDetail.orderId))
+                    updateInvoicesByTaskIdUseCase(orderDetail.orderId)
+                }
             }
 
             onMessagesConsumed()
@@ -235,6 +242,7 @@ class UnknownOrderMessageDetailController(
             getPharmacyByTelematikIdUseCase(telematikId).fold(onSuccess = { pharmacy ->
                 if (pharmacy != null) {
                     _pharmacy.value = UiState.Data(pharmacy)
+                    updatePharmacyDataUseCase(pharmacy)
                 } else {
                     _pharmacy.value = UiState.Empty()
                 }
@@ -268,6 +276,7 @@ fun rememberUnknownOrderMessageDetailController(
     val translateTextUseCase by rememberInstance<TranslateTextUseCase>()
     val toggleTranslationConsentUseCase by rememberInstance<ToggleTranslationConsentUseCase>()
     val downloadedLanguagesUseCase by rememberInstance<DownloadLanguageModelUseCase>()
+    val updatePharmacyDataUseCase by rememberInstance<UpdatePharmacyDataUseCase>()
     val application = LocalContext.current.applicationContext as Application
 
     return remember(taskId) {
@@ -284,6 +293,7 @@ fun rememberUnknownOrderMessageDetailController(
             getTranslationConsentUseCase = getTranslationConsentUseCase,
             toggleTranslationConsentUseCase = toggleTranslationConsentUseCase,
             downloadedLanguagesUseCase = downloadedLanguagesUseCase,
+            updatePharmacyDataUseCase = updatePharmacyDataUseCase,
             application = application
         )
     }

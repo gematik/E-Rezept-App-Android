@@ -29,13 +29,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import de.gematik.ti.erp.app.pharmacy.model.OrderOptionErpModel
-import de.gematik.ti.erp.app.pharmacy.usecase.GetOrderStateUseCase
-import de.gematik.ti.erp.app.pharmacy.usecase.GetShippingContactValidationUseCase
-import de.gematik.ti.erp.app.pharmacy.usecase.SaveShippingContactUseCase
-import de.gematik.ti.erp.app.pharmacy.usecase.ShippingContactState
 import de.gematik.ti.erp.app.pharmacy.model.OrderStateErpModel
 import de.gematik.ti.erp.app.pharmacy.model.PharmacyDetailsErpModel
 import de.gematik.ti.erp.app.pharmacy.model.PrescriptionInOrderErpModel
+import de.gematik.ti.erp.app.pharmacy.usecase.GetOrderStateUseCase
 import de.gematik.ti.erp.app.profiles.presentation.GetActiveProfileController
 import de.gematik.ti.erp.app.profiles.usecase.GetActiveProfileUseCase
 import de.gematik.ti.erp.app.redeem.model.ContactValidationState
@@ -77,18 +74,10 @@ abstract class OnlineRedeemSharedViewModel(
 
     abstract fun onResetPrescriptionSelection()
 
-    @Deprecated("Use validateContactInformation")
-    abstract fun validateAndGetShippingContactState(
-        contact: ShippingInfoErpModel?,
-        selectedOrderOption: OrderOptionErpModel?
-    ): ShippingContactState?
-
     abstract fun validateContactInformation(
         contact: ShippingInfoErpModel,
         selectedOrderOption: OrderOptionErpModel
     ): ContactValidationState
-
-    abstract fun saveShippingContact(contact: ShippingInfoErpModel)
 
     abstract fun onPrescriptionSelectionChanged(prescriptionInOrder: PrescriptionInOrderErpModel, select: Boolean)
 
@@ -122,9 +111,7 @@ abstract class OnlineRedeemSharedViewModel(
 class DefaultOnlineRedeemSharedViewModel(
     getActiveProfileUseCase: GetActiveProfileUseCase,
     private val getOrderStateUseCase: GetOrderStateUseCase,
-    private val getShippingContactValidationUseCase: GetShippingContactValidationUseCase,
-    private val validateContactUseCase: ValidateContactUseCase,
-    private val saveShippingContactUseCase: SaveShippingContactUseCase
+    private val validateContactUseCase: ValidateContactUseCase
 ) : OnlineRedeemSharedViewModel(getActiveProfileUseCase) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -262,18 +249,6 @@ class DefaultOnlineRedeemSharedViewModel(
         selectedOrderOption: OrderOptionErpModel
     ) = validateContactUseCase.invoke(contact = contact, selectedOrderOption = selectedOrderOption)
 
-    @Deprecated("Use validateContactInformation")
-    override fun validateAndGetShippingContactState(
-        contact: ShippingInfoErpModel?,
-        selectedOrderOption: OrderOptionErpModel?
-    ): ShippingContactState? = contact?.let { getShippingContactValidationUseCase(it, selectedOrderOption) }
-
-    override fun saveShippingContact(contact: ShippingInfoErpModel) {
-        controllerScope.launch {
-            saveShippingContactUseCase(contact)
-        }
-    }
-
     override fun attemptRedeemValidation(
         contact: ShippingInfoErpModel,
         selectedOrderOption: OrderOptionErpModel?,
@@ -324,9 +299,7 @@ internal fun redeemSharedViewModel(
 ): OnlineRedeemSharedViewModel {
     val getActiveProfileUseCase by rememberInstance<GetActiveProfileUseCase>()
     val getOrderStateUseCase by rememberInstance<GetOrderStateUseCase>()
-    val getShippingContactValidationUseCase by rememberInstance<GetShippingContactValidationUseCase>()
     val validateContactUseCase by rememberInstance<ValidateContactUseCase>()
-    val saveShippingContactUseCase by rememberInstance<SaveShippingContactUseCase>()
 
     return rememberGraphScopedViewModel(
         navController = navController,
@@ -336,9 +309,7 @@ internal fun redeemSharedViewModel(
         DefaultOnlineRedeemSharedViewModel(
             getActiveProfileUseCase = getActiveProfileUseCase,
             getOrderStateUseCase = getOrderStateUseCase,
-            getShippingContactValidationUseCase = getShippingContactValidationUseCase,
-            validateContactUseCase = validateContactUseCase,
-            saveShippingContactUseCase = saveShippingContactUseCase
+            validateContactUseCase = validateContactUseCase
         )
     }
 }

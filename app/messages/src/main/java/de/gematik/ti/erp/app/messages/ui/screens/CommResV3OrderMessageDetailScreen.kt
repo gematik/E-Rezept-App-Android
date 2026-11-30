@@ -52,16 +52,20 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,13 +84,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import de.gematik.ti.erp.app.TestTag
+import de.gematik.ti.erp.app.base.ui.RefreshResourcesBox
+import de.gematik.ti.erp.app.base.ui.RefreshWithLoginEffects
 import de.gematik.ti.erp.app.base.usecase.IsFeatureToggleEnabledUseCase
 import de.gematik.ti.erp.app.button.GemIconButtonDefaults
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationAvailabilityResponseErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationDeliveryStatusErpModel
+import de.gematik.ti.erp.app.communication.model.payload.CommunicationPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyDeliveryStatusPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyLinkPayloadErpModel
+import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyPayloadV1ErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyPaymentInfoPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyPickupCodeDMCPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyPickupCodeHRPayloadErpModel
@@ -96,23 +104,24 @@ import de.gematik.ti.erp.app.communication.model.payload.CommunicationSupplyOpti
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationTypeErpModel
 import de.gematik.ti.erp.app.communication.model.payload.DispenseRequestReservationPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.InTransportETA
-import de.gematik.ti.erp.app.communication.model.payload.InTransportPosition
 import de.gematik.ti.erp.app.communication.model.payload.PaymentMethod
 import de.gematik.ti.erp.app.core.ProvideFakeCacheForPreview
 import de.gematik.ti.erp.app.core.R
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.COMM_RES_V3_SEND_MESSAGE
 import de.gematik.ti.erp.app.datetime.rememberErpTimeFormatter
 import de.gematik.ti.erp.app.messages.domain.model.OrderUseCaseData
+import de.gematik.ti.erp.app.messages.mapper.dispenseDeliveryAddress
 import de.gematik.ti.erp.app.messages.mapper.dispenseSupplyOption
 import de.gematik.ti.erp.app.messages.mapper.pickupMessageHint
 import de.gematik.ti.erp.app.messages.mapper.toCommResV3OrderModel
+import de.gematik.ti.erp.app.messages.mapper.toCommResV3Payloads
 import de.gematik.ti.erp.app.messages.mapper.userVisibleText
 import de.gematik.ti.erp.app.messages.navigation.MessagesRoutes
 import de.gematik.ti.erp.app.messages.navigation.MessagesRoutesBackStackEntryArguments
 import de.gematik.ti.erp.app.messages.presentation.rememberOrderMessageDetailController
 import de.gematik.ti.erp.app.messages.ui.components.DeliveryStatusMessageCard
 import de.gematik.ti.erp.app.messages.ui.components.EmptyMessageCard
-import de.gematik.ti.erp.app.messages.ui.components.ImmediatlyReservationStateMessageCard
+import de.gematik.ti.erp.app.messages.ui.components.ImmediateReservationStateMessageCard
 import de.gematik.ti.erp.app.messages.ui.components.InvoiceMessageCard
 import de.gematik.ti.erp.app.messages.ui.components.LinkMessageCard
 import de.gematik.ti.erp.app.messages.ui.components.MessageDetailContent
@@ -149,7 +158,7 @@ import de.gematik.ti.erp.app.translation.navigation.TranslationRoutes
 import de.gematik.ti.erp.app.utils.compose.AnimatedElevationScaffold
 import de.gematik.ti.erp.app.utils.compose.NavigationBarMode
 import de.gematik.ti.erp.app.utils.extensions.LocalSnackbarScaffold
-import de.gematik.ti.erp.app.utils.extensions.gotoCoordinates
+import de.gematik.ti.erp.app.utils.extensions.gotoRoute
 import de.gematik.ti.erp.app.utils.extensions.openUriWhenValid
 import de.gematik.ti.erp.app.utils.extensions.showWithDismissButton
 import de.gematik.ti.erp.app.utils.letNotNull
@@ -166,6 +175,7 @@ class CommResV3OrderMessageDetailScreen(
     override val navController: NavController,
     override val navBackStackEntry: NavBackStackEntry
 ) : Screen() {
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         val listState = rememberLazyListState()
@@ -226,8 +236,8 @@ class CommResV3OrderMessageDetailScreen(
                 letNotNull(order.data, selectedMessage) { orderDetail, selected ->
                     navController.navigate(
                         MessagesRoutes.MessageBottomSheetScreen.path(
-                            orderDetail = orderDetail,
-                            selectedMessage = selected
+                            communicationId = selected.communicationId,
+                            orderId = orderDetail.orderId
                         )
                     )
                 }
@@ -305,29 +315,40 @@ class CommResV3OrderMessageDetailScreen(
             { navController.popBackStack() }
         }
 
-        CommResV3OrderMessageDetailScreenScaffold(
-            listState = listState,
-            hasReplyMessages = hasReplyMessages,
-            order = order,
-            messages = messages.data ?: emptyList(),
-            pharmacyDetails = pharmacyState.data,
-            isTranslationsAllowed = isTranslationsAllowed,
-            showTranslationFeature = showTranslationFeature,
-            isTranslationInProgress = isTranslationInProgress,
-            draftReplyMessage = draftReplyMessage,
-            sentReplyMessages = sentReplyMessages,
-            isSendingReply = isSendingReply,
-            isSendMessageEnabled = isSendMessageEnabled,
-            onClickTranslation = handleTranslationClick,
-            onClickReplyMessage = onClickReplyMessage,
-            onClickPrescription = onClickPrescription,
-            onClickInvoiceMessage = onClickInvoiceMessage,
-            onClickPharmacy = onClickPharmacy,
-            onReplyMessageChange = onReplyMessageChange,
-            onSendReplyMessage = onSendReplyMessage,
-            onToggleTranslationConsent = onToggleTranslationConsent,
-            onBack = onBack
+        val pullToRefreshState = rememberPullToRefreshState()
+        RefreshWithLoginEffects(
+            controller = messageController,
+            pullToRefreshState = pullToRefreshState,
+            navController = navController,
+            navBackStackEntry = navBackStackEntry
         )
+
+        RefreshResourcesBox(pullToRefreshState = pullToRefreshState) {
+            CommResV3OrderMessageDetailScreenScaffold(
+                listState = listState,
+                hasReplyMessages = hasReplyMessages,
+                order = order,
+                messages = messages.data ?: emptyList(),
+                pharmacyDetails = pharmacyState.data,
+                isLoaded = !order.isLoading && !messages.isLoading,
+                isTranslationsAllowed = isTranslationsAllowed,
+                showTranslationFeature = showTranslationFeature,
+                isTranslationInProgress = isTranslationInProgress,
+                draftReplyMessage = draftReplyMessage,
+                sentReplyMessages = sentReplyMessages,
+                isSendingReply = isSendingReply,
+                isSendMessageEnabled = isSendMessageEnabled,
+                onClickTranslation = handleTranslationClick,
+                onClickReplyMessage = onClickReplyMessage,
+                onClickPrescription = onClickPrescription,
+                onClickInvoiceMessage = onClickInvoiceMessage,
+                onClickPharmacy = onClickPharmacy,
+                onReplyMessageChange = onReplyMessageChange,
+                onSendReplyMessage = onSendReplyMessage,
+                onToggleTranslationConsent = onToggleTranslationConsent,
+                onBack = onBack
+            )
+        }
 
         BackHandler { onBack() }
     }
@@ -339,6 +360,7 @@ fun CommResV3OrderMessageDetailScreenScaffold(
     onBack: () -> Unit,
     order: UiState<OrderUseCaseData.OrderDetail>,
     messages: List<OrderUseCaseData.Message>,
+    isLoaded: Boolean = true,
     pharmacyDetails: PharmacyDetailsErpModel? = null,
     hasReplyMessages: Boolean,
     isTranslationsAllowed: Boolean,
@@ -403,6 +425,7 @@ fun CommResV3OrderMessageDetailScreenScaffold(
                 listState = listState,
                 innerPadding = innerPadding,
                 order = orderModel,
+                isLoaded = isLoaded,
                 pharmacyDetails = pharmacyDetails,
                 showTranslationFeature = showTranslationFeature,
                 isTranslationsAllowed = isTranslationsAllowed,
@@ -559,6 +582,7 @@ private fun CommResV3OrderMessageDetailContent(
     listState: LazyListState,
     innerPadding: PaddingValues,
     order: OrderUseCaseData.OrderErpModel,
+    isLoaded: Boolean = true,
     pharmacyDetails: PharmacyDetailsErpModel?,
     showTranslationFeature: Boolean,
     isTranslationsAllowed: Boolean,
@@ -569,13 +593,46 @@ private fun CommResV3OrderMessageDetailContent(
     onClickPharmacy: () -> Unit,
     onClickTranslation: (String, String) -> Unit
 ) {
-    val firstUnreadCardIndex = remember(order.cards) {
-        order.cards.indexOfFirst { !it.hasSeen }
+    // Cards are oldest first, so the unread cards are at the bottom and the divider separates them from the read ones
+    val unreadDividerIndex = remember(order.cards) {
+        order.cards.indexOfFirst { !it.hasSeen }.takeIf { it > 0 }
+    }
+    val cardKeys = remember(order.cards) { order.cards.stableKeys() }
+
+    // The newest cards are at the bottom, so the list opens at the first unread card, or at the newest card.
+    // The order is shown before its replies are loaded, so this waits until both are there. The position is
+    // requested for the layout of this frame instead of scrolled to, so the list doesn't show the top first and jump.
+    val lastCardKey = cardKeys.lastOrNull()
+    var shownLastCardKey by rememberSaveable { mutableStateOf<String?>(null) }
+    SideEffect {
+        if (isLoaded && shownLastCardKey == null && order.cards.isNotEmpty()) {
+            listState.requestScrollToItem(unreadDividerIndex ?: order.cards.lastIndex)
+            shownLastCardKey = lastCardKey
+        }
+    }
+
+    // A reply sent by the user is added at the bottom, so the list is scrolled down to show it.
+    // Only for cards added after the list was opened, the opening position is set above.
+    val newestCard = order.cards.lastOrNull()
+    LaunchedEffect(lastCardKey) {
+        val shownKey = shownLastCardKey ?: return@LaunchedEffect
+        if (lastCardKey != shownKey) {
+            shownLastCardKey = lastCardKey
+            if (newestCard is OrderUseCaseData.OrderCardErpModel.UserReplyCard) {
+                listState.animateScrollToItem(order.cards.lastIndex)
+            }
+        }
     }
 
     val supplyOption = remember(order.cards) {
         order.cards.firstNotNullOfOrNull {
             (it as? OrderUseCaseData.OrderCardErpModel.DispenseRequestCard)?.payload?.dispenseSupplyOption()
+        }
+    }
+
+    val deliveryAddress = remember(order.cards) {
+        order.cards.firstNotNullOfOrNull {
+            (it as? OrderUseCaseData.OrderCardErpModel.DispenseRequestCard)?.payload?.dispenseDeliveryAddress()
         }
     }
 
@@ -596,10 +653,10 @@ private fun CommResV3OrderMessageDetailContent(
         ) {
             itemsIndexed(
                 items = order.cards,
-                key = { index, card -> "${card::class.simpleName}-$index-${card.sentOn}" }
+                key = { index, _ -> cardKeys[index] }
             ) { index, card ->
                 Column(verticalArrangement = Arrangement.spacedBy(PaddingDefaults.Large)) {
-                    if (firstUnreadCardIndex > 0 && firstUnreadCardIndex == index) {
+                    if (unreadDividerIndex == index) {
                         CommResV3UnreadDivider()
                     }
                     CommResV3OrderCardItem(
@@ -607,6 +664,7 @@ private fun CommResV3OrderMessageDetailContent(
                         pharmacyName = order.pharmacy.name,
                         pharmacyDetails = pharmacyDetails,
                         supplyOption = supplyOption,
+                        deliveryAddress = deliveryAddress,
                         showTranslationFeature = showTranslationFeature,
                         isTranslationsAllowed = isTranslationsAllowed,
                         isTranslationInProgress = isTranslationInProgress,
@@ -619,6 +677,25 @@ private fun CommResV3OrderMessageDetailContent(
                 }
             }
         }
+    }
+}
+
+/**
+ * Keys that stay the same when cards are added, so the list keeps its scroll position. Cards without an id of
+ * their own are told apart by how often the same key occurred before.
+ */
+private fun List<OrderUseCaseData.OrderCardErpModel>.stableKeys(): List<String> {
+    val occurrences = mutableMapOf<String, Int>()
+    return map { card ->
+        val key = when (card) {
+            is OrderUseCaseData.OrderCardErpModel.DispenseRequestCard -> "request"
+            is OrderUseCaseData.OrderCardErpModel.PharmacyReplyCard -> "reply-${card.message.communicationId}"
+            is OrderUseCaseData.OrderCardErpModel.UserReplyCard -> "user-reply-${card.sentOn}"
+            is OrderUseCaseData.OrderCardErpModel.InvoiceCard -> "invoice-${card.tasks.firstOrNull()?.taskId}-${card.sentOn}"
+        }
+        val occurrence = occurrences.getOrElse(key) { 0 }
+        occurrences[key] = occurrence + 1
+        "$key-$occurrence"
     }
 }
 
@@ -649,6 +726,7 @@ private fun CommResV3OrderCardItem(
     pharmacyName: String,
     pharmacyDetails: PharmacyDetailsErpModel?,
     supplyOption: CommunicationSupplyOptionTypeErpModel?,
+    deliveryAddress: String?,
     showTranslationFeature: Boolean,
     isTranslationsAllowed: Boolean,
     isTranslationInProgress: Map<String, Boolean>,
@@ -701,6 +779,20 @@ private fun CommResV3OrderCardItem(
         }
 
         is OrderUseCaseData.OrderCardErpModel.PharmacyReplyCard -> {
+            val communicationId = card.message.communicationId
+            fun translationAction(text: String?): (@Composable () -> Unit)? {
+                if (!showTranslationFeature || text.isNullOrBlank()) return null
+                return {
+                    TranslateChip(
+                        isEnabled = isTranslationsAllowed,
+                        isTranslationInProgress = isTranslationInProgress[communicationId] == true,
+                        contentPadding = PaddingValues(vertical = PaddingDefaults.Small)
+                    ) {
+                        onClickTranslation(communicationId, text)
+                    }
+                }
+            }
+
             var pickupCardRendered = false
             Column(verticalArrangement = Arrangement.spacedBy(PaddingDefaults.Large)) {
                 if (card.message.type == OrderUseCaseData.Message.Type.Empty) {
@@ -710,27 +802,22 @@ private fun CommResV3OrderCardItem(
                 } else {
                     card.payloads.forEach { payload ->
                         when (payload) {
+                            // Text of a v3 reply, and the text of a v1 reply that is split into a text payload
                             is CommunicationReplyTextPayloadErpModel -> {
                                 ReceivedMessageCard(
                                     time = formatter.time(card.sentOn),
                                     sender = pharmacyName,
-                                    message = payload.text
+                                    message = payload.text,
+                                    messageActionContent = translationAction(payload.text)?.let { action -> { action() } }
                                 )
-                                if (showTranslationFeature) {
-                                    TranslateChip(
-                                        isEnabled = isTranslationsAllowed,
-                                        isTranslationInProgress = isTranslationInProgress[card.message.communicationId] == true
-                                    ) {
-                                        onClickTranslation(card.message.communicationId, payload.text)
-                                    }
-                                }
                             }
 
                             is CommunicationReplyLinkPayloadErpModel -> {
                                 LinkMessageCard(
                                     time = formatter.time(card.sentOn),
                                     message = payload.text.takeUnless { it.isBlank() },
-                                    onClickOpenLink = { onClickReplyMessage(card.message) }
+                                    onClickOpenLink = { onClickReplyMessage(card.message) },
+                                    hintAction = translationAction(payload.text)
                                 )
                             }
 
@@ -738,10 +825,12 @@ private fun CommResV3OrderCardItem(
                             is CommunicationReplyPickupCodeHRPayloadErpModel -> {
                                 if (!pickupCardRendered) {
                                     pickupCardRendered = true
+                                    val hint = payload.pickupMessageHint()
                                     PickUpCodeMessageCard(
                                         time = formatter.time(card.sentOn),
-                                        message = payload.pickupMessageHint(),
-                                        onClickOpenPickUpCode = { onClickReplyMessage(card.message) }
+                                        message = hint,
+                                        onClickOpenPickUpCode = { onClickReplyMessage(card.message) },
+                                        hintAction = translationAction(hint)
                                     )
                                 }
                             }
@@ -749,7 +838,7 @@ private fun CommResV3OrderCardItem(
                             is CommunicationReplyReservationStatusPayloadErpModel -> {
                                 when (payload.readyForCollection) {
                                     CommunicationAvailabilityResponseErpModel.Immediately ->
-                                        ImmediatlyReservationStateMessageCard(formatter.time(card.sentOn))
+                                        ImmediateReservationStateMessageCard(formatter.time(card.sentOn))
 
                                     CommunicationAvailabilityResponseErpModel.SameDay ->
                                         SameDayReservationStateMessageCard(formatter.time(card.sentOn))
@@ -775,7 +864,8 @@ private fun CommResV3OrderCardItem(
                                 PaymentInfoMessageCard(
                                     time = formatter.time(card.sentOn),
                                     payload = payload,
-                                    onClickPaymentMethod = uriHandler::openUriWhenValid
+                                    onClickPaymentMethod = uriHandler::openUriWhenValid,
+                                    hintAction = translationAction(payload.text)
                                 )
                             }
 
@@ -783,7 +873,9 @@ private fun CommResV3OrderCardItem(
                                 val isPickup = supplyOption == CommunicationSupplyOptionTypeErpModel.ON_PREMISE
                                 if (payload.deliveryStatus == CommunicationDeliveryStatusErpModel.Incident && isPickup) {
                                     NotAvailableReservationStateMessageCard(
-                                        time = formatter.time(card.sentOn)
+                                        time = formatter.time(card.sentOn),
+                                        message = payload.text?.takeUnless { it.isBlank() },
+                                        hintAction = translationAction(payload.text)
                                     )
                                 } else {
                                     DeliveryStatusMessageCard(
@@ -798,7 +890,9 @@ private fun CommResV3OrderCardItem(
                                         pharmacyCoordinates = pharmacyDetails?.coordinates,
                                         onClickPhone = { uriHandler.openUriWhenValid("tel:$it") },
                                         onClickMail = { uriHandler.openUriWhenValid("mailto:$it") },
-                                        onClickLocation = { coordinates -> context.gotoCoordinates(coordinates) }
+                                        // Route from the courier to the address the order is delivered to
+                                        onClickLocation = { coordinates -> context.gotoRoute(coordinates, deliveryAddress) },
+                                        hintAction = translationAction(payload.text)
                                     )
                                 }
                             }
@@ -881,7 +975,8 @@ fun CommResV3FullTimelinePreview() {
         isEuRedeemable = false
     )
 
-    val sampleCards = listOf(
+    // Oldest first here, shown newest first below like toCommResV3OrderModel does
+    val readCards = listOf(
         OrderUseCaseData.OrderCardErpModel.DispenseRequestCard(
             sentOn = time,
             pharmacy = pharmacy,
@@ -948,10 +1043,7 @@ fun CommResV3FullTimelinePreview() {
                         from = 1735736400,
                         to = 1735741800
                     ),
-                    inTransportPosition = InTransportPosition(
-                        latitude = 52.522529939635795,
-                        longitude = 13.387595793605172
-                    ),
+                    // No position, so no map is shown, the map cannot be rendered in screenshot tests
                     text = "Ihr Bote ist unterwegs."
                 ),
                 CommunicationReplyPaymentInfoPayloadErpModel(
@@ -984,11 +1076,35 @@ fun CommResV3FullTimelinePreview() {
         )
     )
 
+    // An unread reply at the bottom, so the unread divider is shown between the read cards and it
+    val unreadReply = OrderUseCaseData.OrderCardErpModel.PharmacyReplyCard(
+        message = OrderUseCaseData.Message(
+            communicationId = "m2",
+            sentOn = time.plus(Duration.parse("15m")),
+            content = "Ihre Rechnung ist da.",
+            pickUpCodeDMC = null,
+            pickUpCodeHR = null,
+            link = null,
+            consumed = false,
+            prescriptions = listOf(prescription)
+        ),
+        payloads = listOf(
+            CommunicationReplyTextPayloadErpModel(
+                version = 3,
+                communicationType = CommunicationTypeErpModel.Text,
+                transactionID = "tx-7",
+                text = "Ihre Rechnung ist da."
+            )
+        ),
+        sentOn = time.plus(Duration.parse("15m")),
+        hasSeen = false
+    )
+
     val orderErpModel = OrderUseCaseData.OrderErpModel(
         orderId = "order-123",
         tasks = listOf(prescription),
         pharmacy = pharmacy,
-        cards = sampleCards
+        cards = readCards + unreadReply
     )
 
     val fakeConfig = Configuration().apply {
@@ -1012,5 +1128,83 @@ fun CommResV3FullTimelinePreview() {
                 onClickTranslation = { _, _ -> }
             )
         }
+    }
+}
+
+/**
+ * Translatable pharmacy replies: a v3 text reply and a v1 pickup code with pharmacy text.
+ */
+@LightDarkLongPreview
+@Composable
+fun CommResV3TranslatableRepliesPreview() {
+    val time = Instant.parse("2023-06-14T10:15:30Z")
+    val pharmacy = OrderUseCaseData.Pharmacy("123", "Apotheke am Rathaus")
+
+    fun reply(communicationId: String, minutes: Int, content: String, payloads: List<CommunicationPayloadErpModel>) =
+        OrderUseCaseData.OrderCardErpModel.PharmacyReplyCard(
+            message = OrderUseCaseData.Message(
+                communicationId = communicationId,
+                sentOn = time.plus(Duration.parse("${minutes}m")),
+                content = content,
+                pickUpCodeDMC = null,
+                pickUpCodeHR = null,
+                link = null,
+                consumed = true,
+                prescriptions = emptyList()
+            ),
+            payloads = payloads,
+            sentOn = time.plus(Duration.parse("${minutes}m")),
+            hasSeen = true
+        )
+
+    val cards = listOf(
+        reply(
+            communicationId = "v3-text",
+            minutes = 10,
+            content = "Ihre Medikamente sind abholbereit.",
+            payloads = listOf(
+                CommunicationReplyTextPayloadErpModel(
+                    version = 3,
+                    communicationType = CommunicationTypeErpModel.Text,
+                    transactionID = "tx-1",
+                    text = "Ihre Medikamente sind abholbereit."
+                )
+            )
+        ),
+        reply(
+            communicationId = "v1-pickup-with-text",
+            minutes = 5,
+            content = "Bitte bringen Sie Ihre Versichertenkarte mit.",
+            payloads = CommunicationReplyPayloadV1ErpModel(
+                version = 1,
+                communicationType = CommunicationTypeErpModel.Text,
+                transactionID = "tx-2",
+                infoText = "Bitte bringen Sie Ihre Versichertenkarte mit.",
+                pickUpCodeHR = "1234"
+            ).toCommResV3Payloads()
+        )
+    )
+
+    PreviewTheme {
+        ProvideFakeCacheForPreview()
+        CommResV3OrderMessageDetailContent(
+            listState = rememberLazyListState(),
+            innerPadding = PaddingValues(),
+            order = OrderUseCaseData.OrderErpModel(
+                orderId = "order-123",
+                tasks = emptyList(),
+                pharmacy = pharmacy,
+                cards = cards
+            ),
+            pharmacyDetails = null,
+            showTranslationFeature = true,
+            isTranslationsAllowed = true,
+            isTranslationInProgress = mapOf("v1-pickup-with-text" to true),
+            onClickReplyMessage = {},
+            onClickPrescription = {},
+            onClickInvoiceMessage = {},
+            onClickPharmacy = {},
+            onClickTranslation = { _, _ -> }
+        )
     }
 }

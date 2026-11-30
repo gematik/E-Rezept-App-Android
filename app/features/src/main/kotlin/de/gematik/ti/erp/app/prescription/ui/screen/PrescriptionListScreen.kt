@@ -62,9 +62,10 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import de.gematik.ti.erp.app.appsecurity.navigation.AppSecurityRoutes
 import de.gematik.ti.erp.app.appsecurity.ui.DeprecationBanner
-import de.gematik.ti.erp.app.authentication.observer.ChooseAuthenticationNavigationEventsListener
 import de.gematik.ti.erp.app.base.BaseActivity
 import de.gematik.ti.erp.app.base.model.DownloadResourcesState
+import de.gematik.ti.erp.app.pkv.presentation.ConsentValidator
+import de.gematik.ti.erp.app.base.ui.RefreshWithLoginEffects
 import de.gematik.ti.erp.app.base.model.DownloadResourcesState.Companion.isFinished
 import de.gematik.ti.erp.app.base.usecase.IsFeatureToggleEnabledUseCase
 import de.gematik.ti.erp.app.cardwall.navigation.CardWallRoutes
@@ -98,8 +99,6 @@ import de.gematik.ti.erp.app.prescription.ui.preview.PrescriptionScreenPreviewPa
 import de.gematik.ti.erp.app.profile.model.ProfileErpModel
 import de.gematik.ti.erp.app.profiles.navigation.ProfileRoutes
 import de.gematik.ti.erp.app.pulltorefresh.PullToRefresh
-import de.gematik.ti.erp.app.pulltorefresh.extensions.triggerEnd
-import de.gematik.ti.erp.app.pulltorefresh.extensions.triggerStart
 import de.gematik.ti.erp.app.pushnotifications.ui.components.FirstLoginPushNotificationOnboarding
 import de.gematik.ti.erp.app.redeem.navigation.RedeemRoutes
 import de.gematik.ti.erp.app.task.model.TaskErpModel
@@ -167,20 +166,31 @@ class PrescriptionListScreen(
             }
         }
 
-        ChooseAuthenticationNavigationEventsListener(
+        val consentState = consentViewState.state
+        RefreshWithLoginEffects(
             controller = controller,
+            pullToRefreshState = pullToRefreshState,
             navController = navController,
-            dialogScaffold = LocalDialog.current
-        )
-
-        with(controller) {
-            refreshEvent.listen { state ->
-                when {
-                    state -> pullToRefreshState.triggerStart()
-                    else -> pullToRefreshState.triggerEnd()
+            navBackStackEntry = navBackStackEntry,
+            onPullToRefresh = {
+                val activeProfile = profileData.data
+                if (activeProfile != null && activeProfile.isPkv() && activeProfile.isSSOTokenValid()) {
+                    // PKV: the charge consent is requested together with the download
+                    ConsentValidator.validateAndExecute(
+                        isSsoTokenValid = true,
+                        consentState = consentState,
+                        getChargeConsent = {
+                            controller.refresh()
+                            consentController.getChargeConsent(activeProfile.id)
+                        },
+                        onConsentGranted = controller::refresh,
+                        grantConsent = controller::disablePrescriptionRefresh
+                    )
+                } else {
+                    controller.refresh()
                 }
             }
-        }
+        )
 
         navBackStackEntry.onReturnAction(PrescriptionRoutes.PrescriptionListScreen) {
             if ((resourcesDownloadedState == DownloadResourcesState.NotStarted || resourcesDownloadedState.isFinished())) {
@@ -305,7 +315,6 @@ class PrescriptionListScreen(
                         onClickLogin = { profile -> controller.chooseAuthenticationMethod(profile) },
                         onClickAvatar = { profile -> navController.navigate(ProfileRoutes.ProfileEditPictureBottomSheetScreen.path(profile.id)) },
                         onClickArchive = { navController.navigate(PrescriptionRoutes.PrescriptionsArchiveScreen.path()) },
-                        onChooseAuthenticationMethod = controller::chooseAuthenticationMethod,
                         onClickRefresh = controller::refreshDownload,
                         onClickPrescription = { taskId, isDiga, isReady ->
                             if (isDiga) {
@@ -376,10 +385,8 @@ private fun PrescriptionListScreenScaffold(
                 ProfileLoadingSection(
                     profileData = profileData,
                     consentState = consentState,
-                    pullToRefreshState = pullToRefreshState,
                     onRefresh = prescriptionClickAction.onClickRefresh,
-                    onGetConsent = consentClickAction.onGetChargeConsent,
-                    onChooseAuthenticationMethod = prescriptionClickAction.onChooseAuthenticationMethod
+                    onGetConsent = consentClickAction.onGetChargeConsent
                 )
                 PrescriptionsSection(
                     listState = listState,

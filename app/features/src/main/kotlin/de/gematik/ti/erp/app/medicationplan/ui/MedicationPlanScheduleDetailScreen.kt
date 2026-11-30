@@ -24,7 +24,9 @@ package de.gematik.ti.erp.app.medicationplan.ui
 
 //noinspection UsingMaterialAndMaterial3Libraries
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,10 +52,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.sharp.Alarm
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,17 +73,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.DpOffset
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import de.gematik.ti.erp.app.Requirement
 import de.gematik.ti.erp.app.TestTag
+import de.gematik.ti.erp.app.core.LifecycleEventObserver
 import de.gematik.ti.erp.app.core.R
 import de.gematik.ti.erp.app.error.ErrorScreenComponent
 import de.gematik.ti.erp.app.medicationplan.model.MedicationPlanDosageInstructionErpModel
 import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleErpModel
-import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleNotificationErpModel
 import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleNotificationDosageErpModel
+import de.gematik.ti.erp.app.medicationplan.model.MedicationScheduleNotificationErpModel
 import de.gematik.ti.erp.app.medicationplan.navigation.MedicationPlanRoutes
 import de.gematik.ti.erp.app.medicationplan.presentation.canScheduleExactAlarms
 import de.gematik.ti.erp.app.medicationplan.presentation.checkNotificationPermission
@@ -89,6 +95,7 @@ import de.gematik.ti.erp.app.medicationplan.ui.components.AddMedicationNotificat
 import de.gematik.ti.erp.app.medicationplan.ui.components.ChangeMedicationDosageDialog
 import de.gematik.ti.erp.app.medicationplan.ui.components.ChangeMedicationNotificationTimeDialog
 import de.gematik.ti.erp.app.medicationplan.ui.components.DeleteMedicationScheduleDialog
+import de.gematik.ti.erp.app.medicationplan.ui.components.NotificationsDisabledDialog
 import de.gematik.ti.erp.app.medicationplan.ui.components.ScheduleExactAlarmsDialog
 import de.gematik.ti.erp.app.medicationplan.ui.components.activateScheduleAndDosageInstructionCard
 import de.gematik.ti.erp.app.medicationplan.ui.components.scheduleTimeSelectionSection
@@ -132,7 +139,12 @@ class MedicationPlanScheduleDetailScreen(
         val listState = rememberLazyListState()
 
         val canScheduleExactAlarms = canScheduleExactAlarms()
+        val notificationsEnabled by controller.notificationsEnabled.collectAsStateWithLifecycle()
+        LifecycleEventObserver { event ->
+            if (event == Lifecycle.Event.ON_RESUME) controller.refreshNotificationsEnabled()
+        }
         val currentDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        var awaitingNotificationSettings by rememberSaveable { mutableStateOf(false) }
         val onBack by rememberUpdatedState {
             navController.popBackStack()
         }
@@ -157,6 +169,24 @@ class MedicationPlanScheduleDetailScreen(
                     controller.deactivateSchedule()
                 }
             }
+
+        val activateScheduleWithPermissionCheck = {
+            context.checkNotificationPermission(
+                onDenied = {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
+                onGranted = {
+                    controller.activateSchedule()
+                }
+            )
+        }
+
+        LaunchedEffect(notificationsEnabled, awaitingNotificationSettings) {
+            if (awaitingNotificationSettings && notificationsEnabled) {
+                awaitingNotificationSettings = false
+                activateScheduleWithPermissionCheck()
+            }
+        }
 
         with(controller) {
             ChangeMedicationNotificationTimeDialog(
@@ -190,6 +220,16 @@ class MedicationPlanScheduleDetailScreen(
                     context.openExactAlarmsPermission()
                 }
             )
+            NotificationsDisabledDialog(
+                event = notificationsDisabledEvent,
+                dialogScaffold = dialogScaffold,
+                onOpenSettings = {
+                    awaitingNotificationSettings = true
+                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    context.startActivity(intent)
+                }
+            )
             DeleteMedicationScheduleDialog(
                 event = deleteMedicationScheduleEvent,
                 dialogScaffold = dialogScaffold,
@@ -211,6 +251,7 @@ class MedicationPlanScheduleDetailScreen(
             dosageInstruction = dosageInstruction,
             currentDate = currentDate,
             canScheduleExactAlarms = canScheduleExactAlarms,
+            notificationsEnabled = notificationsEnabled,
             onAddNewTimeSlot = {
                 controller.onTriggerAddMedicationNotificationTimeEvent()
             },
@@ -229,14 +270,11 @@ class MedicationPlanScheduleDetailScreen(
                     rationale = "Check for notification permission and open launcher if not granted.",
                     codeLines = 50
                 )
-                context.checkNotificationPermission(
-                    onDenied = {
-                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    },
-                    onGranted = {
-                        controller.activateSchedule()
-                    }
-                )
+                if (!notificationsEnabled) {
+                    controller.onTriggerShowNotificationsDisabledDialogEvent()
+                } else {
+                    activateScheduleWithPermissionCheck()
+                }
             },
             onDeactivateSchedule = {
                 controller.deactivateSchedule()
@@ -268,6 +306,7 @@ fun MedicationPlanScheduleDetailScreenScaffold(
     dosageInstruction: MedicationPlanDosageInstructionErpModel,
     currentDate: LocalDate,
     canScheduleExactAlarms: Boolean,
+    notificationsEnabled: Boolean,
     onAddNewTimeSlot: () -> Unit,
     onRemoveNotificationTime: (MedicationScheduleNotificationErpModel) -> Unit,
     onNotificationTimeClick: (MedicationScheduleNotificationErpModel) -> Unit,
@@ -323,6 +362,7 @@ fun MedicationPlanScheduleDetailScreenScaffold(
                     currentDate = currentDate,
                     medicationScheduleErpModel = prescriptionSchedule,
                     isIgnoringBatteryOptimizations = canScheduleExactAlarms,
+                    notificationsEnabled = notificationsEnabled,
                     onAddNewItem = onAddNewTimeSlot,
                     onRemoveNotificationTime = onRemoveNotificationTime,
                     onClickChangeDateRange = onClickChangeDateRange,
@@ -347,6 +387,7 @@ private fun MedicationPlanScheduleDetailScreenContent(
     dosageInstruction: MedicationPlanDosageInstructionErpModel,
     currentDate: LocalDate,
     isIgnoringBatteryOptimizations: Boolean,
+    notificationsEnabled: Boolean,
     onAddNewItem: () -> Unit,
     onRemoveNotificationTime: (MedicationScheduleNotificationErpModel) -> Unit,
     onNotificationTimeClick: (MedicationScheduleNotificationErpModel) -> Unit,
@@ -368,12 +409,13 @@ private fun MedicationPlanScheduleDetailScreenContent(
             schedule = medicationScheduleErpModel,
             dosageInstruction = dosageInstruction,
             isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations,
+            notificationsEnabled = notificationsEnabled,
             onIgnoreBatteryOptimizations = onShowBatteryOptimizationDialog,
             onActivateSchedule = onActivateSchedule,
             onDeactivateSchedule = onDeactivateSchedule,
             onClickDosageInfo = onClickDosageInfo
         )
-        if (medicationScheduleErpModel.isActive) {
+        if (medicationScheduleErpModel.isActive && notificationsEnabled) {
             scheduleTimeSelectionSection(
                 medicationScheduleErpModel = medicationScheduleErpModel,
                 currentDate = currentDate,
@@ -468,6 +510,7 @@ fun MedicationPlanScheduleDetailScreenPreview(
             dosageInstruction = previewData.dosageInstruction,
             currentDate = previewData.currentDate,
             canScheduleExactAlarms = previewData.isIgnoringBatteryOptimizations,
+            notificationsEnabled = true,
             onDosageClicked = {},
             onClickDosageInfo = {},
             onActivateSchedule = {},

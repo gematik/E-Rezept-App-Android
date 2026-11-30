@@ -22,6 +22,7 @@
 
 package de.gematik.ti.erp.app.database.room.v2.task.communication
 
+import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.communication.model.CommunicationProfileV1
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationPayloadErpModel
 import de.gematik.ti.erp.app.communication.model.payload.CommunicationReplyTextPayloadErpModel
@@ -33,6 +34,7 @@ import de.gematik.ti.erp.app.fhir.FhirCommunicationBundleErpModel
 import de.gematik.ti.erp.app.fhir.communication.model.FhirDispenseCommunicationEntryErpModel
 import de.gematik.ti.erp.app.fhir.communication.model.FhirReplyCommunicationEntryErpModel
 import de.gematik.ti.erp.app.fhir.communication.model.support.CommunicationParticipantErpModel
+import de.gematik.ti.erp.app.fhir.temporal.FhirTemporal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +50,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CommunicationLocalDataSourceV2Test {
@@ -78,6 +81,8 @@ class CommunicationLocalDataSourceV2Test {
     // ─────────────────────────────────────────────────────────────────────────
 
     private class FakeCommunicationDao(private val store: CommunicationStore) : CommunicationDao {
+        var updateConsumedByIdsCalls = 0
+
         override suspend fun upsertAll(items: List<ErpCommunicationEntity>) = store.putAll(items)
         override suspend fun getByTaskId(taskId: String): List<ErpCommunicationEntity> =
             store.communications.values.filter { it.taskId == taskId }
@@ -92,24 +97,24 @@ class CommunicationLocalDataSourceV2Test {
 
         override suspend fun getOrderIdByTaskIdAndTelematikId(taskId: String, telematikId: String): String? {
             return store.communications.values
-                .find { it.taskId == taskId && it.telematikId == telematikId && it.orderId.isNotEmpty() }
+                .filter { it.taskId == taskId && it.telematikId == telematikId && it.orderId.isNotEmpty() }
+                .maxByOrNull { it.timeStamp }
                 ?.orderId
         }
 
-        override suspend fun getOrderIdByTaskIdAndProfile(
+        override suspend fun getOrderIdByTaskIdAndRecipient(
             taskId: String,
+            recipient: String,
             profile: CommunicationProfileV1
         ): String? {
             return store.communications.values
-                .find { it.taskId == taskId && it.profile == profile && it.orderId.isNotEmpty() }
+                .filter { it.taskId == taskId && it.recipient == recipient && it.profile == profile && it.orderId.isNotEmpty() }
+                .maxByOrNull { it.timeStamp }
                 ?.orderId
         }
 
         override suspend fun getTaskIdByOrderId(orderId: String): String? =
             store.communications.values.firstOrNull { it.orderId == orderId && it.taskId.isNotEmpty() }?.taskId
-
-        override suspend fun getOrderIdByTransactionId(transactionId: String, profile: CommunicationProfileV1): String? =
-            store.communications.values.firstOrNull { it.orderId == transactionId && it.profile == profile }?.orderId
 
         override fun observeByOrderAndProfile(orderId: String, profile: CommunicationProfileV1): Flow<List<ErpCommunicationEntity>> =
             store.flow.map { list -> list.filter { it.orderId == orderId && it.profile == profile } }
@@ -195,6 +200,36 @@ class CommunicationLocalDataSourceV2Test {
             val existing = store.communications[communicationId] ?: return 0
             store.put(existing.copy(consumed = consumed))
             return 1
+        }
+
+        override suspend fun getGroupMembersToUpdate(
+            taskId: String,
+            orderId: String,
+            telematikId: String,
+            recipient: String,
+            consumed: Boolean
+        ): List<ErpCommunicationEntity> = store.communications.values.toList().filter {
+            it.taskId == taskId && it.orderId == orderId && it.telematikId == telematikId &&
+                it.recipient == recipient && it.consumed != consumed
+        }
+
+        override suspend fun updateConsumedByIds(communicationIds: List<String>, consumed: Boolean): Int {
+            updateConsumedByIdsCalls++
+            val targets = communicationIds.mapNotNull { store.communications[it] }
+            targets.forEach { store.put(it.copy(consumed = consumed)) }
+            return targets.size
+        }
+
+        override suspend fun markOrderAsRead(
+            orderId: String,
+            dispReqProfile: CommunicationProfileV1,
+            replyProfile: CommunicationProfileV1
+        ): Int {
+            val targets = store.communications.values.toList().filter {
+                !it.consumed && (it.profile == dispReqProfile || it.profile == replyProfile) && it.orderId == orderId
+            }
+            targets.forEach { store.put(it.copy(consumed = true)) }
+            return targets.size
         }
 
         override suspend fun updatePharmacyName(communicationId: String, pharmacyName: String): Int {
@@ -365,6 +400,78 @@ class CommunicationLocalDataSourceV2Test {
     }
 
     @Test
+    fun setCommunicationStatus_writesOnlyTheDuplicatesStillToChangeInOneStatement() = runTest {
+        val store = CommunicationStore()
+        val dao = FakeCommunicationDao(store)
+        val sut = CommunicationLocalDataSourceV2(dao = dao)
+        val p1 = CommunicationReplyTextPayloadErpModel(transactionID = "t1", text = "P1")
+        val p2 = CommunicationReplyTextPayloadErpModel(transactionID = "t2", text = "P2")
+        store.putAll(
+            listOf(
+                entity("1", orderId = "O1", taskId = "T1", payload = p1, telematikId = "S1", consumed = false),
+                entity("2", orderId = "O1", taskId = "T1", payload = p1, telematikId = "S1", consumed = true),
+                entity("3", orderId = "O1", taskId = "T1", payload = p1, telematikId = "S1", consumed = false),
+                entity("4", orderId = "O1", taskId = "T1", payload = p2, telematikId = "S1", consumed = false)
+            )
+        )
+
+        sut.setCommunicationStatus("1", true)
+
+        assertEquals(1, dao.updateConsumedByIdsCalls)
+        assertTrue(store.communications["1"]!!.consumed)
+        assertTrue(store.communications["3"]!!.consumed)
+        assertFalse(store.communications["4"]!!.consumed) // Different payload
+    }
+
+    @Test
+    fun setCommunicationStatus_doesNotWriteWhenTheGroupAlreadyHasTheState() = runTest {
+        val store = CommunicationStore()
+        val dao = FakeCommunicationDao(store)
+        val sut = CommunicationLocalDataSourceV2(dao = dao)
+        val p1 = CommunicationReplyTextPayloadErpModel(transactionID = "t1", text = "P1")
+        store.putAll(
+            listOf(
+                entity("1", orderId = "O1", taskId = "T1", payload = p1, telematikId = "S1", consumed = true),
+                entity("2", orderId = "O1", taskId = "T1", payload = p1, telematikId = "S1", consumed = true)
+            )
+        )
+
+        sut.setCommunicationStatus("1", true)
+
+        assertEquals(0, dao.updateConsumedByIdsCalls)
+    }
+
+    @Test
+    fun markOrderAsRead_marksTheDispenseRequestsAndTheRepliesOfTheOrder() = runTest {
+        val (sut, store) = buildSut()
+        val dispReq = CommunicationProfileV1.ErxCommunicationDispReq
+        val reply = CommunicationProfileV1.ErxCommunicationReply
+        store.putAll(
+            listOf(
+                entity("dispReq-O1", orderId = "O1", taskId = "T1", profile = dispReq),
+                entity("reply-O1", orderId = "O1", taskId = "T1", profile = reply),
+                // The same task redeemed again at the same pharmacy is a separate order and stays unread
+                entity("dispReq-O1b", orderId = "O1b", taskId = "T1", profile = dispReq),
+                entity("reply-O1b", orderId = "O1b", taskId = "T1", profile = reply),
+                // Replies without an order id are consumed by id, not with the order
+                entity("reply-no-order", orderId = "", taskId = "T1", profile = reply),
+                entity("dispReq-O2", orderId = "O2", taskId = "T2", profile = dispReq),
+                entity("reply-O2", orderId = "O2", taskId = "T2", profile = reply)
+            )
+        )
+
+        sut.markOrderAsRead("O1")
+
+        assertTrue(store.communications["dispReq-O1"]!!.consumed)
+        assertTrue(store.communications["reply-O1"]!!.consumed)
+        assertFalse(store.communications["reply-no-order"]!!.consumed)
+        assertFalse(store.communications["dispReq-O1b"]!!.consumed)
+        assertFalse(store.communications["reply-O1b"]!!.consumed)
+        assertFalse(store.communications["dispReq-O2"]!!.consumed)
+        assertFalse(store.communications["reply-O2"]!!.consumed)
+    }
+
+    @Test
     fun latestCommunicationTimestamp_returnsMax() = runTest {
         val (sut, store) = buildSut()
         val now = Clock.System.now()
@@ -393,8 +500,8 @@ class CommunicationLocalDataSourceV2Test {
                     id = "msg-123",
                     profile = "dispense-profile",
                     taskId = "task-abc",
-                    sender = de.gematik.ti.erp.app.fhir.communication.model.support.CommunicationParticipantErpModel("pharmacy-123"),
-                    recipient = de.gematik.ti.erp.app.fhir.communication.model.support.CommunicationParticipantErpModel("patient-456"),
+                    sender = de.gematik.ti.erp.app.fhir.communication.model.support.CommunicationParticipantErpModel("patient-456"),
+                    recipient = de.gematik.ti.erp.app.fhir.communication.model.support.CommunicationParticipantErpModel("pharmacy-123"),
                     sent = null,
                     payload = """{"version":1,"supplyOptionsType":"onPremise","name":"Test","address":["Street"],"phone":"123"}"""
                 )
@@ -417,6 +524,79 @@ class CommunicationLocalDataSourceV2Test {
             saved.payload
         )
         assertEquals("pharmacy-123", saved.telematikId)
+        assertEquals("patient-456", saved.kvnr)
+    }
+
+    @Test
+    fun saveCommunications_reply_storesPharmacyAsTelematikIdAndPatientAsKvnr() = runTest {
+        val (sut, store) = buildSut()
+
+        sut.saveCommunications(replyBundle(taskId = "task-1", sender = "pharmacy-1"))
+
+        val saved = store.communications["reply-1"]
+        assertNotNull(saved)
+        assertEquals("pharmacy-1", saved.telematikId)
+        assertEquals("patient-1", saved.kvnr)
+    }
+
+    @Test
+    fun saveCommunications_erpModelDispenseRequest_storesPharmacyAsTelematikIdAndPatientAsKvnr_andReadsSenderBack() = runTest {
+        val (sut, store) = buildSut()
+        val dispenseRequest = CommunicationErpModel(
+            communicationId = "dispreq-1",
+            orderId = "order-1",
+            taskId = "task-1",
+            senderTelematikId = "patient-1",
+            consumed = false,
+            profile = CommunicationErpModel.CommunicationProfile.ErxCommunicationDispReq,
+            recipient = "pharmacy-1",
+            profileId = "profile-1",
+            timeStamp = Clock.System.now()
+        )
+
+        sut.saveCommunications(listOf(dispenseRequest))
+
+        val saved = store.communications["dispreq-1"]
+        assertNotNull(saved)
+        assertEquals("pharmacy-1", saved.telematikId)
+        assertEquals("patient-1", saved.kvnr)
+        assertEquals("patient-1", sut.loadDispReqCommunications("order-1").first().single().senderTelematikId)
+    }
+
+    @Test
+    fun saveCommunications_erpModelReply_storesPharmacyAsTelematikIdAndPatientAsKvnr_andReadsSenderBack() = runTest {
+        val (sut, store) = buildSut()
+        val reply = CommunicationErpModel(
+            communicationId = "reply-1",
+            orderId = "order-1",
+            taskId = "task-1",
+            senderTelematikId = "pharmacy-1",
+            consumed = false,
+            profile = CommunicationErpModel.CommunicationProfile.ErxCommunicationReply,
+            recipient = "patient-1",
+            profileId = "profile-1",
+            timeStamp = Clock.System.now()
+        )
+
+        sut.saveCommunications(listOf(reply))
+
+        val saved = store.communications["reply-1"]
+        assertNotNull(saved)
+        assertEquals("pharmacy-1", saved.telematikId)
+        assertEquals("patient-1", saved.kvnr)
+        assertEquals("pharmacy-1", sut.loadRepliedCommunications("order-1").first().single().senderTelematikId)
+    }
+
+    @Test
+    fun saveLocalCommunication_storesPharmacyAsTelematikIdAndRecipient() = runTest {
+        val (sut, store) = buildSut()
+
+        sut.saveLocalCommunication(taskId = "task-1", pharmacyId = "pharmacy-1", transactionId = "transaction-1")
+
+        val saved = store.communications["transaction-1"]
+        assertNotNull(saved)
+        assertEquals("pharmacy-1", saved.telematikId)
+        assertEquals("pharmacy-1", saved.recipient)
     }
 
     @Test
@@ -454,87 +634,106 @@ class CommunicationLocalDataSourceV2Test {
     }
 
     @Test
-    fun saveCommunications_replyWithoutOrderId_isLinkedByTransactionIdBeforeTaskIdLookups() = runTest {
+    fun saveCommunications_replyWithoutOrderId_isLinkedToOrderOfSamePharmacy_whenTaskWasSentToSeveralPharmacies() = runTest {
+        // Task sent to pharmacy A (rejected), then to pharmacy B. The reply of B must end up in the order of B.
         val (sut, store) = buildSut()
-        // Two orders for the same task: the taskId based lookup would pick "order-other"
+        val now = Clock.System.now()
         store.putAll(
             listOf(
-                entity("dispreq-other", orderId = "order-other", taskId = "task-1"),
-                entity("dispreq-1", orderId = "order-1", taskId = "task-1")
+                entity("dispreq-a", orderId = "order-a", taskId = "task-1", recipient = "pharmacy-a", timeStamp = now - 2.hours),
+                entity("dispreq-b", orderId = "order-b", taskId = "task-1", recipient = "pharmacy-b", timeStamp = now - 1.hours)
             )
         )
 
-        sut.saveCommunications(replyBundle(taskId = "task-1", transactionId = "order-1"))
+        sut.saveCommunications(replyBundle(taskId = "task-1", sender = "pharmacy-b"))
 
-        assertEquals("order-1", store.communications["reply-1"]?.orderId)
+        assertEquals("order-b", store.communications["reply-1"]?.orderId)
     }
 
     @Test
-    fun saveCommunications_replyWithoutOrderIdAndTaskId_isLinkedByTransactionIdAndGetsTaskIdOfOrder() = runTest {
+    fun saveCommunications_replyWithoutOrderId_isNotLinkedToOrderOfOtherPharmacy() = runTest {
         val (sut, store) = buildSut()
-        store.put(entity("dispreq-1", orderId = "order-1", taskId = "task-1"))
+        store.put(entity("dispreq-a", orderId = "order-a", taskId = "task-1", recipient = "pharmacy-a"))
 
-        sut.saveCommunications(replyBundle(taskId = null, transactionId = "order-1"))
+        sut.saveCommunications(replyBundle(taskId = "task-1", sender = "pharmacy-b"))
 
-        val saved = store.communications["reply-1"]
-        assertNotNull(saved)
-        assertEquals("order-1", saved.orderId)
-        assertEquals("task-1", saved.taskId)
+        assertEquals("task-1:pharmacy-b", store.communications["reply-1"]?.orderId)
     }
 
     @Test
-    fun saveCommunications_replyWithoutOrderId_isLinkedByTransactionIdOfDispenseRequestInSameBundle() = runTest {
+    fun saveCommunications_replyWithoutOrderId_isLinkedToDispenseRequestOfSamePharmacyInSameBundle() = runTest {
         val (sut, store) = buildSut()
-        val dispenseRequest = FhirDispenseCommunicationEntryErpModel(
-            id = "dispreq-1",
-            profile = "dispense-profile",
-            taskId = "task-1",
-            sender = CommunicationParticipantErpModel("patient-1"),
-            recipient = CommunicationParticipantErpModel("pharmacy-1"),
-            sent = null,
-            orderId = "order-1",
-            payload = """{"version":3,"communicationType":"order","transactionID":"order-1","supplyOptionsType":"delivery","phone":"123"}"""
-        )
-        val reply = replyBundle(taskId = null, transactionId = "order-1").messages
-        val bundle = FhirCommunicationBundleErpModel(total = 2, messages = listOf(dispenseRequest) + reply)
+        val now = Clock.System.now()
+        val dispenseRequests = listOf("a", "b").mapIndexed { index, pharmacy ->
+            FhirDispenseCommunicationEntryErpModel(
+                id = "dispreq-$pharmacy",
+                profile = "dispense-profile",
+                taskId = "task-1",
+                sender = CommunicationParticipantErpModel("patient-1"),
+                recipient = CommunicationParticipantErpModel("pharmacy-$pharmacy"),
+                sent = FhirTemporal.Instant(now - (2 - index).hours),
+                orderId = "order-$pharmacy",
+                payload = """{"version":3,"communicationType":"order","transactionID":"order-$pharmacy","supplyOptionsType":"onPremise","phone":"123"}"""
+            )
+        }
+        val reply = replyBundle(taskId = "task-1", sender = "pharmacy-b").messages
+        val bundle = FhirCommunicationBundleErpModel(total = 3, messages = dispenseRequests + reply)
 
         sut.saveCommunications(bundle)
 
-        val saved = store.communications["reply-1"]
-        assertNotNull(saved)
-        assertEquals("order-1", saved.orderId)
-        assertEquals("task-1", saved.taskId)
+        assertEquals("order-b", store.communications["reply-1"]?.orderId)
     }
 
     @Test
-    fun saveCommunications_replyWithUnknownTransactionId_fallsBackToTaskIdLookup() = runTest {
+    fun saveCommunications_replyWithOrderId_keepsItsOrderId() = runTest {
         val (sut, store) = buildSut()
-        store.put(entity("dispreq-1", orderId = "order-1", taskId = "task-1"))
+        store.put(entity("dispreq-a", orderId = "order-a", taskId = "task-1", recipient = "pharmacy-a"))
 
-        sut.saveCommunications(replyBundle(taskId = "task-1", transactionId = "unknown-transaction"))
+        sut.saveCommunications(replyBundle(taskId = "task-1", sender = "pharmacy-b", orderId = "order-b"))
 
-        assertEquals("order-1", store.communications["reply-1"]?.orderId)
+        assertEquals("order-b", store.communications["reply-1"]?.orderId)
     }
 
     @Test
-    fun saveCommunications_replyWithUnknownTransactionIdAndNoOrder_fallsBackToSyntheticOrderId() = runTest {
+    fun saveCommunications_replyWithoutOrderId_ignoresTransactionId() = runTest {
+        // The transactionID is not used for grouping, even if it equals the orderId of another order of the task
+        val (sut, store) = buildSut()
+        store.putAll(
+            listOf(
+                entity("dispreq-a", orderId = "order-a", taskId = "task-1", recipient = "pharmacy-a"),
+                entity("dispreq-b", orderId = "order-b", taskId = "task-1", recipient = "pharmacy-b")
+            )
+        )
+
+        sut.saveCommunications(replyBundle(taskId = "task-1", sender = "pharmacy-b", transactionId = "order-a"))
+
+        assertEquals("order-b", store.communications["reply-1"]?.orderId)
+    }
+
+    @Test
+    fun saveCommunications_replyWithoutOrderIdAndNoOrderOfPharmacy_fallsBackToSyntheticOrderId() = runTest {
         val (sut, store) = buildSut()
 
-        sut.saveCommunications(replyBundle(taskId = "task-1", transactionId = "unknown-transaction"))
+        sut.saveCommunications(replyBundle(taskId = "task-1", sender = "pharmacy-1"))
 
         assertEquals("task-1:pharmacy-1", store.communications["reply-1"]?.orderId)
     }
 
-    private fun replyBundle(taskId: String?, transactionId: String) = FhirCommunicationBundleErpModel(
+    private fun replyBundle(
+        taskId: String?,
+        sender: String,
+        orderId: String? = null,
+        transactionId: String = "tx-1"
+    ) = FhirCommunicationBundleErpModel(
         total = 1,
         messages = listOf(
             FhirReplyCommunicationEntryErpModel(
                 id = "reply-1",
                 profile = "reply-profile",
                 taskId = taskId,
-                sender = CommunicationParticipantErpModel("pharmacy-1"),
+                sender = CommunicationParticipantErpModel(sender),
                 recipient = CommunicationParticipantErpModel("patient-1"),
-                orderId = null,
+                orderId = orderId,
                 sent = null,
                 received = null,
                 payload = """{"version":3,"communicationType":"text","transactionID":"$transactionId","text":"Ready for pickup"}"""

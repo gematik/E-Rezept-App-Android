@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -74,6 +75,8 @@ import de.gematik.ti.erp.app.migration.usecase.CompleteMigrationUseCase
 import de.gematik.ti.erp.app.navigation.ErezeptNavigatorFactory.initNavigation
 import de.gematik.ti.erp.app.prescription.share.presentation.SharePrescriptionHandler
 import de.gematik.ti.erp.app.profiles.presentation.rememberProfileController
+import de.gematik.ti.erp.app.ui.DebugEnvironmentBubble
+import de.gematik.ti.erp.app.utils.extensions.BuildConfigExtension
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.kodein.di.compose.withDI
@@ -135,10 +138,15 @@ open class MainActivity : BaseActivity() {
                     LocalIntentHandler provides intentHandler
                 ) {
                     AppContent {
-                        MainActivityContent(
-                            isUpdateAvailable = isUpdateAvailable,
-                            navHostController = navHostController
-                        )
+                        Box {
+                            MainActivityContent(
+                                isUpdateAvailable = isUpdateAvailable,
+                                navHostController = navHostController
+                            )
+                            if (BuildConfigExtension.isInternalDebug) {
+                                DebugEnvironmentBubble(Modifier.align(Alignment.TopCenter))
+                            }
+                        }
                     }
                 }
             }

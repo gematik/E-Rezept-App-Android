@@ -22,6 +22,9 @@
 
 package de.gematik.ti.erp.app.messages.ui.components
 
+import de.gematik.ti.erp.app.messages.presentation.rememberMessageBottomSheetController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -92,19 +95,25 @@ class MessageBottomSheetScreen(
     @Composable
     override fun Content() {
         val arguments = MessagesRoutesBackStackEntryArguments(navBackStackEntry)
-        letNotNull(
-            arguments.orderDetail,
-            arguments.selectedMessage
-        ) { orderDetail, message ->
-            MessageBottomSheetScreenContent(
-                order = orderDetail,
-                message = message
+        val controller = rememberMessageBottomSheetController(
+            communicationId = arguments.communicationId,
+            orderId = arguments.orderIdOrNull,
+            taskId = arguments.taskIdOrNull
+        )
+        val state by controller.content.collectAsStateWithLifecycle()
+
+        when {
+            state.isLoading -> Unit
+            state.data != null -> MessageBottomSheetScreenContent(
+                order = state.data?.order,
+                message = state.data?.message
             )
-        } ?: run {
-            ErrorScreenComponent(
+
+            else -> ErrorScreenComponent(
                 titleText = stringResource(R.string.generic_error_title),
                 bodyText = stringResource(R.string.generic_error_info),
-                tryAgainText = stringResource(R.string.cdw_fasttrack_try_again)
+                tryAgainText = stringResource(R.string.cdw_fasttrack_try_again),
+                onClickRetry = controller::load
             )
         }
     }
@@ -167,6 +176,53 @@ private fun AllSheetContent(
 
 @Composable
 fun LinkSheetContent(
+    message: OrderUseCaseData.Message
+) {
+    val uriHandler = LocalUriHandler.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(TestTag.Orders.Messages.Link),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (message.type != OrderUseCaseData.Message.Type.All) {
+            Text(
+                stringResource(R.string.open_link),
+                style = AppTheme.typography.subtitle1,
+                textAlign = TextAlign.Center
+            )
+            SpacerSmall()
+            Text(
+                stringResource(R.string.orders_link_info),
+                style = AppTheme.typography.body2l,
+                textAlign = TextAlign.Center
+            )
+            message.link?.takeIf { it.isNotBlank() }?.let { link ->
+                SpacerSmall()
+                Text(
+                    text = link,
+                    style = AppTheme.typography.body2,
+                    color = AppTheme.colors.primary700,
+                    textAlign = TextAlign.Center
+                )
+            }
+            SpacerLarge()
+        }
+        PrimaryButtonSmall(
+            modifier = Modifier.testTag(TestTag.Orders.Messages.LinkButton),
+            onClick = {
+                message.link?.let { uriHandler.openUriWhenValid(it) }
+            }
+        ) {
+            Text(stringResource(R.string.open_link))
+        }
+    }
+}
+
+@Deprecated("Kept for future clarification between Warenkorb and Link bottom sheet")
+@Composable
+fun CartSheetContent(
     message: OrderUseCaseData.Message
 ) {
     val uriHandler = LocalUriHandler.current
@@ -396,5 +452,46 @@ fun MessageBottomSheetScreenContentPreview(
             order = MessageSheetsPreviewData.ORDER_DETAIL_PREVIEW,
             message = message
         )
+    }
+}
+
+@LightDarkPreview
+@Composable
+fun MessageBottomSheetScreenPickUpCodeContentPreview() {
+    PreviewTheme {
+        MessageBottomSheetScreenContent(
+            order = MessageSheetsPreviewData.ORDER_DETAIL_PREVIEW,
+            message = MessageSheetsPreviewData.PICK_DMC_HR_CODE_MESSAGE_PREVIEW
+        )
+    }
+}
+
+@LightDarkPreview
+@Composable
+fun MessageBottomSheetScreenLinkContentPreview() {
+    PreviewTheme {
+        MessageBottomSheetScreenContent(
+            order = MessageSheetsPreviewData.ORDER_DETAIL_PREVIEW,
+            message = MessageSheetsPreviewData.MESSAGE_WITH_URL_PREVIEW
+        )
+    }
+}
+
+@Suppress("DEPRECATION")
+@LightDarkPreview
+@Composable
+fun MessageBottomSheetScreenCartContentPreview() {
+    PreviewTheme {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PaddingDefaults.Medium)
+                .padding(bottom = PaddingDefaults.Large)
+        ) {
+            SpacerMedium()
+            CartSheetContent(
+                message = MessageSheetsPreviewData.MESSAGE_WITH_URL_PREVIEW
+            )
+        }
     }
 }

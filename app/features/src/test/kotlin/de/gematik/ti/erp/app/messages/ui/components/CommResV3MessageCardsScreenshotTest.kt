@@ -38,7 +38,7 @@ class CommResV3MessageCardsScreenshotTest(
 ) {
 
     companion object {
-        private const val SCREENSHOT_SCREEN_HEIGHT = 3500
+        private const val SCREENSHOT_SCREEN_HEIGHT = 6000
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
@@ -95,6 +95,13 @@ class CommResV3MessageCardsScreenshotTest(
     fun linkCards() {
         paparazzi.snapshot("link_cards") {
             CommResV3LinkCardsPreview()
+        }
+    }
+
+    @Test
+    fun emptyCards() {
+        paparazzi.snapshot("empty_cards") {
+            CommResV3EmptyCardsPreview()
         }
     }
 

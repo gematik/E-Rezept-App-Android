@@ -25,6 +25,7 @@ package de.gematik.ti.erp.app.migration.usecase
 import de.gematik.ti.erp.app.database.api.SettingsLocalDataSource
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.EU_REDEEM
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.ROOM_DB
+import de.gematik.ti.erp.app.database.datastore.featuretoggle.RoomFeatureToggle
 import de.gematik.ti.erp.app.datastore.featuretoggle.FeatureToggleRepository
 import de.gematik.ti.erp.app.logger.SessionLogHolder
 import de.gematik.ti.erp.app.logger.model.LogEntry
@@ -33,6 +34,7 @@ import io.mockk.coVerify
 import io.mockk.slot
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -51,6 +53,7 @@ class CompleteMigrationUseCaseTest {
     private val settingsLocalDataSource: SettingsLocalDataSource = mockk(relaxed = true)
     private val featureToggleRepository: FeatureToggleRepository = mockk(relaxed = true)
     private val sessionLogHolder: SessionLogHolder = mockk(relaxed = true)
+    private val roomFeatureToggle: RoomFeatureToggle = mockk(relaxed = true)
     private val dispatcher = StandardTestDispatcher()
 
     private lateinit var useCase: CompleteMigrationUseCase
@@ -62,6 +65,7 @@ class CompleteMigrationUseCaseTest {
             settingsLocalDataSource = settingsLocalDataSource,
             featureToggleRepository = featureToggleRepository,
             sessionLogHolder = sessionLogHolder,
+            roomFeatureToggle = roomFeatureToggle,
             dispatcher = dispatcher
         )
     }
@@ -83,6 +87,7 @@ class CompleteMigrationUseCaseTest {
 
         coVerify(exactly = 1) { featureToggleRepository.toggleFeature(ROOM_DB) }
         coVerify(exactly = 1) { settingsLocalDataSource.markDataAsPortedToRoom() }
+        verify(exactly = 1) { roomFeatureToggle.onDataPortedToRoom() }
         coVerify(exactly = 1) { sessionLogHolder.addLog(capture(logEntry)) }
         assertEquals(
             "db_backend_selected=ROOM migration_completed=true is_porting_done=false",

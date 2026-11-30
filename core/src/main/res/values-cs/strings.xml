@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Žádné zprávy</string>
     <string name="a11y_messages_error_state">Chyba při načítání zpráv</string>
     <string name="a11y_messages_loading">Zprávy se načítají</string>
+    <string name="a11y_messages_reveal_medication">Zobrazit lék</string>
     <string name="a11y_not_selected">nevybráno</string>
     <string name="a11y_onboarding_progress_description">Stránka %1$d z %2$d</string>
     <string name="a11y_open_link_submit">Otevřít odkaz na externím webu</string>
@@ -551,8 +552,11 @@
     <string name="edit_shipping_contact_calling_code_search">Kód země nebo vyhledejte zemi</string>
     <string name="edit_shipping_contact_calling_code_title">Vyberte kód země</string>
     <string name="edit_shipping_contact_city">Umístění</string>
+    <string name="edit_shipping_contact_city_optional">Město (volitelné)</string>
     <string name="edit_shipping_contact_country">země</string>
+    <string name="edit_shipping_contact_country_optional">Země (volitelné)</string>
     <string name="edit_shipping_contact_delivery_information">Pokyny k doručení (volitelné)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Pokyny k doručení (volitelné)</string>
     <string name="edit_shipping_contact_empty_city">Chcete-li nás kontaktovat, uveďte prosím své bydliště.</string>
     <string name="edit_shipping_contact_empty_country">Zadejte prosím předvolbu země.</string>
     <string name="edit_shipping_contact_empty_first_name">Zadejte prosím křestní jméno.</string>
@@ -563,29 +567,34 @@
     <string name="edit_shipping_contact_empty_phone">Uveďte prosím telefonní číslo, na kterém nás můžete kontaktovat.</string>
     <string name="edit_shipping_contact_empty_postal_code">Chcete-li nás kontaktovat, zadejte své PSČ.</string>
     <string name="edit_shipping_contact_first_name">Křestní jméno</string>
-    <string name="edit_shipping_contact_invalid_city">Zadejte prosím maximálně 50 znaků.</string>
+    <string name="edit_shipping_contact_first_name_optional">Jméno (volitelné)</string>
+    <string name="edit_shipping_contact_invalid_city">Zadejte prosím 2 až 100 znaků.</string>
     <string name="edit_shipping_contact_invalid_country">Zadejte prosím dvoumístný kód země (např. DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Zadejte prosím maximálně 500 znaků.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Zadejte prosím maximálně 100 znaků.</string>
     <string name="edit_shipping_contact_invalid_first_name">Zadejte prosím maximálně 45 znaků.</string>
     <string name="edit_shipping_contact_invalid_last_name">Zadejte prosím maximálně 45 znaků.</string>
-    <string name="edit_shipping_contact_invalid_line1">Zadejte prosím maximálně 50 znaků.</string>
-    <string name="edit_shipping_contact_invalid_line2">Zadejte prosím maximálně 50 znaků.</string>
+    <string name="edit_shipping_contact_invalid_line1">Zadejte prosím 3 až 100 znaků.</string>
     <string name="edit_shipping_contact_invalid_mail">Zadaná e-mailová adresa je neplatná.</string>
-    <string name="edit_shipping_contact_invalid_name">Zadejte prosím maximálně 50 znaků.</string>
-    <string name="edit_shipping_contact_invalid_phone">Zadejte maximálně 25 znaků. Povoleny jsou pouze číslice a znaky - + \' /.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Zadejte prosím maximálně 8 čísel bez speciálních znaků.</string>
+    <string name="edit_shipping_contact_invalid_name">Zadejte prosím maximálně 100 znaků.</string>
+    <string name="edit_shipping_contact_invalid_phone">Zadejte maximálně 32 znaků. Povoleny jsou pouze číslice a znaky - + \' /.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Zadejte prosím 3 až 10 znaků.</string>
     <string name="edit_shipping_contact_last_name">Příjmení</string>
-    <string name="edit_shipping_contact_line2">Další adresa (volitelné)</string>
+    <string name="edit_shipping_contact_last_name_optional">Příjmení (volitelné)</string>
     <string name="edit_shipping_contact_mail">E-mailová adresa (volitelné)</string>
+    <string name="edit_shipping_contact_mail_optional">E-mailová adresa (volitelné)</string>
     <string name="edit_shipping_contact_name">Jméno a příjmení</string>
+    <string name="edit_shipping_contact_name_optional">Jméno a příjmení (nepovinné)</string>
     <string name="edit_shipping_contact_phone">Telefonní číslo</string>
     <string name="edit_shipping_contact_phone_optional">telefonní číslo (volitelné)</string>
     <string name="edit_shipping_contact_postal_code">PSČ</string>
+    <string name="edit_shipping_contact_postal_code_optional">PSČ (volitelné)</string>
     <string name="edit_shipping_contact_save">Uložit</string>
     <string name="edit_shipping_contact_title_address">doručovací adresa</string>
     <string name="edit_shipping_contact_title_contact">Kontakt</string>
     <string name="edit_shipping_contact_title_line1">Ulice a číslo domu</string>
+    <string name="edit_shipping_contact_title_line1_optional">Ulice a číslo popisné (nepovinné)</string>
     <string name="edit_shipping_contact_top_bar_title">Kontaktní údaje a adresa</string>
+    <string name="edit_shipping_open_country_selection">Otevřít výběr země</string>
     <string name="empty_dosage_info_body">Na vašem receptu nejsou žádné informace o tom, jak lék užívat.</string>
     <string name="empty_dosage_info_dosage_text">Nespecifikováno</string>
     <string name="empty_medication_plan_info">Můžete si nastavit připomenutí léků. Chcete-li to provést, přejděte na příslušný recept a vyberte možnost „Připomenutí léků“.</string>
@@ -855,6 +864,15 @@
     <string name="invoice_details_submit">Předložit</string>
     <string name="invoice_details_supply_shortage_fee">Paušální sazba s úzkým hrdlem dodávky</string>
     <string name="invoice_details_t_prescription_fee">Poplatek za T-recept</string>
+    <string name="invoice_error_400">Fakturu lékárny se nepodařilo zpracovat. Zkuste to prosím znovu.</string>
+    <string name="invoice_error_401">Nemáte oprávnění k přístupu k této faktuře lékárny.</string>
+    <string name="invoice_error_403">Přístup k této faktuře lékárny byl odepřen.</string>
+    <string name="invoice_error_404">Fakturu lékárny se nepodařilo najít. Pokud chyba přetrvává, kontaktujte prosím podporu.</string>
+    <string name="invoice_error_405">Tato akce není u faktur lékárny povolena.</string>
+    <string name="invoice_error_408">Při zpracování faktury lékárny vypršel časový limit. Zkuste to prosím později.</string>
+    <string name="invoice_error_409">Při zpracování faktury lékárny došlo ke konfliktu.</string>
+    <string name="invoice_error_410">Faktura lékárny již není k dispozici a byla smazána.</string>
+    <string name="invoice_error_429">Bylo odesláno příliš mnoho požadavků. Chvíli počkejte a zkuste to znovu.</string>
     <string name="invoice_header_delete">Vymazat</string>
     <string name="invoice_header_select">Vybrat</string>
     <string name="invoice_header_share">Podíl</string>
@@ -986,6 +1004,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">Vezměte %s %s nyní</string>
     <string name="medication_plan_notification_description_today" formatted="false">vzít v %s hodinu %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">Zrušit</string>
+    <string name="medication_plan_notifications_disabled_alert_message">V nastavení zařízení máte zakázána oznámení. Chcete-li dostávat připomenutí, povolte si oznámení v nastavení.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Otevřít nastavení</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Zapnout push notifikace?</string>
     <string name="medication_plan_overview">Přehled připomenutí léků</string>
     <string name="medication_plan_reminder_duration_header">Délka času</string>
     <string name="medication_plan_reminder_interval_daily">denní</string>
@@ -1018,9 +1040,10 @@
     <string name="message_card_completed_shipping_content">Tvé léky dorazily. Brzy se uzdrav!</string>
     <string name="message_card_completed_shipping_title">Objednávka doručena</string>
     <string name="message_card_delivery_action_tracking">Sledování zásilky</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Předpokládané doručení</string>
-    <string name="message_card_delivery_eta_today">Dnes, %1$s - %2$s Hodiny</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> Momentálně zavřeno</string>
+    <string name="message_card_delivery_eta_today">Dnes, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> momentálně zavřeno</string>
     <string name="message_card_delivery_incident_pharmacy_open"> aktuálně otevřeno</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">Lékárna je </string>
     <string name="message_card_delivery_status_delivered">Objednávka doručena</string>
@@ -1028,7 +1051,7 @@
     <string name="message_card_delivery_status_in_transport_content">Sledujte svou objednávku na webových stránkách přepravní společnosti:</string>
     <string name="message_card_delivery_status_incident">Dodávka je zpožděna.</string>
     <string name="message_card_delivery_status_incident_content">Pro více informací kontaktujte prosím lékárnu.</string>
-    <string name="message_card_delivery_status_preparing">Objednávka se připravuje</string>
+    <string name="message_card_delivery_status_preparing">Balí se</string>
     <string name="message_card_delivery_status_unknown">Stav doručení neznámý</string>
     <string name="message_card_invoice_button">Zobrazit účet z lékárny</string>
     <string name="message_card_invoice_content">Obdrželi jste účet z lékárny za vaše léky.</string>
@@ -1052,6 +1075,8 @@
     <string name="message_card_payment_method_bankaccount">Bankovní účet</string>
     <string name="message_card_payment_method_cash">Platba v hotovosti</string>
     <string name="message_card_payment_method_creditcard">kreditní karta</string>
+    <string name="message_card_payment_method_empty">Prosím, zaplaťte částku přímo v lékárně.</string>
+    <string name="message_card_payment_method_not_empty">Částku můžete uhradit jako obvykle na místě nebo pohodlně online předem. Lékárna nabízí následující možnosti online platby:</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Neznámý</string>
     <string name="message_card_payment_methods_description">Částku můžete uhradit jako obvykle na místě nebo pohodlně online předem. Lékárna nabízí následující možnosti online platby:</string>
@@ -1059,7 +1084,6 @@
     <string name="message_card_payment_required_title">Platba je vyžadována</string>
     <string name="message_card_pharmacy_hint_title">Poznámka z lékárny:</string>
     <string name="message_card_pickupcode_button">Kód kolekce</string>
-    <string name="message_card_pickupcode_content">🎉 Vaše objednávka je připravena k vyzvednutí. Pro identifikaci prosím uveďte kód vyzvednutí.</string>
     <string name="message_card_pickupcode_title">Léky připravené k vyzvednutí</string>
     <string name="message_card_received_title" formatted="false">%s na %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Vaše objednávka je připravena k vyzvednutí. Pro identifikaci prosím uveďte kód vyzvednutí.</string>
@@ -1078,7 +1102,6 @@
     <string name="message_card_reservation_state_unknown_title">Léky byly objednány</string>
     <string name="message_list_time_state_hours">%s hodin</string>
     <string name="message_reply_input_placeholder">Zadejte zprávu</string>
-    <string name="messages_active_profile_name_prefix">Pro %s</string>
     <string name="messages_archived_label">Archivováno</string>
     <string name="messages_bottombar">Zprávy</string>
     <string name="messages_cart_title">Objednávka</string>
@@ -1091,9 +1114,11 @@
     <string name="messages_history_title">Zprávy</string>
     <string name="messages_search_clear">Vymazat vyhledávání</string>
     <string name="messages_search_hint">Vyhledávání zpráv</string>
+    <string name="messages_select_all_visible">Vybrat vše</string>
     <string name="messages_status_picked_up">Vyzvednuto</string>
     <string name="messages_status_ready_tomorrow">Připraveno k vyzvednutí zítra</string>
     <string name="messages_title">Zprávy</string>
+    <string name="messages_total_thread_count">Úhrnem: %1$d</string>
     <string name="mini_cdw_fasttrack_next">Dále</string>
     <string name="mini_cdw_fasttrack_search">Vyhledávání</string>
     <string name="mini_cdw_intro_description">Z bezpečnostních důvodů se spojení se serverem receptů po 12 hodinách přeruší. Pro opětovné připojení budete potřebovat zdravotní kartu a PIN pro každý proces připojení.</string>
@@ -1233,7 +1258,6 @@
     <string name="order_onb_how_to_online">Odeslat do lékárny</string>
     <string name="order_onb_how_to_online_desc">Rezervujte nebo nechte dovézt</string>
     <string name="order_onb_how_to_title">Jak vykoupit?</string>
-    <string name="order_pickup_general_message">🎉 Vaše objednávka je připravena k vyzvednutí. Ukažte prosím tento kód pro vyzvednutí, abyste se identifikovali.</string>
     <string name="orders_cart_ready">Nákupní košík je připraven</string>
     <string name="orders_cart_ready_info">Recept byl přidán do vašeho košíku. Pro dokončení objednávky přejděte na webovou stránku lékárny.</string>
     <string name="orders_cart_title">Objednávka</string>
@@ -1245,6 +1269,7 @@
     <string name="orders_generic_pharmacy_name">LÉKÁRNA</string>
     <string name="orders_history_title">Chod</string>
     <string name="orders_label_new">Nový</string>
+    <string name="orders_link_info">Kliknutím na tento odkaz opustíte aplikaci pro elektronické recepty. Odkaz vás přesměruje na následující webovou stránku:</string>
     <string name="orders_no_message">Kontaktujte prosím svou lékárnu ( %s ).</string>
     <string name="orders_no_message_title">Zprávu nelze zobrazit</string>
     <string name="orders_open_cart_link">odkaz na vaši lékárnu</string>
@@ -1516,6 +1541,8 @@
     <string name="prescription_phrase_generic">Rád/a bych uplatnil/a německý recept.</string>
     <string name="prescription_status_completed">Vykoupeno</string>
     <string name="prescription_status_deleted">Smazáno</string>
+    <string name="prescription_status_delivered">Doručeno</string>
+    <string name="prescription_status_delivery_delayed">Doručení se zpožďuje</string>
     <string name="prescription_status_direct_assignment_closed">Bylo pro vás vykoupeno</string>
     <string name="prescription_status_direct_assignment_ready">Bude pro vás vykoupeno</string>
     <string name="prescription_status_expired">Nadále není platné</string>
@@ -1523,12 +1550,15 @@
     <string name="prescription_status_in_progress">Zpracovává se</string>
     <string name="prescription_status_in_redemption">Ve vykoupení</string>
     <string name="prescription_status_later_redeemable">Splatný později</string>
+    <string name="prescription_status_not_deliverable">Není k dispozici</string>
+    <string name="prescription_status_on_the_way">Na cestě</string>
     <string name="prescription_status_ordered">Objednané</string>
     <string name="prescription_status_pending">Čekání na odpověď</string>
     <string name="prescription_status_ready">Splatný</string>
     <string name="prescription_status_ready_for_pickup">Připraveno k vyzvednutí</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Vyslán</string>
+    <string name="prescription_status_shipped">Odesláno</string>
     <string name="prescription_status_unknown">Neznámý</string>
     <string name="prescription_unknown_problem">Recept se nepodařilo zpracovat. Zkuste to prosím znovu později.</string>
     <string name="prescription_unknown_problem_title">Neznámá chyba</string>

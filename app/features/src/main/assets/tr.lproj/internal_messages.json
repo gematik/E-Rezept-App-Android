@@ -82,5 +82,11 @@
         "text": "**🗞️ Anlık bildirimler mevcut**\nArtık çeşitli olaylar için anlık bildirimler alınabiliyor. Bunlar arasında yeni elektronik reçeteler, kullanılmış elektronik reçetelerin durum değişiklikleri veya eczaneden gelen mesajlar yer alıyor.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Uzun Mesajlar**\nMesajlaşma sistemi önemli ölçüde genişletildi ve daha kullanıcı dostu hale getirildi. Eczaneler artık e-reçetenin teslim almaya hazır olduğunu duyurabiliyor. Ayrıca doğrudan mesaj gönderebiliyor, güncel teslimat bilgilerini ve ödeme seçeneklerini paylaşabiliyorlar.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

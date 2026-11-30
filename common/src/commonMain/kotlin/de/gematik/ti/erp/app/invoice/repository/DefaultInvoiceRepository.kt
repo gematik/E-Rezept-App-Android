@@ -103,7 +103,7 @@ class DefaultInvoiceRepository(
         remoteDataSource.deleteChargeItemById(profileId, taskId)
     }
 
-    override fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? =
+    override suspend fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? =
         localDataSource.loadInvoiceAttachments(taskId)
 
     override suspend fun syncedUpTo(profileId: ProfileIdentifier): Instant? =

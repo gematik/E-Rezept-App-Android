@@ -26,6 +26,8 @@ import de.gematik.ti.erp.app.Requirement
 import de.gematik.ti.erp.app.fhir.BundleParser
 import de.gematik.ti.erp.app.fhir.FhirCommunicationBundleErpModel
 import de.gematik.ti.erp.app.fhir.common.model.original.FhirBundle.Companion.getBundleEntries
+import de.gematik.ti.erp.app.fhir.common.model.original.FhirBundle.Companion.getBundleLinks
+import de.gematik.ti.erp.app.fhir.common.model.original.FhirBundleLink.Companion.nextPage
 import de.gematik.ti.erp.app.fhir.communication.model.FhirCommunicationEntryErpModel
 import de.gematik.ti.erp.app.fhir.communication.model.original.CommunicationProfileType
 import de.gematik.ti.erp.app.fhir.communication.model.original.FhirCommunicationResourceType.FhirCommunication
@@ -63,15 +65,17 @@ class CommunicationParser : BundleParser {
                 return@runCatching null
             }
 
+            val nextPageUrl = bundle.getBundleLinks().nextPage()
+
             if (entries.isEmpty()) {
                 Napier.w("Communication bundle contains no entries")
-                return@runCatching FhirCommunicationBundleErpModel(total = 0, messages = emptyList())
+                return@runCatching FhirCommunicationBundleErpModel(total = 0, messages = emptyList(), nextPageUrl = nextPageUrl)
             }
 
             val messages = entries.mapNotNull { it.resource.getCommunication() }
                 .mapNotNull { mapCommunicationToErpModel(it) }
 
-            FhirCommunicationBundleErpModel(total = messages.size, messages = messages)
+            FhirCommunicationBundleErpModel(total = messages.size, messages = messages, nextPageUrl = nextPageUrl)
         }.getOrNull()
     }
 

@@ -34,6 +34,7 @@ import de.gematik.ti.erp.app.idp.repository.IdpRepository
 import de.gematik.ti.erp.app.invoice.repository.InvoiceRepository
 import de.gematik.ti.erp.app.medicationplan.repository.DefaultMedicationPlanRepository
 import de.gematik.ti.erp.app.medicationplan.repository.MedicationPlanRepository
+import de.gematik.ti.erp.app.medicationplan.usecase.AreNotificationsEnabledUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.GetMedicationScheduleByTaskIdUseCase
 import de.gematik.ti.erp.app.mocks.PROFILE_ID
 import de.gematik.ti.erp.app.mocks.prescription.api.API_ACTIVE_SCANNED_TASK
@@ -92,6 +93,9 @@ class PrescriptionDetailControllerTest : TestWatcher() {
     private val idpRepository: IdpRepository = mockk()
     private val networkStatusTracker: NetworkStatusTracker = mockk()
     private val biometricAuthenticator: BiometricAuthenticator = mockk()
+    private val areNotificationsEnabledUseCase = mockk<AreNotificationsEnabledUseCase>().also {
+        every { it() } returns true
+    }
     private val dispatcher = StandardTestDispatcher()
     private val testScope = TestScope(dispatcher)
 
@@ -183,7 +187,8 @@ class PrescriptionDetailControllerTest : TestWatcher() {
             loadMedicationScheduleByTaskIdUseCase = loadMedicationScheduleByTaskIdUseCase,
             getPrescriptionByTaskIdUseCase = getPrescriptionByTaskIdUseCase,
             updateScannedTaskNameUseCase = updateScannedTaskNameUseCase,
-            isFeatureToggleEnabledUseCase = isFeatureToggleEnabledUseCase
+            isFeatureToggleEnabledUseCase = isFeatureToggleEnabledUseCase,
+            areNotificationsEnabledUseCase = areNotificationsEnabledUseCase
         )
     }
 

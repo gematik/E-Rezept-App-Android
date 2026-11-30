@@ -22,6 +22,7 @@
 
 package de.gematik.ti.erp.app.messages.presentation
 
+import de.gematik.ti.erp.app.base.presentation.RefreshResourcesDependencies
 import android.app.Application
 import de.gematik.ti.erp.app.base.NetworkStatusTracker
 import de.gematik.ti.erp.app.fhir.FhirPharmacyErpModelCollection
@@ -52,6 +53,7 @@ import de.gematik.ti.erp.app.mocks.pharmacy.model.PHARMACY_DATA
 import de.gematik.ti.erp.app.mocks.pharmacy.model.PHARMACY_DATA_FHIR
 import de.gematik.ti.erp.app.pharmacy.repository.PharmacyRepository
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPharmacyByTelematikIdUseCase
+import de.gematik.ti.erp.app.pharmacy.usecase.UpdatePharmacyDataUseCase
 import de.gematik.ti.erp.app.profiles.repository.ProfileRepository
 import de.gematik.ti.erp.app.profiles.usecase.GetActiveProfileUseCase
 import de.gematik.ti.erp.app.translation.domain.model.LanguageDownloadState
@@ -76,7 +78,10 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.spyk
 import junit.framework.TestCase
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -86,6 +91,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Clock
@@ -95,6 +101,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class OrderMessageDetailControllerTest {
@@ -120,6 +127,7 @@ class OrderMessageDetailControllerTest {
     private lateinit var updateCommunicationConsumedStatusUseCase: UpdateCommunicationConsumedStatusUseCase
     private lateinit var updateInvoicesByOrderIdAndTaskIdUseCase: UpdateInvoicesByOrderIdAndTaskIdUseCase
     private lateinit var getPharmacyByTelematikIdUseCase: GetPharmacyByTelematikIdUseCase
+    private lateinit var updatePharmacyDataUseCase: UpdatePharmacyDataUseCase
     private lateinit var getProfileByOrderIdUseCase: GetProfileByOrderIdUseCase
     private lateinit var getSentReplyMessagesByOrderIdUseCase: GetSentReplyMessagesByOrderIdUseCase
     private lateinit var sendReplyMessageToPharmacyUseCase: SendReplyMessageToPharmacyUseCase
@@ -134,6 +142,7 @@ class OrderMessageDetailControllerTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         MockKAnnotations.init(this)
+        coEvery { communicationRepository.markOrderAsRead(any()) } just Runs
 
         getActiveProfileUseCase = GetActiveProfileUseCase(
             repository = profileRepository,
@@ -169,6 +178,11 @@ class OrderMessageDetailControllerTest {
             repository = pharmacyRepository,
             dispatchers = dispatcher
         )
+        updatePharmacyDataUseCase = UpdatePharmacyDataUseCase(
+            repository = pharmacyRepository,
+            dispatcher = dispatcher
+        )
+        coEvery { pharmacyRepository.updatePharmacyData(any()) } returns Unit
         getProfileByOrderIdUseCase = GetProfileByOrderIdUseCase(
             communicationRepository = communicationRepository,
             dispatcher = dispatcher
@@ -227,6 +241,9 @@ class OrderMessageDetailControllerTest {
             LanguageDownloadState.Completed
         )
 
+        // the refresh base of the controller observes the active profile
+        every { profileRepository.activeProfile() } returns flowOf(MOCK_PROFILE)
+
         controllerUnderTest = OrderMessageDetailController(
             application = mockContext,
             orderId = ORDER_ID,
@@ -236,13 +253,23 @@ class OrderMessageDetailControllerTest {
             updateCommunicationConsumedStatusUseCase = updateCommunicationConsumedStatusUseCase,
             updateInvoicesByOrderIdAndTaskIdUseCase = updateInvoicesByOrderIdAndTaskIdUseCase,
             getPharmacyByTelematikIdUseCase = getPharmacyByTelematikIdUseCase,
+            updatePharmacyDataUseCase = updatePharmacyDataUseCase,
             getProfileByOrderIdUseCase = getProfileByOrderIdUseCase,
             sendReplyMessageToPharmacyUseCase = sendReplyMessageToPharmacyUseCase,
             getTranslationConsentUseCase = getTranslationConsentUseCase,
             isTargetLanguageSetUseCase = isTargetLanguageSetUseCase,
             translateTextUseCase = translateTextUseCase,
             toggleTranslationConsentUseCase = toggleTranslationConsentUseCase,
-            downloadedLanguagesUseCase = downloadLanguageModelUseCase
+            downloadedLanguagesUseCase = downloadLanguageModelUseCase,
+            refreshDependencies = RefreshResourcesDependencies(
+                getProfileByIdUseCase = mockk(relaxed = true),
+                getProfilesUseCase = mockk(relaxed = true),
+                getActiveProfileUseCase = getActiveProfileUseCase,
+                chooseAuthenticationDataUseCase = mockk(relaxed = true),
+                networkStatusTracker = mockk(relaxed = true),
+                biometricAuthenticator = mockk(relaxed = true),
+                downloadAllResourcesUseCase = mockk(relaxed = true)
+            )
         )
     }
 
@@ -382,6 +409,45 @@ class OrderMessageDetailControllerTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun `reloadOrderAndMessages loads the replies again and marks them as read`() {
+        coEvery { pharmacyRepository.searchPharmacyByTelematikId(any()) } returns Result.success(
+            FhirPharmacyErpModelCollection(
+                PharmacyVzdService.FHIRVZD,
+                1,
+                "",
+                listOf(PHARMACY_DATA_FHIR)
+            )
+        )
+        val replies = MutableStateFlow(listOf(COMMUNICATION_DATA_WITH_TASK_ID_ERP))
+        every { communicationRepository.loadRepliedCommunications(any<String>(), any<String>()) } returns replies
+        every { communicationRepository.loadDispReqCommunications(ORDER_ID) } returns flowOf(listOf(COMMUNICATION_DATA_WITH_TASK_ID_ERP))
+        every { communicationRepository.loadAllRepliedCommunications(listOf(TASK_ID)) } returns flowOf(emptyList())
+        every { communicationRepository.taskIdsByOrder(ORDER_ID) } returns flowOf(listOf(TASK_ID))
+        every { communicationRepository.loadSyncedByTaskId(TASK_ID) } returns flowOf(MOCK_SYNCED_TASK_DATA_01_NEW)
+        coEvery { communicationRepository.setCommunicationStatus(any(), any()) } just Runs
+        coEvery { invoiceRepository.updateInvoiceCommunicationStatus(TASK_ID, true) } just Runs
+
+        testScope.runTest {
+            controllerUnderTest.init()
+            advanceUntilIdle()
+            TestCase.assertEquals(COMMUNICATION_ID, controllerUnderTest.messages.first().data?.first()?.communicationId)
+
+            // a new reply was downloaded, the order itself is unchanged
+            replies.value = listOf(COMMUNICATION_DATA_WITH_TASK_ID_ERP.copy(communicationId = NEW_COMMUNICATION_ID, consumed = false))
+            controllerUnderTest.reloadOrderAndMessages()
+            advanceUntilIdle()
+
+            TestCase.assertEquals(NEW_COMMUNICATION_ID, controllerUnderTest.messages.first().data?.first()?.communicationId)
+            coVerify(exactly = 1) {
+                updateCommunicationConsumedStatusUseCase(
+                    UpdateCommunicationConsumedStatusUseCase.Companion.CommunicationIdentifier.Order(ORDER_ID)
+                )
+            }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun `consumeAllMessages updates communication statuses correctly`() {
         coEvery { pharmacyRepository.searchPharmacyByTelematikId(any()) } returns Result.success(
             FhirPharmacyErpModelCollection(
@@ -415,7 +481,8 @@ class OrderMessageDetailControllerTest {
             controllerUnderTest.consumeAllMessages {}
             advanceUntilIdle()
 
-            coVerify(exactly = 1) {
+            // The replies are marked together with the order, not one by one
+            coVerify(exactly = 0) {
                 updateCommunicationConsumedStatusUseCase(
                     UpdateCommunicationConsumedStatusUseCase.Companion.CommunicationIdentifier.Communication(
                         COMMUNICATION_ID
@@ -429,6 +496,41 @@ class OrderMessageDetailControllerTest {
                     )
                 )
             }
+            coVerify(exactly = 1) { communicationRepository.markOrderAsRead(ORDER_ID) }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `consumeAllMessages finishes marking the order as read when the screen is left meanwhile`() {
+        every { communicationRepository.loadAllRepliedCommunications(listOf(TASK_ID)) } returns flowOf(
+            listOf(COMMUNICATION_DATA_WITH_TASK_ID_ERP)
+        )
+        every { communicationRepository.loadDispReqCommunications(ORDER_ID) } returns flowOf(
+            listOf(COMMUNICATION_DATA_WITH_TASK_ID_ERP)
+        )
+        every { communicationRepository.taskIdsByOrder(ORDER_ID) } returns flowOf(listOf(TASK_ID))
+        every { communicationRepository.loadRepliedCommunications(any<String>(), any<String>()) } returns flowOf(
+            listOf(COMMUNICATION_DATA_WITH_TASK_ID_ERP)
+        )
+        every { communicationRepository.loadSyncedByTaskId(TASK_ID) } returns flowOf(MOCK_SYNCED_TASK_DATA_01_NEW)
+        coEvery { invoiceRepository.updateInvoiceCommunicationStatus(TASK_ID, true) } just Runs
+        var isOrderMarkedAsRead = false
+        coEvery { communicationRepository.markOrderAsRead(ORDER_ID) } coAnswers {
+            delay(1_000)
+            isOrderMarkedAsRead = true
+        }
+
+        testScope.runTest {
+            controllerUnderTest.init()
+            advanceUntilIdle()
+            controllerUnderTest.consumeAllMessages {}
+            runCurrent()
+            // leaving the screen cancels the scope of the controller while the order is being marked
+            controllerUnderTest.viewModelScope.cancel()
+            advanceUntilIdle()
+
+            assertTrue(isOrderMarkedAsRead)
         }
     }
 
@@ -528,5 +630,9 @@ class OrderMessageDetailControllerTest {
                 message = "Eine Antwort an die Apotheke"
             )
         }
+    }
+
+    private companion object {
+        const val NEW_COMMUNICATION_ID = "new-communication"
     }
 }

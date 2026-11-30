@@ -58,7 +58,6 @@ data class PrescriptionScreenPreviewData(
         onClickAvatar = {},
         onClickArchive = {},
         onClickPrescription = { _, _, _ -> },
-        onChooseAuthenticationMethod = {},
         onClickRedeem = {},
         onClickRefresh = {}
     ),

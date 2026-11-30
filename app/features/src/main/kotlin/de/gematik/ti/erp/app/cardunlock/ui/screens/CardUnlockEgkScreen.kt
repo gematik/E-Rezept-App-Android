@@ -86,16 +86,20 @@ class CardUnlockEgkScreen(
             }
         }
 
+        var nfcEnabled by remember { mutableStateOf(NfcAdapter.getDefaultAdapter(activity)?.isEnabled ?: false) }
+        NfcEnabledEffect(
+            onNfcDisabled = { nfcEnabled = false }
+        ) { nfcEnabled = true }
+
         // Nfc reader mode is only enabled in this screen and is disabled when leaving the screen
-        DisposableEffect(Unit) {
-            activity.enableNfcReaderMode(readerCallback)
+        DisposableEffect(nfcEnabled) {
+            if (nfcEnabled) {
+                activity.enableNfcReaderMode(readerCallback)
+            }
             onDispose {
                 activity.disableNfcReaderMode()
             }
         }
-
-        var nfcEnabled by remember { mutableStateOf(NfcAdapter.getDefaultAdapter(activity)?.isEnabled ?: false) }
-        NfcEnabledEffect { nfcEnabled = true }
 
         if (!nfcEnabled) {
             EnableNfcDialog { navController.popBackStack() }

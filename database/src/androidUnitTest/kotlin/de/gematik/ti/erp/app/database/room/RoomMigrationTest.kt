@@ -161,6 +161,49 @@ class RoomMigrationTest {
     }
 
     /**
+     * Verify that dispense requests stored before schema 15 (patient as telematikId, pharmacy as kvnr) are
+     * swapped, while locally created dispense requests and replies are left as they are.
+     */
+    @Test
+    fun testCommunicationsMigrationSwapsPharmacyAndPatientOfDispenseRequests() = runTest {
+        val helper = createLegacyCommunicationsDatabase()
+        val database = helper.writableDatabase
+
+        try {
+            migrateCommunications12To13(database)
+            database.execSQL(
+                """
+                INSERT INTO communications (
+                    communicationId, orderId, taskId, profileId, telematikId, kvnr,
+                    consumed, profile, recipient, timeStamp
+                ) VALUES
+                    ('synced-request', 'order-1', 'task-1', 'profile-1', 'X110', 'pharmacy-1', 0, 'ErxCommunicationDispReq', 'pharmacy-1', 1),
+                    ('local-request', '', 'task-1', 'profile-1', 'pharmacy-1', '', 0, 'ErxCommunicationDispReq', '', 2),
+                    ('reply', 'order-1', 'task-1', 'profile-1', 'pharmacy-1', 'X110', 0, 'ErxCommunicationReply', 'X110', 3)
+                """.trimIndent()
+            )
+
+            migrateCommunications14To15(database)
+
+            val expected = mapOf(
+                "synced-request" to ("pharmacy-1" to "X110"),
+                "local-request" to ("pharmacy-1" to ""),
+                "reply" to ("pharmacy-1" to "X110")
+            )
+            expected.forEach { (communicationId, telematikIdAndKvnr) ->
+                database.query("SELECT telematikId, kvnr FROM communications WHERE communicationId = '$communicationId'").use {
+                    assertTrue(it.moveToFirst(), "$communicationId should exist")
+                    assertEquals(telematikIdAndKvnr, it.getString(0) to it.getString(1), communicationId)
+                }
+            }
+        } finally {
+            database.close()
+            helper.close()
+            context.deleteDatabase(LEGACY_DB_NAME)
+        }
+    }
+
+    /**
      * Verify that profile table has correct structure for storing profile data
      */
     @Test

@@ -56,7 +56,8 @@ private const val KeyTimeout = 15 * 60 // in seconds
 @Stable
 class SaveCredentialsController(
     private val biometricPromptBuilder: BiometricPromptBuilder,
-    private val promptInfo: BiometricPrompt.PromptInfo
+    private val promptInfo: BiometricPrompt.PromptInfo,
+    private val biometricMethod: BiometricMethod
 ) {
     sealed interface AuthResult {
         data object Error : AuthResult
@@ -75,87 +76,94 @@ class SaveCredentialsController(
         rationale = "Initialize biometric authentication for strongbox backed devices."
     )
     @RequiresApi(Build.VERSION_CODES.P)
-    suspend fun initializeAndPrompt(useStrongBox: Boolean): AuthResult = suspendCancellableCoroutine { continuation ->
-        val aliasOfSecureElementEntry = ByteArray(KeyStoreAliasKeySize).apply {
-            secureRandomInstance().nextBytes(this)
-        }
-
-        // ensures a clean keystore state
-        deleteKey(aliasToByteArray(aliasOfSecureElementEntry))
-
-        try {
-            val keyPairGenerator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
-
-            @Requirement(
-                "O.Auth_5#1",
-                sourceSpecification = "BSI-eRp-ePA",
-                rationale = "Invalidate when change is registered.",
-                codeLines = 10
-            )
-            val parameterSpec = KeyGenParameterSpec.Builder(
-                Base64.toBase64String(aliasOfSecureElementEntry),
-                KeyProperties.PURPOSE_SIGN
-            ).apply {
-                setInvalidatedByBiometricEnrollment(true)
-                setUserAuthenticationRequired(true)
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    // While the documentation of Android suggests to set this to zero, this is safe to use.
-                    // If the key is used and later, e.g. a fingerprint is added, the keystore implementation of
-                    // Android will throw a `KeyPermanentlyInvalidatedException`. Later on if the user restarts
-                    // the phone, the key is permanently invalidated and the actual `UserNotAuthenticatedException`
-                    // is thrown.
-                    setUserAuthenticationParameters(
-                        KeyTimeout,
-                        KeyProperties.AUTH_DEVICE_CREDENTIAL or KeyProperties.AUTH_BIOMETRIC_STRONG
-                    )
-                } else {
-                    // needed for Huawei and Android devices < R
-                    setUserAuthenticationValidityDurationSeconds(KeyTimeout)
+    suspend fun initializeAndPrompt(useStrongBox: Boolean): AuthResult {
+        return if (biometricMethod == BiometricMethod.None) {
+            Napier.e { "Biometric method not set, whilst trying to use it" }
+            AuthResult.Error
+        } else {
+            suspendCancellableCoroutine { continuation ->
+                val aliasOfSecureElementEntry = ByteArray(KeyStoreAliasKeySize).apply {
+                    secureRandomInstance().nextBytes(this)
                 }
 
-                if (useStrongBox) {
-                    try {
-                        setIsStrongBoxBacked(true)
-                    } catch (e: Exception) {
-                        Napier.e("StrongBox is not available")
-                        setIsStrongBoxBacked(false)
+                // ensures a clean keystore state
+                deleteKey(aliasToByteArray(aliasOfSecureElementEntry))
+
+                try {
+                    val keyPairGenerator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
+
+                    @Requirement(
+                        "O.Auth_5#1",
+                        sourceSpecification = "BSI-eRp-ePA",
+                        rationale = "Invalidate when change is registered.",
+                        codeLines = 10
+                    )
+                    val parameterSpec = KeyGenParameterSpec.Builder(
+                        Base64.toBase64String(aliasOfSecureElementEntry),
+                        KeyProperties.PURPOSE_SIGN
+                    ).apply {
+                        setInvalidatedByBiometricEnrollment(true)
+                        setUserAuthenticationRequired(true)
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            // While the documentation of Android suggests to set this to zero, this is safe to use.
+                            // If the key is used and later, e.g. a fingerprint is added, the keystore implementation of
+                            // Android will throw a `KeyPermanentlyInvalidatedException`. Later on if the user restarts
+                            // the phone, the key is permanently invalidated and the actual `UserNotAuthenticatedException`
+                            // is thrown.
+                            setUserAuthenticationParameters(
+                                KeyTimeout,
+                                KeyProperties.AUTH_DEVICE_CREDENTIAL or KeyProperties.AUTH_BIOMETRIC_STRONG
+                            )
+                        } else {
+                            // needed for Huawei and Android devices < R
+                            setUserAuthenticationValidityDurationSeconds(KeyTimeout)
+                        }
+
+                        if (useStrongBox) {
+                            try {
+                                setIsStrongBoxBacked(true)
+                            } catch (e: Exception) {
+                                Napier.e("StrongBox is not available")
+                                setIsStrongBoxBacked(false)
+                            }
+                        }
+
+                        setDigests(KeyProperties.DIGEST_SHA256)
+                        setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                    }.build()
+
+                    keyPairGenerator.initialize(parameterSpec)
+                    val keyPair = keyPairGenerator.generateKeyPair()
+                    val publicKey = keyPair.public // required to init
+
+                    Napier.d { "KeyPair generated successfully!" }
+
+                    val prompt = biometricPromptBuilder.buildBiometricPrompt(
+                        onSuccess = {
+                            continuation.resume(
+                                AuthResult.Initialized(
+                                    aliasOfSecureElementEntry = aliasOfSecureElementEntry,
+                                    publicKey = publicKey
+                                )
+                            )
+                        },
+                        onError = { _: String, _: Int ->
+                            deleteKey(aliasToByteArray(aliasOfSecureElementEntry))
+                            continuation.resume(AuthResult.Error)
+                        }
+                    )
+                    prompt.authenticate(promptInfo)
+                    continuation.invokeOnCancellation {
+                        prompt.cancelAuthentication()
+                        deleteKey(aliasToByteArray(aliasOfSecureElementEntry))
                     }
-                }
-
-                setDigests(KeyProperties.DIGEST_SHA256)
-                setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-            }.build()
-
-            keyPairGenerator.initialize(parameterSpec)
-            val keyPair = keyPairGenerator.generateKeyPair()
-            val publicKey = keyPair.public // required to init
-
-            Napier.d { "KeyPair generated successfully!" }
-
-            val prompt = biometricPromptBuilder.buildBiometricPrompt(
-                onSuccess = {
-                    continuation.resume(
-                        AuthResult.Initialized(
-                            aliasOfSecureElementEntry = aliasOfSecureElementEntry,
-                            publicKey = publicKey
-                        )
-                    )
-                },
-                onError = { _: String, _: Int ->
+                } catch (e: Exception) {
+                    Napier.e("Key generation failed", e)
                     deleteKey(aliasToByteArray(aliasOfSecureElementEntry))
                     continuation.resume(AuthResult.Error)
                 }
-            )
-            prompt.authenticate(promptInfo)
-            continuation.invokeOnCancellation {
-                prompt.cancelAuthentication()
-                deleteKey(aliasToByteArray(aliasOfSecureElementEntry))
             }
-        } catch (e: Exception) {
-            Napier.e("Key generation failed", e)
-            deleteKey(aliasToByteArray(aliasOfSecureElementEntry))
-            continuation.resume(AuthResult.Error)
         }
     }
 
@@ -203,7 +211,7 @@ fun rememberSaveCredentialsScreenController(): SaveCredentialsController {
         )
     }
 
-    return remember {
-        SaveCredentialsController(biometricPromptBuilder, promptInfo)
+    return remember(promptInfo) {
+        SaveCredentialsController(biometricPromptBuilder, promptInfo, biometricMethod.value)
     }
 }

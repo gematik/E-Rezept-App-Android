@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Ingen beskeder</string>
     <string name="a11y_messages_error_state">Fejl ved indlæsning af beskeder</string>
     <string name="a11y_messages_loading">Beskeder indlæses</string>
+    <string name="a11y_messages_reveal_medication">Vis medicin</string>
     <string name="a11y_not_selected">ikke valgt</string>
     <string name="a11y_onboarding_progress_description">Side %1$d af %2$d</string>
     <string name="a11y_open_link_submit">Åbn link på ekstern hjemmeside</string>
@@ -541,8 +542,11 @@
     <string name="edit_shipping_contact_calling_code_search">Landekode eller søg efter land</string>
     <string name="edit_shipping_contact_calling_code_title">Vælg landekode</string>
     <string name="edit_shipping_contact_city">Beliggenhed</string>
+    <string name="edit_shipping_contact_city_optional">By (valgfrit)</string>
     <string name="edit_shipping_contact_country">land</string>
+    <string name="edit_shipping_contact_country_optional">Land (valgfrit)</string>
     <string name="edit_shipping_contact_delivery_information">Leveringsvejledning (valgfrit)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Leveringsinstruktioner (valgfrit)</string>
     <string name="edit_shipping_contact_empty_city">Angiv venligst din bopæl for at kontakte os.</string>
     <string name="edit_shipping_contact_empty_country">Indtast venligst en landekode.</string>
     <string name="edit_shipping_contact_empty_first_name">Indtast venligst et fornavn.</string>
@@ -553,29 +557,34 @@
     <string name="edit_shipping_contact_empty_phone">Angiv venligst et telefonnummer for at kontakte os.</string>
     <string name="edit_shipping_contact_empty_postal_code">Angiv venligst dit postnummer for at kontakte os.</string>
     <string name="edit_shipping_contact_first_name">Fornavn</string>
-    <string name="edit_shipping_contact_invalid_city">Indtast venligst maksimalt 50 tegn.</string>
+    <string name="edit_shipping_contact_first_name_optional">Fornavn (valgfrit)</string>
+    <string name="edit_shipping_contact_invalid_city">Indtast venligst 2 til 100 tegn.</string>
     <string name="edit_shipping_contact_invalid_country">Indtast venligst en 2-cifret landekode (f.eks. DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Indtast venligst maksimalt 500 tegn.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Indtast venligst maksimalt 100 tegn.</string>
     <string name="edit_shipping_contact_invalid_first_name">Indtast venligst maksimalt 45 tegn.</string>
     <string name="edit_shipping_contact_invalid_last_name">Indtast venligst maksimalt 45 tegn.</string>
-    <string name="edit_shipping_contact_invalid_line1">Indtast venligst maksimalt 50 tegn.</string>
-    <string name="edit_shipping_contact_invalid_line2">Indtast venligst maksimalt 50 tegn.</string>
+    <string name="edit_shipping_contact_invalid_line1">Indtast venligst 3 til 100 tegn.</string>
     <string name="edit_shipping_contact_invalid_mail">Den indtastede e-mailadresse er ugyldig.</string>
-    <string name="edit_shipping_contact_invalid_name">Indtast venligst maksimalt 50 tegn.</string>
-    <string name="edit_shipping_contact_invalid_phone">Indtast venligst maksimalt 25 tegn. Kun tal og tegnene - + \' / er tilladt.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Indtast venligst maksimalt 8 tal uden specialtegn.</string>
+    <string name="edit_shipping_contact_invalid_name">Indtast venligst maksimalt 100 tegn.</string>
+    <string name="edit_shipping_contact_invalid_phone">Indtast venligst maksimalt 32 tegn. Kun tal og tegnene - + \' / er tilladt.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Indtast venligst 3 til 10 tegn.</string>
     <string name="edit_shipping_contact_last_name">Efternavn</string>
-    <string name="edit_shipping_contact_line2">Yderligere adresse (valgfrit)</string>
+    <string name="edit_shipping_contact_last_name_optional">Efternavn (valgfrit)</string>
     <string name="edit_shipping_contact_mail">E-mailadresse (valgfrit)</string>
+    <string name="edit_shipping_contact_mail_optional">E-mailadresse (valgfrit)</string>
     <string name="edit_shipping_contact_name">Fornavn og efternavn</string>
+    <string name="edit_shipping_contact_name_optional">Fornavn og efternavn (valgfrit)</string>
     <string name="edit_shipping_contact_phone">Telefon nummer</string>
     <string name="edit_shipping_contact_phone_optional">Telefonnummer (valgfrit)</string>
     <string name="edit_shipping_contact_postal_code">Postnummer</string>
+    <string name="edit_shipping_contact_postal_code_optional">Postnummer (valgfrit)</string>
     <string name="edit_shipping_contact_save">Gemme</string>
     <string name="edit_shipping_contact_title_address">Leveringsadresse</string>
     <string name="edit_shipping_contact_title_contact">Kontakt</string>
     <string name="edit_shipping_contact_title_line1">Gade og husnummer</string>
+    <string name="edit_shipping_contact_title_line1_optional">Gade og husnummer (valgfrit)</string>
     <string name="edit_shipping_contact_top_bar_title">Kontaktoplysninger og adresse</string>
+    <string name="edit_shipping_open_country_selection">Åbn valg af land</string>
     <string name="empty_dosage_info_body">Der er ingen information om, hvordan du skal tage medicinen på din recept.</string>
     <string name="empty_dosage_info_dosage_text">Ikke specificeret</string>
     <string name="empty_medication_plan_info">Du kan oprette påmindelser for din medicin. For at gøre dette skal du gå til den relevante recept og vælge \"Medicinpåmindelse\".</string>
@@ -845,6 +854,15 @@
     <string name="invoice_details_submit">Indsend</string>
     <string name="invoice_details_supply_shortage_fee">Flaskehals ved levering fast pris</string>
     <string name="invoice_details_t_prescription_fee">T-receptgebyr</string>
+    <string name="invoice_error_400">Apoteksfakturaen kunne ikke behandles. Prøv venligst igen.</string>
+    <string name="invoice_error_401">Du har ikke tilladelse til at få adgang til denne apoteksfaktura.</string>
+    <string name="invoice_error_403">Adgang til denne apoteksfaktura blev nægtet.</string>
+    <string name="invoice_error_404">Apoteksfakturaen kunne ikke findes. Kontakt venligst support, hvis fejlen fortsætter.</string>
+    <string name="invoice_error_405">Denne handling er ikke tilladt for apoteksfakturaer.</string>
+    <string name="invoice_error_408">Der opstod en timeout under behandlingen af apoteksfakturaen. Prøv venligst igen senere.</string>
+    <string name="invoice_error_409">Der opstod en konflikt under behandlingen af apoteksfakturaen.</string>
+    <string name="invoice_error_410">Apoteksfakturaen er ikke længere tilgængelig og er blevet slettet.</string>
+    <string name="invoice_error_429">Der er sendt for mange forespørgsler. Vent et øjeblik, og prøv igen.</string>
     <string name="invoice_header_delete">Slet</string>
     <string name="invoice_header_select">Vælge</string>
     <string name="invoice_header_share">Dele</string>
@@ -974,6 +992,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">tag %s %s nu</string>
     <string name="medication_plan_notification_description_today" formatted="false">tage klokken %s %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">Ophæve</string>
+    <string name="medication_plan_notifications_disabled_alert_message">Dine notifikationer er deaktiveret i dine enhedsindstillinger. For at modtage påmindelser skal du aktivere notifikationer i dine indstillinger.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Åbn indstillinger</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Slå push-notifikationer til?</string>
     <string name="medication_plan_overview">Oversigt over medicinpåmindelser</string>
     <string name="medication_plan_reminder_duration_header">Tidslængde</string>
     <string name="medication_plan_reminder_interval_daily">daglig</string>
@@ -1006,9 +1028,10 @@
     <string name="message_card_completed_shipping_content">Din medicin er ankommet. God bedring!</string>
     <string name="message_card_completed_shipping_title">Ordre leveret</string>
     <string name="message_card_delivery_action_tracking">Forsendelsessporing</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Forventet levering</string>
-    <string name="message_card_delivery_eta_today">I dag, %1$s - %2$s Ur</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> I øjeblikket lukket</string>
+    <string name="message_card_delivery_eta_today">I dag, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> i øjeblikket lukket</string>
     <string name="message_card_delivery_incident_pharmacy_open"> i øjeblikket åben</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">Apoteket er </string>
     <string name="message_card_delivery_status_delivered">Ordre leveret</string>
@@ -1016,7 +1039,7 @@
     <string name="message_card_delivery_status_in_transport_content">Spor din ordre på fragtfirmaets hjemmeside:</string>
     <string name="message_card_delivery_status_incident">Leveringen er forsinket.</string>
     <string name="message_card_delivery_status_incident_content">Kontakt venligst apoteket for yderligere information.</string>
-    <string name="message_card_delivery_status_preparing">Ordren er under forberedelse</string>
+    <string name="message_card_delivery_status_preparing">Pakkes</string>
     <string name="message_card_delivery_status_unknown">Leveringsstatus ukendt</string>
     <string name="message_card_invoice_button">Se apoteksregningen</string>
     <string name="message_card_invoice_content">Du har modtaget en apoteksregning for din medicin.</string>
@@ -1040,6 +1063,8 @@
     <string name="message_card_payment_method_bankaccount">Bankkonto</string>
     <string name="message_card_payment_method_cash">Kontant betaling</string>
     <string name="message_card_payment_method_creditcard">kreditkort</string>
+    <string name="message_card_payment_method_empty">Betal venligst beløbet direkte på apoteket.</string>
+    <string name="message_card_payment_method_not_empty">Du kan betale beløbet som sædvanligt på stedet eller bekvemt online på forhånd. Apoteket tilbyder følgende online betalingsmuligheder:</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Ukendt</string>
     <string name="message_card_payment_methods_description">Du kan betale beløbet som sædvanligt på stedet eller bekvemt online på forhånd. Apoteket tilbyder følgende online betalingsmuligheder:</string>
@@ -1047,7 +1072,6 @@
     <string name="message_card_payment_required_title">Betaling kræves</string>
     <string name="message_card_pharmacy_hint_title">Besked fra apoteket:</string>
     <string name="message_card_pickupcode_button">Samlingskode</string>
-    <string name="message_card_pickupcode_content">🎉 Din ordre er klar til afhentning. Vis venligst afhentningskoden til identifikation.</string>
     <string name="message_card_pickupcode_title">Medicin klar til afhentning</string>
     <string name="message_card_received_title" formatted="false">%s til %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Din ordre er klar til afhentning. Vis venligst afhentningskoden til identifikation.</string>
@@ -1066,7 +1090,6 @@
     <string name="message_card_reservation_state_unknown_title">Medicin er blevet bestilt</string>
     <string name="message_list_time_state_hours">%s kl</string>
     <string name="message_reply_input_placeholder">Indtast besked</string>
-    <string name="messages_active_profile_name_prefix">For %s</string>
     <string name="messages_archived_label">Arkiveret</string>
     <string name="messages_bottombar">Nyheder</string>
     <string name="messages_cart_title">Bestille</string>
@@ -1079,9 +1102,11 @@
     <string name="messages_history_title">Nyheder</string>
     <string name="messages_search_clear">Ryd søgning</string>
     <string name="messages_search_hint">Søg i beskeder</string>
+    <string name="messages_select_all_visible">Vælg alle</string>
     <string name="messages_status_picked_up">Afhentet</string>
     <string name="messages_status_ready_tomorrow">Klar til afhentning i morgen</string>
     <string name="messages_title">Beskeder</string>
+    <string name="messages_total_thread_count">I alt: %1$d</string>
     <string name="mini_cdw_fasttrack_next">Yderligere</string>
     <string name="mini_cdw_fasttrack_search">Søg</string>
     <string name="mini_cdw_intro_description">Af sikkerhedsmæssige årsager afbrydes forbindelsen til receptserveren efter 12 timer. For at genoprette forbindelsen skal du bruge et sundhedskort og en pinkode for hver forbindelsesproces.</string>
@@ -1219,7 +1244,6 @@
     <string name="order_onb_how_to_online">Send til apoteket</string>
     <string name="order_onb_how_to_online_desc">Reserver eller få det leveret</string>
     <string name="order_onb_how_to_title">Hvordan indløser man?</string>
-    <string name="order_pickup_general_message">🎉 Din ordre er klar til afhentning. Vis venligst denne afhentningskode for at identificere dig selv.</string>
     <string name="orders_cart_ready">Indkøbskurven er klar</string>
     <string name="orders_cart_ready_info">Opskriften er blevet tilføjet til din indkøbskurv. Gå til apotekets hjemmeside for at fuldføre ordren.</string>
     <string name="orders_cart_title">Rækkefølgen</string>
@@ -1231,6 +1255,7 @@
     <string name="orders_generic_pharmacy_name">Apotek</string>
     <string name="orders_history_title">Rute</string>
     <string name="orders_label_new">Ny</string>
+    <string name="orders_link_info">Ved at klikke på dette link forlader du e-recept-appen. Linket fører dig til følgende hjemmeside:</string>
     <string name="orders_no_message">Kontakt venligst dit apotek ( %s ).</string>
     <string name="orders_no_message_title">Meddelelsen kan ikke vises</string>
     <string name="orders_open_cart_link">link til dit apotek</string>
@@ -1498,6 +1523,8 @@
     <string name="prescription_phrase_generic">Jeg vil gerne indløse en tysk recept.</string>
     <string name="prescription_status_completed">Forløst</string>
     <string name="prescription_status_deleted">Slettet</string>
+    <string name="prescription_status_delivered">Leveret</string>
+    <string name="prescription_status_delivery_delayed">Leveringen er forsinket</string>
     <string name="prescription_status_direct_assignment_closed">Er blevet indløst for dig</string>
     <string name="prescription_status_direct_assignment_ready">Vil blive indløst for dig</string>
     <string name="prescription_status_expired">Ikke længere gyldig</string>
@@ -1505,12 +1532,15 @@
     <string name="prescription_status_in_progress">Er under behandling</string>
     <string name="prescription_status_in_redemption">I forløsning</string>
     <string name="prescription_status_later_redeemable">Indløses senere</string>
+    <string name="prescription_status_not_deliverable">Ikke tilgængelig</string>
+    <string name="prescription_status_on_the_way">På vej</string>
     <string name="prescription_status_ordered">Bestilt</string>
     <string name="prescription_status_pending">Venter på svar</string>
     <string name="prescription_status_ready">Indløses</string>
     <string name="prescription_status_ready_for_pickup">Klar til afhentning</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Udsendt</string>
+    <string name="prescription_status_shipped">Afsendt</string>
     <string name="prescription_status_unknown">Ukendt</string>
     <string name="prescription_unknown_problem">Opskriften kunne ikke behandles. Prøv igen senere.</string>
     <string name="prescription_unknown_problem_title">Ukendt fejl</string>

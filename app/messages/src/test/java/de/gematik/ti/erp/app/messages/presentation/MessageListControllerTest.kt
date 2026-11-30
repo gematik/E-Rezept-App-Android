@@ -134,6 +134,7 @@ class MessageListControllerTest {
         coEvery { communicationRepository.loadRepliedCommunicationsByProfileId(any()) } returns flowOf(
             emptyList()
         )
+        coEvery { communicationRepository.loadRepliedCommunications(any<String>()) } returns flowOf(emptyList())
         coEvery { communicationRepository.loadAllRepliedCommunications(any<List<String>>()) } returns flowOf(
             emptyList()
         )
@@ -289,8 +290,8 @@ class MessageListControllerTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `show data state on no task-ids`() {
-        coEvery { communicationRepository.taskIdsByOrder(any()) } returns flowOf(emptyList())
+    fun `show data state without invoices`() {
+        coEvery { invoiceRepository.invoiceByTaskId(any()) } returns flowOf(null)
         coEvery { internalMessagesRepository.getInternalMessages() } returns flowOf(
             listOf(
                 welcomeMessage

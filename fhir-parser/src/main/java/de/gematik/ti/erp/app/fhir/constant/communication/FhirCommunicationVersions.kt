@@ -53,6 +53,19 @@ object FhirCommunicationVersions {
         }
     }
 
+    /**
+     * Communication *payload* versions (the schema of the dispense request payload).
+     */
+    enum class CommunicationPayloadVersion(val version: String) {
+        V_1("1"),
+        V_3("3");
+
+        companion object {
+            val all: List<String> = CommunicationPayloadVersion.entries.map { it.version }
+            val PRODUCTION_DEFAULT: CommunicationPayloadVersion = V_3
+        }
+    }
+
     val COMMUNICATION_REPLY_PROFILE_REGEX =
         Regex("""$COMMUNICATION_REPLY_REPLY_WORKFLOW_PROFILE\|(.+)""")
     val COMMUNICATION_DISPENSE_PROFILE_REGEX =

@@ -191,11 +191,17 @@ fun getDatabaseBuilder(context: Context, databaseName: String = "room.db"): Room
             db.execSQL("ALTER TABLE shipping_info ADD COLUMN country TEXT NOT NULL DEFAULT ''")
         }
     }
+    // Migration 14->15: Store the pharmacy as telematikId and the patient as kvnr for dispense requests
+    val migration_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            migrateCommunications14To15(db)
+        }
+    }
     builder.addMigrations(
         migration_1_2, migration_2_3, migration_3_4, migration_4_5,
         migration_5_6, migration_6_7, migration_7_8, migration_8_9,
         migration_9_10, migration_10_11, migration_11_12, migration_12_13,
-        migration_13_14
+        migration_13_14, migration_14_15
     )
 
     return builder
@@ -278,6 +284,25 @@ internal fun migrateCommunications12To13(db: SupportSQLiteDatabase) {
     db.execSQL("CREATE INDEX IF NOT EXISTS index_communications_insuranceId ON communications (insuranceId)")
     db.execSQL("CREATE INDEX IF NOT EXISTS index_communications_profileId ON communications (profileId)")
     db.execSQL("CREATE INDEX IF NOT EXISTS index_communications_communicationId ON communications (communicationId)")
+}
+
+/**
+ * Dispense requests were stored with the sender (patient) as `telematikId` and the recipient (pharmacy) as `kvnr`.
+ * Since schema 15 `telematikId` always holds the pharmacy and `kvnr` the patient, so both are swapped for the
+ * dispense requests stored before. Only rows that know their recipient (the pharmacy) and do not store it as
+ * `telematikId` yet are touched, so locally created dispense requests and already migrated rows stay as they are.
+ */
+internal fun migrateCommunications14To15(db: SupportSQLiteDatabase) {
+    // SQLite evaluates every SET expression with the values of the row before the update
+    db.execSQL(
+        """
+        UPDATE communications
+        SET kvnr = telematikId, telematikId = recipient
+        WHERE profile = 'ErxCommunicationDispReq'
+          AND recipient != ''
+          AND telematikId != recipient
+        """.trimIndent()
+    )
 }
 
 private fun SupportSQLiteDatabase.hasColumn(tableName: String, columnName: String): Boolean {

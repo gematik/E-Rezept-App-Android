@@ -22,7 +22,7 @@
 
 package de.gematik.ti.erp.app.messages.ui.screens
 
-import de.gematik.ti.erp.app.messages.ui.preview.MessageListParameterProvider
+import de.gematik.ti.erp.app.messages.ui.preview.CommResV3MessageListParameterProvider
 import de.gematik.ti.erp.app.screenshot.BaseAccessibilityTest
 import de.gematik.ti.erp.app.screenshot.BaseScreenshotTest
 import de.gematik.ti.erp.app.screenshot.ScreenshotConfig
@@ -32,7 +32,7 @@ class CommResV3MessageListScreenTest(config: ScreenshotConfig) : BaseScreenshotT
 
     @Test
     fun screenShotTest() {
-        val parameters = MessageListParameterProvider().values.toList()
+        val parameters = CommResV3MessageListParameterProvider().values.toList()
         parameters.forEachIndexed { index, orderData ->
             paparazzi.snapshot("default_$index") {
                 CommResV3MessageListScreenPreview(orderData)
@@ -48,10 +48,13 @@ class CommResV3MessageListScreenAccessibilityTest(config: ScreenshotConfig) : Ba
 
     @Test
     fun screenShotTest() {
-        val parameters = MessageListParameterProvider().values.toList()
+        val parameters = CommResV3MessageListParameterProvider().values.toList()
         parameters.forEachIndexed { index, orderData ->
             paparazzi.accessibilitySnapshot("default_$index") {
                 CommResV3MessageListScreenPreview(orderData)
+            }
+            paparazzi.accessibilitySnapshot("selection_$index") {
+                CommResV3MessageListSelectionPreview(orderData)
             }
         }
     }

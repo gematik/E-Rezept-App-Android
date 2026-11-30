@@ -24,11 +24,12 @@ package de.gematik.ti.erp.app.medicationplan.presentation
 
 import de.gematik.ti.erp.app.medicationplan.alarm.MedicationPlanNotificationScheduler
 import de.gematik.ti.erp.app.medicationplan.repository.MedicationPlanRepository
+import de.gematik.ti.erp.app.medicationplan.usecase.AreNotificationsEnabledUseCase
+import de.gematik.ti.erp.app.medicationplan.usecase.CheckAndScheduleMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeactivateMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeleteMedicationScheduleNotificationUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.DeleteMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.GetMedicationScheduleByTaskIdUseCase
-import de.gematik.ti.erp.app.medicationplan.usecase.CheckAndScheduleMedicationScheduleUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.SetMedicationScheduleNotificationDosageUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.SetMedicationScheduleNotificationTimeUseCase
 import de.gematik.ti.erp.app.medicationplan.usecase.SetOrCreateActiveMedicationScheduleUseCase
@@ -118,6 +119,7 @@ class MedicationPlanScheduleDurationAndIntervalScreenDetailScreenControllerTest 
             setMedicationScheduleNotificationTimeUseCase = setMedicationScheduleNotificationTimeUseCase,
             checkAndScheduleMedicationScheduleUseCase = checkAndScheduleMedicationScheduleUseCase,
             deleteMedicationScheduleUseCase = deleteMedicationScheduleUseCase,
+            areNotificationsEnabledUseCase = mockk<AreNotificationsEnabledUseCase>().also { every { it() } returns true },
             taskId = "taskId"
 
         )

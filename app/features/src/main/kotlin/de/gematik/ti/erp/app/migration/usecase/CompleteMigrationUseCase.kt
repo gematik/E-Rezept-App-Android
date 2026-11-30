@@ -24,6 +24,7 @@ package de.gematik.ti.erp.app.migration.usecase
 
 import de.gematik.ti.erp.app.database.api.SettingsLocalDataSource
 import de.gematik.ti.erp.app.database.datastore.featuretoggle.ROOM_DB
+import de.gematik.ti.erp.app.database.datastore.featuretoggle.RoomFeatureToggle
 import de.gematik.ti.erp.app.datastore.featuretoggle.FeatureToggleRepository
 import de.gematik.ti.erp.app.logger.SessionLogHolder
 import de.gematik.ti.erp.app.logger.model.ContentLog
@@ -41,6 +42,7 @@ class CompleteMigrationUseCase(
     private val settingsLocalDataSource: SettingsLocalDataSource,
     private val featureToggleRepository: FeatureToggleRepository,
     private val sessionLogHolder: SessionLogHolder,
+    private val roomFeatureToggle: RoomFeatureToggle,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     suspend operator fun invoke() = withContext(dispatcher) {
@@ -54,6 +56,7 @@ class CompleteMigrationUseCase(
             featureToggleRepository.toggleFeature(ROOM_DB)
         }
         settingsLocalDataSource.markDataAsPortedToRoom()
+        roomFeatureToggle.onDataPortedToRoom()
         val isPortingDone = settingsLocalDataSource.isDataPortedToRoom().firstOrNull() == true
         sessionLogHolder.addLog(
             LogEntry(

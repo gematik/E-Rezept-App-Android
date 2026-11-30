@@ -139,7 +139,7 @@ class InvoiceLocalDataSourceV1(private val realm: Realm) : InvoiceLocalDataSourc
         }
     }
 
-    override fun loadInvoiceAttachments(taskId: String) =
+    override suspend fun loadInvoiceAttachments(taskId: String) =
         realm.queryFirst<PKVInvoiceEntityV1>("taskId = $0", taskId)?.let {
             listOf(
                 Triple("${taskId}_verordnung.p7s", "application/pkcs7-mime", it.kbvBinary),

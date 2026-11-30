@@ -179,7 +179,6 @@ private fun ShippingInformationSectionWithErrorPreview() {
             contact = ShippingInfoErpModel(
                 name = "Ubelix Ewiglangername",
                 street = "Kantstraße 149",
-                addressDetail = "",
                 zip = "12099",
                 city = "Berlin",
                 phone = "01653 387123199",
@@ -200,7 +199,6 @@ private fun ShippingInformationSectionPreview() {
             contact = ShippingInfoErpModel(
                 name = "Ubelix Ewiglangername",
                 street = "Kantstraße 149",
-                addressDetail = "",
                 zip = "12099",
                 city = "Berlin",
                 phone = "01653 387123199",

@@ -31,7 +31,6 @@ data class ShippingInfoErpModel(
     val mail: String = "",
     val phone: String = "",
     val street: String = "",
-    val addressDetail: String = "", // e.g., Apt/Floor/Company
     val city: String = "",
     val zip: String = "",
     val deliveryInfo: String = "",
@@ -58,7 +57,6 @@ data class ShippingInfoErpModel(
 
     fun address() = listOf(
         street,
-        addressDetail,
         zip,
         city
     ).filter { it.isNotBlank() }
@@ -76,26 +74,26 @@ data class ShippingInfoErpModel(
          * Splits a full name into (firstname, lastname) on the *first* whitespace, e.g.:
          * "Hans muller schmidth" -> ("Hans", "muller schmidth")
          * "Erika Mustermann" -> ("Erika", "Mustermann")
-         * "Cher" -> ("Cher", "")
+         * "Cher" -> ("", "Cher")
          */
         fun splitFullName(name: String): Pair<String, String> {
             val trimmed = name.trim()
             if (trimmed.isEmpty()) return "" to ""
             val parts = trimmed.split(Regex("\\s+"), limit = 2)
-            val first = parts.firstOrNull().orEmpty()
-            val last = if (parts.size > 1) parts[1].trim() else ""
-            return first to last
+            if (parts.size == 1) return "" to parts[0]
+            return parts[0] to parts[1].trim()
         }
+
+        const val DEFAULT_COUNTRY = "DE"
 
         val EmptyShippingInfoErpModel = ShippingInfoErpModel(
             name = "",
             firstname = "",
             lastname = "",
             street = "",
-            addressDetail = "",
             zip = "",
             city = "",
-            country = "DE",
+            country = DEFAULT_COUNTRY,
             phone = "",
             mail = "",
             deliveryInfo = ""

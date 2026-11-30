@@ -38,15 +38,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class DownloadInvoicesUseCase(
     private val profileRepository: ProfileRepository,
     private val invoiceRepository: InvoiceRepository,
     private val parsers: ChargeItemEPrescriptionParsers,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val syncLock: Mutex = InvoiceSyncLock.mutex
 ) {
     suspend operator fun invoke(
         profileId: String,
@@ -62,55 +64,57 @@ class DownloadInvoicesUseCase(
                     tag = DownloadInvoicesUseCase::class.simpleName,
                     message = "starting invoices download"
                 )
-                invoiceRepository.getLatestTimeStamp(profileId)
-                    .map { latestTimeStamp ->
-                        // TODO: (Duplicate code removal) Remove ResourcePaging logic from repo to call the same code in the usecase to download, extract and save in db
-                        invoiceRepository.downloadChargeItemBundle(
-                            profileId = profileId,
-                            lastUpdated = latestTimeStamp
-                        ).mapJsonToInvoiceError { fhirBundle ->
-                            val chargeItemEntryParserResultErpModel = parsers.entryParser.extract(fhirBundle)
-                            val total = chargeItemEntryParserResultErpModel?.bundleTotal
-                            val taskIds = chargeItemEntryParserResultErpModel?.chargeItemEntries?.map { it.taskId }
-                            supervisorScope {
-                                val invoiceResults = taskIds?.map { taskId ->
-                                    invoiceRepository.downloadChargeItemByTaskId(profileId, taskId)
-                                        .mapJsonToInvoiceError { bundle ->
-                                            val bundleCollection = parsers.bundleParser.extract(bundle)
-                                            invoiceRepository.saveInvoice(profileId, bundleCollection)
-                                            SuccessOnChargeItemBundleDownload
-                                        }
-                                }
-                                val totalDownloads = invoiceResults?.filter { it.isSuccess }?.size ?: 0
-                                val totalDownloadsFailures = invoiceResults?.filter { it.isFailure }?.size ?: 0
-                                Napier.i(
-                                    tag = DownloadInvoicesUseCase::class.simpleName,
-                                    message = "total downloads $totalDownloads"
-                                )
-                                when {
-                                    taskIds?.size == totalDownloads && (totalDownloads > 0 || totalDownloadsFailures <= 0) -> SuccessOnChargeItemDownload(
-                                        total = total ?: 0,
-                                        downloaded = totalDownloads
-                                    )
-                                    // TODO: (Improvement) Needs to be used in the UI to inform the user that they need to download again
-                                    invoiceResults?.any { it.isSuccess } == true -> InvoiceSuccess.SuccessOnChargeItemDownloadWithErrors(
-                                        total = total ?: 0,
-                                        downloaded = totalDownloads,
-                                        errors = invoiceResults.filter { it.isFailure }.map { it.exceptionOrNull() as? InvoiceError ?: InvoiceError(Unknown) }
-                                    )
-
-                                    else -> {
-                                        val httpErrors = if (invoiceResults?.isNotEmpty() == true) {
-                                            invoiceResults.map { (it.getOrNull() as? InvoiceError)?.errorState ?: Unknown }
-                                        } else {
-                                            listOf(Unknown)
-                                        }
-                                        InvoiceResult.InvoiceCombinedError(errorStates = httpErrors)
+                val result = syncLock.withLock {
+                    val latestTimeStamp = invoiceRepository.getLatestTimeStamp(profileId).first()
+                    // TODO: (Duplicate code removal) Remove ResourcePaging logic from repo to call the same code in the usecase to download, extract and save in db
+                    invoiceRepository.downloadChargeItemBundle(
+                        profileId = profileId,
+                        lastUpdated = latestTimeStamp
+                    ).mapJsonToInvoiceError { fhirBundle ->
+                        val chargeItemEntryParserResultErpModel = parsers.entryParser.extract(fhirBundle)
+                        val total = chargeItemEntryParserResultErpModel?.bundleTotal
+                        val taskIds = chargeItemEntryParserResultErpModel?.chargeItemEntries?.map { it.taskId }
+                        supervisorScope {
+                            val invoiceResults = taskIds?.map { taskId ->
+                                invoiceRepository.downloadChargeItemByTaskId(profileId, taskId)
+                                    .mapJsonToInvoiceError { bundle ->
+                                        val bundleCollection = parsers.bundleParser.extract(bundle)
+                                        invoiceRepository.saveInvoice(profileId, bundleCollection)
+                                        SuccessOnChargeItemBundleDownload
                                     }
+                            }
+                            val totalDownloads = invoiceResults?.filter { it.isSuccess }?.size ?: 0
+                            val totalDownloadsFailures = invoiceResults?.filter { it.isFailure }?.size ?: 0
+                            Napier.i(
+                                tag = DownloadInvoicesUseCase::class.simpleName,
+                                message = "total downloads $totalDownloads"
+                            )
+                            when {
+                                taskIds?.size == totalDownloads && (totalDownloads > 0 || totalDownloadsFailures <= 0) -> SuccessOnChargeItemDownload(
+                                    total = total ?: 0,
+                                    downloaded = totalDownloads
+                                )
+                                // TODO: (Improvement) Needs to be used in the UI to inform the user that they need to download again
+                                invoiceResults?.any { it.isSuccess } == true -> InvoiceSuccess.SuccessOnChargeItemDownloadWithErrors(
+                                    total = total ?: 0,
+                                    downloaded = totalDownloads,
+                                    errors = invoiceResults.filter { it.isFailure }.map { it.exceptionOrNull() as? InvoiceError ?: InvoiceError(Unknown) }
+                                )
+
+                                else -> {
+                                    val httpErrors = if (invoiceResults?.isNotEmpty() == true) {
+                                        invoiceResults.map { (it.getOrNull() as? InvoiceError)?.errorState ?: Unknown }
+                                    } else {
+                                        listOf(Unknown)
+                                    }
+                                    InvoiceResult.InvoiceCombinedError(errorStates = httpErrors)
                                 }
                             }
                         }
                     }
+                }
+                Napier.i(tag = DownloadInvoicesUseCase::class.simpleName, message = "invoices download finished: $result")
+                flowOf(result)
             }
         }
 }

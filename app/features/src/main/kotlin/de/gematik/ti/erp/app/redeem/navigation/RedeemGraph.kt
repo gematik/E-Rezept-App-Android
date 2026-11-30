@@ -164,8 +164,7 @@ fun NavGraphBuilder.redeemGraph(
         ) { navEntry ->
             RedeemEditShippingContactScreen(
                 navController = navController,
-                navBackStackEntry = navEntry,
-                sharedViewModel = redeemSharedViewModel(navController, navEntry)
+                navBackStackEntry = navEntry
             )
         }
     }

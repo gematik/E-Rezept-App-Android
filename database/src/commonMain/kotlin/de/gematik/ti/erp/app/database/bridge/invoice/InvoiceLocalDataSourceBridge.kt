@@ -152,7 +152,7 @@ class InvoiceLocalDataSourceBridge(
         }
     }
 
-    override fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? {
+    override suspend fun loadInvoiceAttachments(taskId: String): List<Triple<String, String, ByteArray>>? {
         return when {
             useRoom -> v2.loadInvoiceAttachments(taskId)
             else -> v1.loadInvoiceAttachments(taskId)

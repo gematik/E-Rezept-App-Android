@@ -102,6 +102,7 @@ fun SyncedPrescriptionOverview(
     prescription: TaskErpModel.Synced.Prescription,
     now: Instant = Clock.System.now(),
     isDemoMode: Boolean,
+    notificationsEnabled: Boolean,
     onClickMedication: (PrescriptionData.Medication) -> Unit,
     onGrantConsent: () -> Unit,
     onClickInvoice: () -> Unit,
@@ -185,7 +186,7 @@ fun SyncedPrescriptionOverview(
 
         if (!isDemoMode) {
             item {
-                MedicationPlanLineItem(medicationScheduleErpModel, onClickMedicationPlan)
+                MedicationPlanLineItem(medicationScheduleErpModel, notificationsEnabled, onClickMedicationPlan)
             }
         }
 

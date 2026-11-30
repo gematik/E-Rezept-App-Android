@@ -100,8 +100,8 @@ object CommunicationDispenseRequest {
      * Creates a Communication dispense request JSON sent to the Fachdienst
      *
      * @param version Communication version to use (defaults to V_1_5 in production)
-     * @param communicationPayloadVersion Communication *payload* version ("1" or "3").
-     * When "3", [payloadContent] must be a [DispenseRequestCommunicationPayloadV3ErpModel];
+     * @param communicationPayloadVersion Communication *payload* version ([CommunicationPayloadVersions]).
+     * When [CommunicationPayloadVersions.V3], [payloadContent] must be a [DispenseRequestCommunicationPayloadV3ErpModel];
      * otherwise it must be a [DispenseRequestCommunicationPayloadV1ErpModel].
      */
     fun createCommunicationDispenseRequest(
@@ -109,20 +109,20 @@ object CommunicationDispenseRequest {
         taskId: String,
         accessCode: String,
         recipientId: String,
-        communicationPayloadVersion: String,
+        communicationPayloadVersion: FhirCommunicationVersions.CommunicationPayloadVersion,
         payloadContent: CommunicationPayloadErpModel,
         flowTypeCode: String,
         flowTypeDisplay: String,
         version: FhirCommunicationVersions.CommunicationVersion = FhirCommunicationVersions.CommunicationVersion.V_1_6
     ): JsonElement {
         val encodedPayload = when (communicationPayloadVersion) {
-            "3" -> {
+            FhirCommunicationVersions.CommunicationPayloadVersion.V_3 -> {
                 require(payloadContent is DispenseRequestCommunicationPayloadV3ErpModel) {
                     "Expected DispenseRequestCommunicationPayloadV3ErpModel for payload version 3"
                 }
                 SafeJson.value.encodeToString(DispenseRequestCommunicationPayloadV3ErpModel.serializer(), payloadContent)
             }
-            else -> {
+            FhirCommunicationVersions.CommunicationPayloadVersion.V_1 -> {
                 require(payloadContent is DispenseRequestCommunicationPayloadV1ErpModel) {
                     "Expected DispenseRequestCommunicationPayloadV1ErpModel for payload version 1"
                 }

@@ -31,7 +31,6 @@ import androidx.security.crypto.MasterKey
 import de.gematik.ti.erp.app.DispatchProvider
 import de.gematik.ti.erp.app.base.BaseConstants.applicationScope
 import de.gematik.ti.erp.app.base.usecase.IsFeatureToggleEnabledUseCase
-import de.gematik.ti.erp.app.database.api.SettingsLocalDataSource
 import de.gematik.ti.erp.app.database.api.debug.Android13DeprecationLocalDataSource
 import de.gematik.ti.erp.app.database.api.debug.CommunicationDigaVersionLocalDataSource
 import de.gematik.ti.erp.app.database.api.debug.CommunicationVersionLocalDataSource
@@ -51,8 +50,6 @@ import de.gematik.ti.erp.app.database.datastore.featuretoggle.featureToggleLocal
 import de.gematik.ti.erp.app.database.datastore.settings.SettingsLocalDataSourceV2
 import de.gematik.ti.erp.app.database.datastore.settings.settingsLocalDataSource
 import de.gematik.ti.erp.app.database.datastore.virtualhealthcard.virtualHealthCardLocalDataSource
-import de.gematik.ti.erp.app.database.di.ModuleTags
-import de.gematik.ti.erp.app.database.migration.DataMigrator
 import de.gematik.ti.erp.app.datastore.featuretoggle.DefaultFeatureToggleRepository
 import de.gematik.ti.erp.app.datastore.featuretoggle.FeatureToggleRepository
 import de.gematik.ti.erp.app.info.mockBuildConfigurationModule
@@ -64,8 +61,6 @@ import de.gematik.ti.erp.app.utils.extensions.BuildConfigExtension
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
 import org.kodein.di.DI
 import org.kodein.di.bindProvider
 import org.kodein.di.bindSingleton
@@ -121,33 +116,15 @@ val appModules = DI.Module("appModules", allowSilentOverride = true) {
 
     bindSingleton { EndpointHelper(networkPrefs = instance(NetworkPreferencesTag)) }
 
-    // local data-store
-    // feature toggle
     bindSingleton<FeatureToggleRepository> { DefaultFeatureToggleRepository(instance()) }
     bindSingleton<RoomFeatureToggle>(tag = IsRoomEnabled) {
-        RoomFeatureToggle {
-            runBlocking {
-                val settingsLocalDataSource = instance<SettingsLocalDataSource>(tag = ModuleTags.SETTINGS_V2)
-                val isPorted = settingsLocalDataSource
-                    .isDataPortedToRoom()
-                    .firstOrNull() ?: false
-                when {
-                    isPorted -> true
-                    else -> {
-                        val migrationRequired = runCatching {
-                            instance<DataMigrator>().isMigrationRequired()
-                        }.getOrDefault(true)
-                        !migrationRequired
-                    }
-                }
-            }
-        }
+        // Realm has been removed. Room is the only supported database backend.
+        RoomFeatureToggle { true }
     }
     bindSingleton { featureToggleLocalDataSource(instance(), BuildConfigExtension.isInternalDebug) }
     bindProvider { IsFeatureToggleEnabledUseCase(instance()) }
     bindSingleton<SettingsLocalDataSourceV2> { settingsLocalDataSource(instance()) }
 
-    // DEBUG ONLY
     bindSingleton<ConsentVersionLocalDataSource> { consentVersionLocalDataSource(instance()) }
     bindSingleton<CommunicationVersionLocalDataSource> { communicationVersionLocalDataSource(instance()) }
     bindSingleton<CommunicationDigaVersionLocalDataSource> { communicationDigaVersionLocalDataSource(instance()) }

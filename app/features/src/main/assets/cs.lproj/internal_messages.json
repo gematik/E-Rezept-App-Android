@@ -82,5 +82,11 @@
         "text": "**🗞️ Push notifikace k dispozici**\nPush notifikace lze nyní dostávat o různých událostech. Patří mezi ně nové elektronické recepty, změny stavu uplatněných elektronických receptů nebo zprávy z lékárny.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Rozšířené zprávy**\nSystém zasílání zpráv byl výrazně rozšířen a uživatelsky přívětivější. Lékárny nyní mohou oznámit, kdy je elektronický recept připraven k vyzvednutí. Mohou také zasílat přímé zprávy, aktuální informace o doručení a možnosti platby.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

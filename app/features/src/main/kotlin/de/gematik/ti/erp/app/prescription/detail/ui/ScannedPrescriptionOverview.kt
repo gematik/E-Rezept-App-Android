@@ -65,6 +65,7 @@ fun ScannedPrescriptionOverview(
     medicationScheduleErpModel: MedicationScheduleErpModel?,
     prescription: TaskErpModel.Scanned,
     isDemoMode: Boolean,
+    notificationsEnabled: Boolean,
     onSwitchRedeemed: (redeemed: Boolean) -> Unit,
     onChangePrescriptionName: (String) -> Unit,
     onClickTechnicalInformation: () -> Unit,
@@ -138,7 +139,7 @@ fun ScannedPrescriptionOverview(
         }
         if (!isDemoMode) {
             item {
-                MedicationPlanLineItem(medicationScheduleErpModel, onClickMedicationPlan)
+                MedicationPlanLineItem(medicationScheduleErpModel, notificationsEnabled, onClickMedicationPlan)
             }
         }
 

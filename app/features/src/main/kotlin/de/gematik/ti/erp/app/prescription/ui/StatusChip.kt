@@ -68,7 +68,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gematik.ti.erp.app.TestTag
 import de.gematik.ti.erp.app.core.R
-import de.gematik.ti.erp.app.messages.ui.components.InfoChip
 import de.gematik.ti.erp.app.theme.AppTheme
 import de.gematik.ti.erp.app.theme.PaddingDefaults
 import de.gematik.ti.erp.app.theme.SizeDefaults
@@ -156,35 +155,6 @@ fun GemNonInteractiveAssistChip(
 }
 
 // PrescriptionStatus
-@Composable
-fun OrderedStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.primary100, contentColor = AppTheme.colors.primary900)
-
-@Composable
-fun WaitingStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.green100, contentColor = AppTheme.colors.green900)
-
-@Composable
-fun ReadyTomorrowStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.green100, contentColor = AppTheme.colors.green900)
-
-@Composable
-fun ReadyForPickupStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.green100, contentColor = AppTheme.colors.green900)
-
-@Composable
-fun NotAvailableStatusChip(content: String) =
-    InfoChip(content = content, backgroundColor = AppTheme.colors.red100, contentColor = AppTheme.colors.red900)
-
-@Composable
-fun PickedUpStatusChip(content: String) =
-    InfoChip(
-        content = content,
-        backgroundColor = AppTheme.colors.neutral100,
-        contentColor = AppTheme.colors.neutral900,
-        leadingIcon = Icons.Rounded.Check
-    )
-
 @Composable
 fun ReadyStatusChip() =
     GemNonInteractiveAssistChip(
@@ -518,21 +488,6 @@ fun InsuranceCodeChip() =
         containerColor = AppTheme.colors.green100,
         iconColor = AppTheme.colors.green900
     )
-
-@LightDarkPreview
-@Composable
-fun FigmaStatusChipsPreview() {
-    PreviewAppTheme {
-        Column {
-            OrderedStatusChip(content = "Bestellt • Abholung • 1 Rezept")
-            WaitingStatusChip(content = "Wird verpackt • Abholung • 1 Rezept")
-            ReadyTomorrowStatusChip(content = "Morgen abholbereit • Abholung • 1 Rezept")
-            ReadyForPickupStatusChip(content = "Abholbereit • Abholung • 1 Rezept")
-            NotAvailableStatusChip(content = "Nicht verfügbar • Abholung • 1 Rezept")
-            PickedUpStatusChip(content = "Abgeholt • Abholung • 1 Rezept")
-        }
-    }
-}
 
 @LightDarkPreview
 @Composable

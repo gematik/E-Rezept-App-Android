@@ -77,6 +77,7 @@ import androidx.navigation.NavController
 import de.gematik.ti.erp.app.MainActivity
 import de.gematik.ti.erp.app.Requirement
 import de.gematik.ti.erp.app.TestTag
+import de.gematik.ti.erp.app.base.NfcEnabledEffect
 import de.gematik.ti.erp.app.base.fold
 import de.gematik.ti.erp.app.base.openSettingsAsNewActivity
 import de.gematik.ti.erp.app.base.requireNonNull
@@ -212,11 +213,24 @@ class CardWallIntroScreen(
                     }
                 }
 
+                var enableNfcDialog: Dialog? = remember { null }
+                NfcEnabledEffect {
+                    enableNfcDialog?.dismiss()
+                    enableNfcDialog = null
+                }
+
                 nfcDisabledEvent.listen {
                     dialog.show {
+                        enableNfcDialog = it
                         EnableNfcDialog(
-                            onClickAction = { it.dismiss() },
-                            onCancel = { it.dismiss() }
+                            onClickAction = {
+                                enableNfcDialog = null
+                                it.dismiss()
+                            },
+                            onCancel = {
+                                enableNfcDialog = null
+                                it.dismiss()
+                            }
                         )
                     }
                 }

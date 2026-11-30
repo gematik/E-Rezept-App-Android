@@ -72,8 +72,9 @@ internal class ShippingInfoLocalDataSourceV1(
     private fun ShippingContactEntityV1.updateFrom(contact: ShippingInfoErpModel, address: AddressEntityV1) {
         address.apply {
             line1 = contact.street
-            line2 = contact.addressDetail
-            additionalAddressInformation = contact.country
+
+            line2 = contact.country
+            additionalAddressInformation = "" // unused
             postalCode = contact.zip
             city = contact.city
         }
@@ -100,7 +101,6 @@ internal class ShippingInfoLocalDataSourceV1(
             firstname = firstname,
             lastname = lastname,
             street = this.address?.line1 ?: "",
-            addressDetail = this.address?.line2 ?: "",
             zip = this.address?.postalCode ?: "",
             city = this.address?.city ?: "",
             country = this.address?.additionalAddressInformation?.ifBlank { "" } ?: "",

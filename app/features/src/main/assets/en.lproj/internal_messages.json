@@ -82,5 +82,11 @@
         "text": "**🗞️ Push notifications available**\nPush notifications can now be received for various events. These include new e-prescriptions, status changes of redeemed e-prescriptions, or messages from the pharmacy.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Extended Messages**\nThe messaging system has been significantly expanded and made more user-friendly. Pharmacies can now announce when an e-prescription is ready for collection. They can also send direct messages, current delivery information, and payment options.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

@@ -23,6 +23,7 @@
 package de.gematik.ti.erp.app.pharmacy.model
 
 import de.gematik.ti.erp.app.shippingInfo.model.ShippingInfoErpModel
+import de.gematik.ti.erp.app.shippingInfo.model.ShippingInfoErpModel.Companion.DEFAULT_COUNTRY
 import de.gematik.ti.erp.app.task.model.TaskErpModel
 import kotlinx.datetime.Instant
 
@@ -35,9 +36,9 @@ fun TaskErpModel.Synced.Prescription.shippingContact(): ShippingInfoErpModel {
     return ShippingInfoErpModel(
         name = this.patient?.name ?: "",
         street = fullStreet,
-        addressDetail = "",
         zip = this.patient?.address?.postalCode ?: "",
         city = this.patient?.address?.city ?: "",
+        country = DEFAULT_COUNTRY,
         phone = "",
         mail = "",
         deliveryInfo = ""

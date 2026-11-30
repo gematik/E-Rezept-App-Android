@@ -50,18 +50,30 @@ interface CommunicationDao {
     @Query("SELECT * FROM communications WHERE communicationId = :id LIMIT 1")
     suspend fun getById(id: String): ErpCommunicationEntity?
 
-    @Query("SELECT orderId FROM communications WHERE taskId = :taskId AND telematikId = :telematikId AND orderId != '' LIMIT 1")
+    // Latest order of a task with a specific pharmacy, a task may be sent to the same pharmacy more than once
+    @Query(
+        """
+        SELECT orderId FROM communications
+        WHERE taskId = :taskId AND telematikId = :telematikId AND orderId != ''
+        ORDER BY timeStamp DESC
+        LIMIT 1
+        """
+    )
     suspend fun getOrderIdByTaskIdAndTelematikId(taskId: String, telematikId: String): String?
 
-    @Query("SELECT orderId FROM communications WHERE taskId = :taskId AND profile = :profile AND orderId != '' LIMIT 1")
-    suspend fun getOrderIdByTaskIdAndProfile(taskId: String, profile: CommunicationProfileV1): String?
+    // Latest order of a task sent to a specific pharmacy, a task may be sent to several pharmacies one after another
+    @Query(
+        """
+        SELECT orderId FROM communications
+        WHERE taskId = :taskId AND recipient = :recipient AND profile = :profile AND orderId != ''
+        ORDER BY timeStamp DESC
+        LIMIT 1
+        """
+    )
+    suspend fun getOrderIdByTaskIdAndRecipient(taskId: String, recipient: String, profile: CommunicationProfileV1): String?
 
     @Query("SELECT DISTINCT taskId FROM communications WHERE orderId = :orderId AND taskId != '' LIMIT 1")
     suspend fun getTaskIdByOrderId(orderId: String): String?
-
-    // Dispense requests are sent with transactionID = orderId, so a reply's transactionID is matched against orderId
-    @Query("SELECT orderId FROM communications WHERE orderId = :transactionId AND profile = :profile LIMIT 1")
-    suspend fun getOrderIdByTransactionId(transactionId: String, profile: CommunicationProfileV1): String?
 
     // Observe by order and profile (e.g., ErxCommunicationDispReq)
     @Query("SELECT * FROM communications WHERE orderId = :orderId AND profile = :profile")
@@ -176,6 +188,46 @@ interface CommunicationDao {
 
     @Query("UPDATE communications SET consumed = :consumed WHERE communicationId = :communicationId")
     suspend fun updateConsumedById(communicationId: String, consumed: Boolean): Int
+
+    // The members of a duplicate group that do not have the given read state yet. The payload is compared by the
+    // caller, binding it here would go through the TypeConverter.
+    @Query(
+        """
+        SELECT * FROM communications
+        WHERE taskId = :taskId
+          AND orderId = :orderId
+          AND telematikId = :telematikId
+          AND recipient = :recipient
+          AND consumed != :consumed
+        """
+    )
+    suspend fun getGroupMembersToUpdate(
+        taskId: String,
+        orderId: String,
+        telematikId: String,
+        recipient: String,
+        consumed: Boolean
+    ): List<ErpCommunicationEntity>
+
+    @Query("UPDATE communications SET consumed = :consumed WHERE communicationId IN (:communicationIds)")
+    suspend fun updateConsumedByIds(communicationIds: List<String>, consumed: Boolean): Int
+
+    // Marks a whole order as read in one statement: its dispense requests and replies. Only unread rows are written,
+    // so marking a read order again does not make the observing queries reload.
+    @Query(
+        """
+        UPDATE communications
+        SET consumed = 1
+        WHERE consumed = 0
+          AND orderId = :orderId
+          AND profile IN (:dispReqProfile, :replyProfile)
+        """
+    )
+    suspend fun markOrderAsRead(
+        orderId: String,
+        dispReqProfile: CommunicationProfileV1,
+        replyProfile: CommunicationProfileV1
+    ): Int
 
     @Query("UPDATE communications SET pharmacyName = :pharmacyName WHERE communicationId = :communicationId")
     suspend fun updatePharmacyName(communicationId: String, pharmacyName: String): Int

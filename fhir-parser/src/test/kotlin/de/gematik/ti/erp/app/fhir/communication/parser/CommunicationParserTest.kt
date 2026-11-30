@@ -52,8 +52,14 @@ import de.gematik.ti.erp.app.fhir.communication.mocks.FhirCommunicationErpTestDa
 import de.gematik.ti.erp.app.fhir.communication.mocks.FhirCommunicationReplyBundleTestData.replyBundle
 import de.gematik.ti.erp.app.fhir.communication.util.wrapCommunicationInBundle
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class CommunicationParserTest {
 
@@ -170,4 +176,49 @@ class CommunicationParserTest {
         val result = communicationParser.extract(communicationJson)
         assertEquals(replyBundle, result)
     }
+
+    @Test
+    fun `next page url is extracted from the bundle links`() {
+        val nextPageUrl = "https://erp-test.zentral.erp.splitdns.ti-dienste.de/Communication?_sort=sent&_count=50&__offset=50"
+        val bundle = json.parseToJsonElement(ReplyCommTestBundleV1_4).withLinks(
+            "self" to "https://erp-test.zentral.erp.splitdns.ti-dienste.de/Communication?_sort=sent&_count=50",
+            "next" to nextPageUrl
+        )
+
+        val result = communicationParser.extract(bundle)
+
+        assertEquals(replyEntriesV1_4Bundle.copy(nextPageUrl = nextPageUrl), result)
+    }
+
+    @Test
+    fun `next page url is extracted from a bundle without entries`() {
+        val nextPageUrl = "https://erp-test.zentral.erp.splitdns.ti-dienste.de/Communication?_sort=sent&_count=50&__offset=50"
+        val bundle = json.parseToJsonElement("""{"resourceType":"Bundle","type":"searchset"}""").withLinks("next" to nextPageUrl)
+
+        val result = communicationParser.extract(bundle)
+
+        assertEquals(nextPageUrl, result?.nextPageUrl)
+    }
+
+    @Test
+    fun `next page url is null on the last page`() {
+        val bundle = json.parseToJsonElement(ReplyCommTestBundleV1_4).withLinks(
+            "self" to "https://erp-test.zentral.erp.splitdns.ti-dienste.de/Communication?_sort=sent&_count=50"
+        )
+
+        val result = communicationParser.extract(bundle)
+
+        assertNull(result?.nextPageUrl)
+    }
+
+    private fun JsonElement.withLinks(vararg links: Pair<String, String>): JsonElement =
+        JsonObject(
+            jsonObject + (
+                "link" to JsonArray(
+                    links.map { (relation, url) ->
+                        JsonObject(mapOf("relation" to JsonPrimitive(relation), "url" to JsonPrimitive(url)))
+                    }
+                )
+                )
+        )
 }

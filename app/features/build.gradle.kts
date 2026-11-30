@@ -38,6 +38,7 @@ dependencies {
     implementation(project(namesPlugin.multiplatform))
     implementation(project(namesPlugin.uiComponents))
     implementation(project(namesPlugin.consent))
+    implementation(project(namesPlugin.pkv))
     implementation(libs.androidx.work)
     implementation(libs.kotlin.reflect)
     debugImplementation(libs.chucker)

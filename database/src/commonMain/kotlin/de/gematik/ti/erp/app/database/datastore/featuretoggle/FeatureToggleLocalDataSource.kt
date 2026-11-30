@@ -32,6 +32,12 @@ const val IsRoomEnabled = "IS_ROOM_ENABLED"
 
 fun interface RoomFeatureToggle {
     fun isEnabled(): Boolean
+
+    /**
+     * Called once the migration marked the data as ported, so the bridges use Room right away instead of waiting for
+     * the stored flag to be read again.
+     */
+    fun onDataPortedToRoom() = Unit
 }
 
 val ROOM_DB = FeatureEntity(name = "Room", isActive = true)

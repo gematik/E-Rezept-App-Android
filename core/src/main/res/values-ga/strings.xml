@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">Gan aon teachtaireachtaí</string>
     <string name="a11y_messages_error_state">Earráid ag luchtú teachtaireachtaí</string>
     <string name="a11y_messages_loading">Tá teachtaireachtaí ag lódáil</string>
+    <string name="a11y_messages_reveal_medication">Taispeáin an cógas</string>
     <string name="a11y_not_selected">níor roghnaíodh</string>
     <string name="a11y_onboarding_progress_description">Leathanach %1$d de %2$d</string>
     <string name="a11y_open_link_submit">Oscail nasc ar shuíomh gréasáin seachtrach</string>
@@ -556,8 +557,11 @@
     <string name="edit_shipping_contact_calling_code_search">Cód tíre nó cuardach a dhéanamh ar thír</string>
     <string name="edit_shipping_contact_calling_code_title">Roghnaigh cód tíre</string>
     <string name="edit_shipping_contact_city">Áit</string>
+    <string name="edit_shipping_contact_city_optional">Cathair (roghnach)</string>
     <string name="edit_shipping_contact_country">tír</string>
+    <string name="edit_shipping_contact_country_optional">Tír (roghnach)</string>
     <string name="edit_shipping_contact_delivery_information">Treoir seachadta (roghnach)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">Treoracha seachadta (roghnach)</string>
     <string name="edit_shipping_contact_empty_city">Cuir in iúl d’áit chónaithe le do thoil chun teagmháil a dhéanamh linn.</string>
     <string name="edit_shipping_contact_empty_country">Cuir isteach cód tíre le do thoil.</string>
     <string name="edit_shipping_contact_empty_first_name">Cuir isteach céadainm le do thoil.</string>
@@ -568,29 +572,34 @@
     <string name="edit_shipping_contact_empty_phone">Cuir isteach uimhir theileafóin chun críocha teagmhála.</string>
     <string name="edit_shipping_contact_empty_postal_code">Tabhair do chód poist le do thoil chun teagmháil a dhéanamh linn.</string>
     <string name="edit_shipping_contact_first_name">Céadainm</string>
-    <string name="edit_shipping_contact_invalid_city">Cuir isteach uasmhéid de 50 carachtar le do thoil.</string>
+    <string name="edit_shipping_contact_first_name_optional">Céadainm (roghnach)</string>
+    <string name="edit_shipping_contact_invalid_city">Cuir isteach idir 2 agus 100 carachtar.</string>
     <string name="edit_shipping_contact_invalid_country">Cuir isteach cód tíre 2 dhigit (e.g. DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">Cuir isteach uasmhéid de 500 carachtar le do thoil.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">Cuir isteach uasmhéid de 100 carachtar le do thoil.</string>
     <string name="edit_shipping_contact_invalid_first_name">Cuir isteach uasmhéid de 45 carachtar.</string>
     <string name="edit_shipping_contact_invalid_last_name">Cuir isteach uasmhéid de 45 carachtar.</string>
-    <string name="edit_shipping_contact_invalid_line1">Cuir isteach uasmhéid de 50 carachtar le do thoil.</string>
-    <string name="edit_shipping_contact_invalid_line2">Cuir isteach uasmhéid de 50 carachtar le do thoil.</string>
+    <string name="edit_shipping_contact_invalid_line1">Cuir isteach idir 3 agus 100 carachtar.</string>
     <string name="edit_shipping_contact_invalid_mail">Tá an seoladh ríomhphoist a iontráladh neamhbhailí.</string>
-    <string name="edit_shipping_contact_invalid_name">Cuir isteach uasmhéid de 50 carachtar le do thoil.</string>
-    <string name="edit_shipping_contact_invalid_phone">Cuir isteach uasmhéid de 25 carachtar. Ní cheadaítear ach uimhreacha agus na carachtair - + \' /.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">Cuir isteach uasmhéid de 8 n-uimhir gan carachtair speisialta.</string>
+    <string name="edit_shipping_contact_invalid_name">Cuir isteach uasmhéid de 100 carachtar le do thoil.</string>
+    <string name="edit_shipping_contact_invalid_phone">Cuir isteach uasmhéid de 32 carachtar. Ní cheadaítear ach uimhreacha agus na carachtair - + \' /.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">Cuir isteach idir 3 agus 10 carachtar.</string>
     <string name="edit_shipping_contact_last_name">Sloinne</string>
-    <string name="edit_shipping_contact_line2">Líne seoltaí breise (roghnach)</string>
+    <string name="edit_shipping_contact_last_name_optional">Sloinne (roghnach)</string>
     <string name="edit_shipping_contact_mail">Seoladh ríomhphoist (roghnach)</string>
+    <string name="edit_shipping_contact_mail_optional">Seoladh ríomhphoist (roghnach)</string>
     <string name="edit_shipping_contact_name">Céad ainm agus sloinne</string>
+    <string name="edit_shipping_contact_name_optional">Céadainm agus sloinne (roghnach)</string>
     <string name="edit_shipping_contact_phone">Uimhir theileafóin</string>
     <string name="edit_shipping_contact_phone_optional">Uimhir ghutháin (roghnach)</string>
     <string name="edit_shipping_contact_postal_code">Cód poist</string>
+    <string name="edit_shipping_contact_postal_code_optional">Cód Poist (roghnach)</string>
     <string name="edit_shipping_contact_save">Sábháil</string>
     <string name="edit_shipping_contact_title_address">Seoladh seachadta</string>
     <string name="edit_shipping_contact_title_contact">Teagmháil</string>
     <string name="edit_shipping_contact_title_line1">Sráid agus uimhir tí</string>
+    <string name="edit_shipping_contact_title_line1_optional">Uimhir sráide agus tí (roghnach)</string>
     <string name="edit_shipping_contact_top_bar_title">Sonraí teagmhála agus seoladh</string>
+    <string name="edit_shipping_open_country_selection">Oscail an rogha tíre</string>
     <string name="empty_dosage_info_body">Níl aon fhaisnéis i d\'oideas maidir le treoracha dáileoga.</string>
     <string name="empty_dosage_info_dosage_text">Gan sonraithe</string>
     <string name="empty_medication_plan_info">Is féidir leat meabhrúcháin a shocrú do do chógas. Chun seo a dhéanamh, téigh chuig an oideas ábhartha agus roghnaigh \"Meabhrúchán Cógais\".</string>
@@ -860,6 +869,15 @@
     <string name="invoice_details_submit">Cuir isteach</string>
     <string name="invoice_details_supply_shortage_fee">Scrogall seachadta ráta comhréidh</string>
     <string name="invoice_details_t_prescription_fee">Táille T-oideas</string>
+    <string name="invoice_error_400">Níorbh fhéidir an sonrasc cógaslainne a phróiseáil. Bain triail eile as.</string>
+    <string name="invoice_error_401">Níl cead agat rochtain a fháil ar an sonrasc cógaslainne seo.</string>
+    <string name="invoice_error_403">Diúltaíodh rochtain ar an sonrasc cógaslainne seo.</string>
+    <string name="invoice_error_404">Níorbh fhéidir an sonrasc cógaslainne a aimsiú. Má leanann an earráid, déan teagmháil leis an tacaíocht.</string>
+    <string name="invoice_error_405">Ní cheadaítear an gníomh seo do shonraisc cógaslainne.</string>
+    <string name="invoice_error_408">Chuaigh an t-am thar fóir agus an sonrasc cógaslainne á phróiseáil. Bain triail eile as ar ball.</string>
+    <string name="invoice_error_409">Tharla coinbhleacht agus an sonrasc cógaslainne á phróiseáil.</string>
+    <string name="invoice_error_410">Níl an sonrasc cógaslainne ar fáil a thuilleadh agus scriosadh é.</string>
+    <string name="invoice_error_429">Rinneadh an iomarca iarratas. Fan nóiméad agus bain triail eile as.</string>
     <string name="invoice_header_delete">Scrios</string>
     <string name="invoice_header_select">Roghnaigh</string>
     <string name="invoice_header_share">Scoilt</string>
@@ -992,6 +1010,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">glac %s %s anois</string>
     <string name="medication_plan_notification_description_today" formatted="false">glac ag %s a chlog %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">Cealaigh</string>
+    <string name="medication_plan_notifications_disabled_alert_message">Tá do fhógraí díchumasaithe i socruithe do ghléis. Chun meabhrúcháin a fháil, cumasaigh fógraí i do shocruithe le do thoil.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">Oscail socruithe</string>
+    <string name="medication_plan_notifications_disabled_alert_title">Fógraí brú a chasadh air?</string>
     <string name="medication_plan_overview">Forbhreathnú ar mheabhrúchán cógais</string>
     <string name="medication_plan_reminder_duration_header">Fad ama</string>
     <string name="medication_plan_reminder_interval_daily">laethúil</string>
@@ -1024,9 +1046,10 @@
     <string name="message_card_completed_shipping_content">Tá do chógas tagtha. Go n-éirí leat go luath!</string>
     <string name="message_card_completed_shipping_title">Ordú seachadta</string>
     <string name="message_card_delivery_action_tracking">Rianú loingsithe</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">Seachadadh measta</string>
-    <string name="message_card_delivery_eta_today">Inniu, %1$s - %2$s Clog</string>
-    <string name="message_card_delivery_incident_pharmacy_closed"> Dúnta faoi láthair</string>
+    <string name="message_card_delivery_eta_today">Inniu, %1$s - %2$s</string>
+    <string name="message_card_delivery_incident_pharmacy_closed"> dúnta faoi láthair</string>
     <string name="message_card_delivery_incident_pharmacy_open"> oscailte faoi láthair</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">Tá an chógaslann </string>
     <string name="message_card_delivery_status_delivered">Ordú seachadta</string>
@@ -1034,7 +1057,7 @@
     <string name="message_card_delivery_status_in_transport_content">Rianaigh d’ordú ar shuíomh gréasáin an tsoláthraí loingseoireachta:</string>
     <string name="message_card_delivery_status_incident">Tá moill ar an seachadadh.</string>
     <string name="message_card_delivery_status_incident_content">Téigh i dteagmháil leis an gcógaslann le haghaidh tuilleadh eolais.</string>
-    <string name="message_card_delivery_status_preparing">Tá an t-ordú á ullmhú</string>
+    <string name="message_card_delivery_status_preparing">Á phacáil</string>
     <string name="message_card_delivery_status_unknown">Stádas seachadta anaithnid</string>
     <string name="message_card_invoice_button">Féach ar bhille na cógaisíochta</string>
     <string name="message_card_invoice_content">Tá bille cógaisíochta faighte agat as do chógas.</string>
@@ -1058,6 +1081,8 @@
     <string name="message_card_payment_method_bankaccount">Cuntas bainc</string>
     <string name="message_card_payment_method_cash">Íocaíocht airgid</string>
     <string name="message_card_payment_method_creditcard">cárta creidmheasa</string>
+    <string name="message_card_payment_method_empty">Íoc an méid go díreach ag an gcógaslann le do thoil.</string>
+    <string name="message_card_payment_method_not_empty">Is féidir leat an méid a íoc mar is gnách ar an láthair nó go háisiúil ar líne roimh ré. Cuireann an chógaslann na roghanna íocaíochta ar líne seo a leanas ar fáil:</string>
     <string name="message_card_payment_method_paypal">PayPal</string>
     <string name="message_card_payment_method_unknown">Anaithnid</string>
     <string name="message_card_payment_methods_description">Is féidir leat an méid a íoc mar is gnách ar an láthair nó go háisiúil ar líne roimh ré. Cuireann an chógaslann na roghanna íocaíochta ar líne seo a leanas ar fáil:</string>
@@ -1065,7 +1090,6 @@
     <string name="message_card_payment_required_title">Íocaíocht ag teastáil</string>
     <string name="message_card_pharmacy_hint_title">Nóta ón gcógaslann:</string>
     <string name="message_card_pickupcode_button">Cód bailiúcháin</string>
-    <string name="message_card_pickupcode_content">🎉 Tá d’ordú réidh le bailiú. Cuir an cód bailiúcháin i láthair le haghaidh aitheantais.</string>
     <string name="message_card_pickupcode_title">Cógais réidh le bailiú</string>
     <string name="message_card_received_title" formatted="false">%s go %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 Tá d’ordú réidh le bailiú. Cuir an cód bailiúcháin i láthair le haghaidh aitheantais.</string>
@@ -1084,7 +1108,6 @@
     <string name="message_card_reservation_state_unknown_title">Tá cógas ordaithe</string>
     <string name="message_list_time_state_hours">%s a chlog</string>
     <string name="message_reply_input_placeholder">Cuir isteach teachtaireacht</string>
-    <string name="messages_active_profile_name_prefix">Do %s</string>
     <string name="messages_archived_label">Cartlannaithe</string>
     <string name="messages_bottombar">Teachtaireachtaí</string>
     <string name="messages_cart_title">Ordú</string>
@@ -1097,9 +1120,11 @@
     <string name="messages_history_title">Teachtaireachtaí</string>
     <string name="messages_search_clear">Glan an cuardach</string>
     <string name="messages_search_hint">Cuardaigh teachtaireachtaí</string>
+    <string name="messages_select_all_visible">Roghnaigh gach rud</string>
     <string name="messages_status_picked_up">Tógtha suas</string>
     <string name="messages_status_ready_tomorrow">Réidh le bailiú amárach</string>
     <string name="messages_title">Teachtaireachtaí</string>
+    <string name="messages_total_thread_count">San iomlán: %1$d</string>
     <string name="mini_cdw_fasttrack_next">Ar aghaidh</string>
     <string name="mini_cdw_fasttrack_search">Cuardach</string>
     <string name="mini_cdw_intro_description">Ar chúiseanna slándála, cuirtear deireadh leis an gceangal leis an bhfreastalaí oidis tar éis 12 uair an chloig. Chun athcheangal a dhéanamh, beidh cárta sláinte agus UAP uait le haghaidh gach próiseas nasctha.</string>
@@ -1240,7 +1265,6 @@
     <string name="order_onb_how_to_online">Seol chuig an gcógaslann</string>
     <string name="order_onb_how_to_online_desc">Cuir in áirithe é nó tabhair é</string>
     <string name="order_onb_how_to_title">Conas a fhuascailt?</string>
-    <string name="order_pickup_general_message">🎉 Tá d’ordú réidh le bailiú. Taispeáin an cód bailithe seo chun tú féin a shainaithint.</string>
     <string name="orders_cart_ready">Tá cart siopadóireachta réidh</string>
     <string name="orders_cart_ready_info">Cuireadh an t-oideas le do thralaí siopadóireachta. Téigh go dtí láithreán gréasáin na cógaisíochta chun an t-ordú a chomhlánú.</string>
     <string name="orders_cart_title">Ordú</string>
@@ -1252,6 +1276,7 @@
     <string name="orders_generic_pharmacy_name">Cógaisíocht</string>
     <string name="orders_history_title">Cúrsa</string>
     <string name="orders_label_new">Nua</string>
+    <string name="orders_link_info">Trí chliceáil ar an nasc seo, fágfaidh tú an aip ríomh-oideas. Tabharfaidh an nasc chuig an suíomh gréasáin seo a leanas thú:</string>
     <string name="orders_no_message">Déan teagmháil le do chógaslann ( %s ).</string>
     <string name="orders_no_message_title">Ní féidir an teachtaireacht a thaispeáint</string>
     <string name="orders_open_cart_link">nasc chuig do chógaslann</string>
@@ -1525,6 +1550,8 @@
     <string name="prescription_phrase_generic">Ba mhaith liom oideas Gearmánach a fhuascailt.</string>
     <string name="prescription_status_completed">Fuascailte</string>
     <string name="prescription_status_deleted">Scriosta</string>
+    <string name="prescription_status_delivered">Seachadta</string>
+    <string name="prescription_status_delivery_delayed">Moill ar an seachadadh</string>
     <string name="prescription_status_direct_assignment_closed">Fuasclaíodh ar do shon</string>
     <string name="prescription_status_direct_assignment_ready">Beidh a fhuascailt ar do shon</string>
     <string name="prescription_status_expired">Níl sé bailí a thuilleadh</string>
@@ -1532,12 +1559,15 @@
     <string name="prescription_status_in_progress">Tá sé á phróiseáil</string>
     <string name="prescription_status_in_redemption">I bhfuascailt</string>
     <string name="prescription_status_later_redeemable">infhuascailte níos déanaí</string>
+    <string name="prescription_status_not_deliverable">Níl ar fáil</string>
+    <string name="prescription_status_on_the_way">Ar an mbealach</string>
     <string name="prescription_status_ordered">Ordaithe</string>
     <string name="prescription_status_pending">Ag feitheamh le freagra</string>
     <string name="prescription_status_ready">infhuascailte</string>
     <string name="prescription_status_ready_for_pickup">Réidh le bailiú</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">Seolta</string>
+    <string name="prescription_status_shipped">Seolta</string>
     <string name="prescription_status_unknown">Anaithnid</string>
     <string name="prescription_unknown_problem">Níorbh fhéidir an t-oideas a phróiseáil. Déan iarracht arís ar ball.</string>
     <string name="prescription_unknown_problem_title">Earráid anaithnid</string>

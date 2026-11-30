@@ -44,6 +44,9 @@ interface CommunicationLocalDataSource {
     fun getProfileIdByOrderId(orderId: String): Flow<String?>
     fun getProfileIdByTaskId(taskId: String): Flow<String?>
     suspend fun setCommunicationStatus(communicationId: String, consumed: Boolean)
+
+    // Marks the dispense requests of the order and every reply to its tasks as read
+    suspend fun markOrderAsRead(orderId: String)
     suspend fun updatePharmacyName(communicationId: String, pharmacyName: String)
     fun latestCommunicationTimestamp(profileId: String): Flow<Instant?>
     fun hasUnreadRepliedMessages(taskIds: List<String>, telematikId: String?): Flow<Boolean>

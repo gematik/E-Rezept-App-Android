@@ -82,5 +82,11 @@
         "text": "**🗞️ Pushmeldingen beschikbaar**\nJe kunt nu pushmeldingen ontvangen voor verschillende gebeurtenissen. Denk hierbij aan nieuwe e-recepten, statuswijzigingen van ingewisselde e-recepten of berichten van de apotheek.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Uitgebreide berichten**\nHet berichtensysteem is aanzienlijk uitgebreid en gebruiksvriendelijker gemaakt. Apotheken kunnen nu aankondigen wanneer een elektronisch recept klaar is om af te halen. Ze kunnen ook directe berichten, actuele bezorginformatie en betalingsmogelijkheden versturen.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

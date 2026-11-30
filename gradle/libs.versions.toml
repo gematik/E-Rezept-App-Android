@@ -70,9 +70,9 @@ kotlin-reflect = "2.0.21"
 kotlin-test = "2.0.21"
 
 # crypto
-bouncycastle = "1.85"
+bouncycastle = "1.86"
 jose4j = "0.9.6"
-json = "20250517"
+json = "20260719"
 
 # coroutines
 coroutine-core = "1.10.1"
@@ -102,8 +102,10 @@ netty-codec-http2 = "4.2.16.Final"
 netty-handler = "4.2.16.Final"
 netty-codec = "4.2.16.Final"
 netty-handler-proxy = "4.2.16.Final"
-jackson-core = "2.18.9"
-guava = "33.6.0-jre"
+jackson-core = "2.18.12"
+guava = "33.7.2-jre"
+asm = "9.11"
+objenesis = "3.6"
 
 # serialization
 kotlinx-serialization = "2.0.21"
@@ -366,7 +368,10 @@ netty-handler = { module = "io.netty:netty-handler", version.ref = "netty-handle
 netty-codec = { module = "io.netty:netty-codec", version.ref = "netty-codec" }
 netty-handler-proxy = { module = "io.netty:netty-handler-proxy", version.ref = "netty-handler-proxy" }
 jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson-core" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson-core" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
+objenesis = { module = "org.objenesis:objenesis", version.ref = "objenesis" }
 
 # serialization
 json = { module = "org.json:json", version.ref = "json" }
@@ -466,6 +471,7 @@ dependency-overrides = { id = "de.gematik.ti.erp.dependency-overrides" }
 
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
+android-test = { id = "com.android.test", version.ref = "agp-app" }
 
 # Bundles are used in VersionCatalogBundles file as a way to group dependencies together
 [bundles]

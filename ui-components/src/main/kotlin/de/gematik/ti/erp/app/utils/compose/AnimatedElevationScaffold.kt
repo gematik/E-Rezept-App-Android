@@ -231,10 +231,13 @@ fun AnimatedElevationScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     applicationPadding: ApplicationInnerPadding? = null,
+    isElevationEnabled: Boolean = true,
     content: @Composable (PaddingValues) -> Unit
 ) {
     val elevated by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+        derivedStateOf {
+            isElevationEnabled && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+        }
     }
     Scaffold(
         modifier = modifier,
@@ -277,6 +280,7 @@ fun AnimatedElevationScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     applicationPadding: ApplicationInnerPadding? = null,
+    isElevationEnabled: Boolean = true,
     content: @Composable (PaddingValues) -> Unit
 ) {
     AnimatedElevationScaffold(
@@ -294,6 +298,7 @@ fun AnimatedElevationScaffold(
         actions = actions,
         bottomBar = bottomBar,
         applicationPadding = applicationPadding,
+        isElevationEnabled = isElevationEnabled,
         content = content
     )
 }

@@ -46,6 +46,7 @@ class AppDependencyNamesPlugin : ErpPlugin {
     val multiplatform = ":common"
     val database = ":database"
     val consent = ":app:consent"
+    val pkv = ":app:pkv"
     val pushNotifications = ":app:push-notifications"
     val mocks = ":mocks"
 

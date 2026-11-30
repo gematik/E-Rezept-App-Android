@@ -39,6 +39,7 @@ interface PharmacyLocalDataSource {
 
     suspend fun markPharmacyAsFavourite(pharmacy: PharmacyErpModel)
     suspend fun markPharmacyAsOftenUsed(pharmacy: PharmacyErpModel)
+    suspend fun updatePharmacyData(pharmacy: PharmacyErpModel)
     fun isPharmacyInFavorites(pharmacy: PharmacyErpModel): Flow<Boolean>
     fun isPharmacyOftenUsed(pharmacy: PharmacyErpModel): Flow<Boolean>
 }

@@ -69,7 +69,8 @@ class BiometricAuthenticator(
     private val authenticationUseCase: AuthenticationUseCase,
     private val removeAuthenticationUseCase: RemoveAuthenticationUseCase,
     private val promptInfo: BiometricPrompt.PromptInfo,
-    private val biometricPromptBuilder: BiometricPromptBuilder
+    private val biometricPromptBuilder: BiometricPromptBuilder,
+    private val biometricMethod: BiometricMethod
 ) : Authenticator() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -77,36 +78,46 @@ class BiometricAuthenticator(
         id: ProfileIdentifier,
         scope: IdpScope
     ): Flow<AuthenticationResult> {
-        return biometricPromptLauncher(
-            promptInfo = promptInfo,
-            biometricPromptBuilder = biometricPromptBuilder
-        )
-            .flatMapConcat { biometricResult: BiometricResult ->
-                when (biometricResult) {
-                    BiometricSuccess -> {
-                        authenticationUseCase.authenticateWithSecureElement(id, scope)
-                            .map { result: AuthenticationState ->
-                                when (result) {
-                                    AuthenticationState.AuthenticationFlowFinished -> IdpCommunicationSuccess
-                                    AuthenticationState.AuthenticationFlowInitialized -> IdpCommunicationStarted
-                                    AuthenticationState.IDPCommunicationFinished -> IdpCommunicationUpdated
-                                    AuthenticationState.IDPCommunicationAltAuthNotSuccessful -> AuthenticationNotSuccessful
-                                    AuthenticationState.IDPCommunicationFailed -> CommunicationFailure
-                                    AuthenticationState.IDPCommunicationInvalidCertificate -> InvalidCertificate
-                                    AuthenticationState.IDPCommunicationInvalidOCSPResponseOfHealthCardCertificate -> InvalidOCSP
-                                    AuthenticationState.SecureElementCryptographyFailed -> SecureElementFailure
-                                    AuthenticationState.UserNotAuthenticated -> UserNotAuthenticated
-                                    else -> IllegalStateError(result) // should never happen
+        return if (biometricMethod == BiometricMethod.None) {
+            Napier.e { "Biometric method not set, whilst trying to use it" }
+            flowOf(
+                AuthenticationResult.BiometricResult.BiometricError(
+                    error = "Biometric method unavailable",
+                    errorCode = BiometricPrompt.ERROR_NO_BIOMETRICS
+                )
+            )
+        } else {
+            biometricPromptLauncher(
+                promptInfo = promptInfo,
+                biometricPromptBuilder = biometricPromptBuilder
+            )
+                .flatMapConcat { biometricResult: BiometricResult ->
+                    when (biometricResult) {
+                        BiometricSuccess -> {
+                            authenticationUseCase.authenticateWithSecureElement(id, scope)
+                                .map { result: AuthenticationState ->
+                                    when (result) {
+                                        AuthenticationState.AuthenticationFlowFinished -> IdpCommunicationSuccess
+                                        AuthenticationState.AuthenticationFlowInitialized -> IdpCommunicationStarted
+                                        AuthenticationState.IDPCommunicationFinished -> IdpCommunicationUpdated
+                                        AuthenticationState.IDPCommunicationAltAuthNotSuccessful -> AuthenticationNotSuccessful
+                                        AuthenticationState.IDPCommunicationFailed -> CommunicationFailure
+                                        AuthenticationState.IDPCommunicationInvalidCertificate -> InvalidCertificate
+                                        AuthenticationState.IDPCommunicationInvalidOCSPResponseOfHealthCardCertificate -> InvalidOCSP
+                                        AuthenticationState.SecureElementCryptographyFailed -> SecureElementFailure
+                                        AuthenticationState.UserNotAuthenticated -> UserNotAuthenticated
+                                        else -> IllegalStateError(result) // should never happen
+                                    }
                                 }
-                            }
-                    }
+                        }
 
-                    else -> {
-                        Napier.d { "Biometric authentication not success $biometricResult" }
-                        flowOf(biometricResult)
+                        else -> {
+                            Napier.d { "Biometric authentication not success $biometricResult" }
+                            flowOf(biometricResult)
+                        }
                     }
                 }
-            }
+        }
     }
 
     override fun removeAuthentication(id: ProfileIdentifier) {
@@ -153,7 +164,8 @@ fun rememberBiometricAuthenticator(): BiometricAuthenticator {
             authenticationUseCase = authenticationUseCase,
             removeAuthenticationUseCase = removeAuthenticationUseCase,
             promptInfo = promptInfo,
-            biometricPromptBuilder = biometricPromptBuilder
+            biometricPromptBuilder = biometricPromptBuilder,
+            biometricMethod = biometricMethod.value
         )
     }
 }

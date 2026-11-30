@@ -24,11 +24,11 @@ package de.gematik.ti.erp.app.pharmacy.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -41,6 +41,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,8 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,6 +61,8 @@ import de.gematik.ti.erp.app.eurezept.mapper.countryCodeToFlag
 import de.gematik.ti.erp.app.eurezept.mapper.countryCodeToName
 import de.gematik.ti.erp.app.redeem.ui.screens.ValidationResult
 import de.gematik.ti.erp.app.theme.AppTheme
+import de.gematik.ti.erp.app.theme.PaddingDefaults
+import de.gematik.ti.erp.app.theme.SizeDefaults
 import de.gematik.ti.erp.app.utils.compose.ErezeptOutlineText
 import de.gematik.ti.erp.app.utils.compose.InputField
 import de.gematik.ti.erp.app.utils.compose.scrollOnFocus
@@ -68,7 +74,8 @@ fun LazyListScope.phoneNumberInputField(
     selectedCallingCode: CountryCallingCode = CountryCallingCode("DE", countryCodeToName("DE"), 49, "🇩🇪"),
     onCallingCodeClick: () -> Unit = {},
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_1") {
         InputField(
@@ -83,7 +90,9 @@ fun LazyListScope.phoneNumberInputField(
             onSubmit = onSubmit,
             label = {
                 Text(
-                    stringResource(R.string.edit_shipping_contact_phone)
+                    stringResource(
+                        if (isRequired) R.string.edit_shipping_contact_phone else R.string.edit_shipping_contact_phone_optional
+                    )
                 )
             },
             isError = validationResult.isEmpty || validationResult.isInvalid,
@@ -102,14 +111,14 @@ fun LazyListScope.phoneNumberInputField(
                     else -> null
                 }
             },
-            keyBoardType = KeyboardType.Phone,
+            keyBoardType = KeyboardType.Number,
             leadingIcon = {
                 Row(
                     modifier = Modifier
                         .clickable(role = Role.Button, onClick = onCallingCodeClick)
-                        .padding(start = 12.dp, end = 4.dp),
+                        .padding(start = PaddingDefaults.ShortMedium, end = PaddingDefaults.Tiny),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(SizeDefaults.half)
                 ) {
                     Text(
                         text = selectedCallingCode.flagEmoji,
@@ -128,9 +137,9 @@ fun LazyListScope.phoneNumberInputField(
                     )
                     Box(
                         modifier = Modifier
-                            .padding(start = 4.dp)
-                            .height(24.dp)
-                            .width(1.dp)
+                            .padding(start = PaddingDefaults.Tiny)
+                            .height(SizeDefaults.triple)
+                            .width(SizeDefaults.eighth)
                             .background(AppTheme.colors.neutral400)
                     )
                 }
@@ -144,7 +153,8 @@ fun LazyListScope.mailInputField(
     value: String,
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_2") {
         InputField(
@@ -159,7 +169,9 @@ fun LazyListScope.mailInputField(
             onSubmit = onSubmit,
             label = {
                 Text(
-                    stringResource(R.string.edit_shipping_contact_mail)
+                    stringResource(
+                        if (isRequired) R.string.edit_shipping_contact_mail else R.string.edit_shipping_contact_mail_optional
+                    )
                 )
             },
             errorText = {
@@ -189,7 +201,8 @@ fun LazyListScope.firstNameInputField(
     value: String,
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_FirstName") {
         InputField(
@@ -201,7 +214,13 @@ fun LazyListScope.firstNameInputField(
             value = value,
             onValueChange = onValueChange,
             onSubmit = onSubmit,
-            label = { Text(stringResource(R.string.edit_shipping_contact_first_name)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (isRequired) R.string.edit_shipping_contact_first_name else R.string.edit_shipping_contact_first_name_optional
+                    )
+                )
+            },
             isError = validationResult.isEmpty || validationResult.isInvalid,
             errorText = {
                 when {
@@ -228,7 +247,8 @@ fun LazyListScope.lastNameInputField(
     value: String,
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_LastName") {
         InputField(
@@ -240,7 +260,13 @@ fun LazyListScope.lastNameInputField(
             value = value,
             onValueChange = onValueChange,
             onSubmit = onSubmit,
-            label = { Text(stringResource(R.string.edit_shipping_contact_last_name)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (isRequired) R.string.edit_shipping_contact_last_name else R.string.edit_shipping_contact_last_name_optional
+                    )
+                )
+            },
             isError = validationResult.isEmpty || validationResult.isInvalid,
             errorText = {
                 when {
@@ -262,63 +288,31 @@ fun LazyListScope.lastNameInputField(
 }
 
 @Suppress("MagicNumber")
-fun LazyListScope.nameInputField(
-    listState: LazyListState,
-    value: String,
-    validationResult: ValidationResult,
-    onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
-) {
-    item(key = "InputField_3") {
-        InputField(
-            modifier = Modifier
-                .scrollOnFocus(3, listState)
-                .fillParentMaxWidth().semantics() {
-                    contentType = ContentType.PersonFullName
-                },
-            value = value,
-            onValueChange = onValueChange,
-            onSubmit = onSubmit,
-            label = { Text(stringResource(R.string.edit_shipping_contact_name)) },
-            isError = validationResult.isEmpty || validationResult.isInvalid,
-            errorText = {
-                when {
-                    validationResult.isEmpty -> Text(
-                        stringResource(R.string.edit_shipping_contact_empty_name),
-                        color = AppTheme.colors.red700,
-                        style = AppTheme.typography.caption1
-                    )
-                    validationResult.isInvalid -> Text(
-                        stringResource(R.string.edit_shipping_contact_invalid_name),
-                        color = AppTheme.colors.red700,
-                        style = AppTheme.typography.caption1
-                    )
-                    else -> null
-                }
-            }
-        )
-    }
-}
-
-@Suppress("MagicNumber")
 fun LazyListScope.streetAndNumberInputField(
     listState: LazyListState,
     value: String,
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
-    item(key = "InputField_4") {
+    item(key = "InputField_5") {
         InputField(
             modifier = Modifier
-                .scrollOnFocus(4, listState)
+                .scrollOnFocus(5, listState)
                 .fillParentMaxWidth().semantics() {
                     contentType = ContentType.AddressStreet
                 },
             value = value,
             onValueChange = onValueChange,
             onSubmit = onSubmit,
-            label = { Text(stringResource(R.string.edit_shipping_contact_title_line1)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (isRequired) R.string.edit_shipping_contact_title_line1 else R.string.edit_shipping_contact_title_line1_optional
+                    )
+                )
+            },
             isError = validationResult.isEmpty || validationResult.isInvalid,
             errorText = {
                 when {
@@ -340,47 +334,13 @@ fun LazyListScope.streetAndNumberInputField(
 }
 
 @Suppress("MagicNumber")
-fun LazyListScope.addressSupplementInputField(
-    listState: LazyListState,
-    value: String,
-    validationResult: ValidationResult,
-    onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
-) {
-    item(key = "InputField_5") {
-        InputField(
-            modifier = Modifier
-                .scrollOnFocus(5, listState)
-                .fillParentMaxWidth().semantics() {
-                    contentType = ContentType.AddressAuxiliaryDetails
-                },
-            value = value,
-            onValueChange = onValueChange,
-            onSubmit = onSubmit,
-            label = { Text(stringResource(R.string.edit_shipping_contact_line2)) },
-            isError = validationResult.isInvalid,
-            errorText = {
-                when {
-                    validationResult.isEmpty -> null
-                    validationResult.isInvalid -> Text(
-                        stringResource(R.string.edit_shipping_contact_invalid_line2),
-                        color = AppTheme.colors.red700,
-                        style = AppTheme.typography.caption1
-                    )
-                    else -> null
-                }
-            }
-        )
-    }
-}
-
-@Suppress("MagicNumber")
 fun LazyListScope.postalCodeInputField(
     listState: LazyListState,
     value: String,
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_6") {
         InputField(
@@ -392,7 +352,13 @@ fun LazyListScope.postalCodeInputField(
             value = value,
             onValueChange = onValueChange,
             onSubmit = onSubmit,
-            label = { Text(stringResource(R.string.edit_shipping_contact_postal_code)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (isRequired) R.string.edit_shipping_contact_postal_code else R.string.edit_shipping_contact_postal_code_optional
+                    )
+                )
+            },
             isError = validationResult.isEmpty || validationResult.isInvalid,
             errorText = {
                 when {
@@ -420,7 +386,8 @@ fun LazyListScope.cityInputField(
     value: String,
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_7") {
         InputField(
@@ -432,7 +399,13 @@ fun LazyListScope.cityInputField(
             value = value,
             onValueChange = onValueChange,
             onSubmit = onSubmit,
-            label = { Text(stringResource(R.string.edit_shipping_contact_city)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (isRequired) R.string.edit_shipping_contact_city else R.string.edit_shipping_contact_city_optional
+                    )
+                )
+            },
             isError = validationResult.isEmpty || validationResult.isInvalid,
             errorText = {
                 when {
@@ -453,6 +426,7 @@ fun LazyListScope.cityInputField(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("MagicNumber")
 fun LazyListScope.countryInputField(
     listState: LazyListState,
@@ -460,7 +434,8 @@ fun LazyListScope.countryInputField(
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
     onSubmit: (String) -> Unit = {},
-    onClick: (() -> Unit)? = null
+    onClick: () -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_Country") {
         val displayValue = remember(value) {
@@ -476,75 +451,34 @@ fun LazyListScope.countryInputField(
                 }
             }
         }
-        val isError = validationResult.isEmpty || validationResult.isInvalid
-
-        Box(modifier = Modifier.fillParentMaxWidth()) {
+        ExposedDropdownMenuBox(
+            expanded = false,
+            onExpandedChange = { onClick() },
+            modifier = Modifier.fillParentMaxWidth()
+        ) {
             ErezeptOutlineText(
                 modifier = Modifier
-                    .scrollOnFocus(9, listState)
-                    .fillParentMaxWidth()
+                    .menuAnchor()
+                    .scrollOnFocus(8, listState)
+                    .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .semantics {
+                        role = Role.Button
                         contentType = ContentType.AddressCountry
                     },
-                value = if (onClick != null) displayValue else value,
+                value = displayValue,
                 onValueChange = { onValueChange(it.uppercase().take(2)) },
-                readOnly = onClick != null,
+                readOnly = true,
                 singleLine = true,
-                label = { Text(stringResource(R.string.edit_shipping_contact_country)) },
-                isError = isError,
-                trailingIcon = if (onClick != null) null else {
-                    {
-                        if (value.isNotBlank()) {
-                            IconButton(onClick = { onValueChange("") }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.a11y_deleted_text),
-                                    tint = AppTheme.colors.neutral600
-                                )
-                            }
-                        } else {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = AppTheme.colors.neutral600
-                            )
-                        }
-                    }
-                },
-                supportingText = {
-                    if (isError) {
-                        when {
-                            validationResult.isEmpty -> Text(
-                                stringResource(R.string.edit_shipping_contact_empty_country),
-                                color = AppTheme.colors.red700,
-                                style = AppTheme.typography.caption1
-                            )
-                            validationResult.isInvalid -> Text(
-                                stringResource(R.string.edit_shipping_contact_invalid_country),
-                                color = AppTheme.colors.red700,
-                                style = AppTheme.typography.caption1
-                            )
-                        }
-                    }
-                }
-            )
-            if (onClick != null) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onClick
+                label = {
+                    Text(
+                        stringResource(
+                            if (isRequired) R.string.edit_shipping_contact_country else R.string.edit_shipping_contact_country_optional
                         )
-                )
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                    )
+                },
+                isError = validationResult.isEmpty || validationResult.isInvalid,
+                trailingIcon = {
                     if (value.isNotBlank()) {
                         IconButton(onClick = { onValueChange("") }) {
                             Icon(
@@ -555,14 +489,28 @@ fun LazyListScope.countryInputField(
                         }
                     } else {
                         Icon(
-                            modifier = Modifier.padding(end = 12.dp),
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                             tint = AppTheme.colors.neutral600
                         )
                     }
+                },
+                supportingText = {
+                    when {
+                        validationResult.isEmpty -> Text(
+                            stringResource(R.string.edit_shipping_contact_empty_country),
+                            color = AppTheme.colors.red700,
+                            style = AppTheme.typography.caption1
+                        )
+                        validationResult.isInvalid -> Text(
+                            stringResource(R.string.edit_shipping_contact_invalid_country),
+                            color = AppTheme.colors.red700,
+                            style = AppTheme.typography.caption1
+                        )
+                        else -> null
+                    }
                 }
-            }
+            )
         }
     }
 }
@@ -573,7 +521,8 @@ fun LazyListScope.deliveryInformationInputField(
     value: String,
     validationResult: ValidationResult,
     onValueChange: (String) -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String) -> Unit,
+    isRequired: Boolean
 ) {
     item(key = "InputField_8") {
         InputField(
@@ -584,7 +533,17 @@ fun LazyListScope.deliveryInformationInputField(
             onValueChange = onValueChange,
             onSubmit = onSubmit,
             singleLine = false,
-            label = { Text(stringResource(R.string.edit_shipping_contact_delivery_information)) },
+            label = {
+                Text(
+                    stringResource(
+                        if (isRequired) {
+                            R.string.edit_shipping_contact_delivery_information
+                        } else {
+                            R.string.edit_shipping_contact_delivery_information_optional
+                        }
+                    )
+                )
+            },
             isError = validationResult.isInvalid,
             errorText = {
                 when {

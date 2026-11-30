@@ -408,7 +408,6 @@ class RedeemPrescriptionListControllerTest {
         private val contact = ShippingInfoErpModel(
             name = "contact-name",
             street = "contact-line1",
-            addressDetail = "contact-line2",
             zip = "contact-postal-code",
             city = "contact-city",
             phone = "contact-telephone-number",

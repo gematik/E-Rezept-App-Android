@@ -886,6 +886,93 @@ class DemoModeDataSource(
             }
         }
 
+        private const val FOLLOW_UP_REPLY_ID = "demo-follow-up"
+
+        /** The pharmacy's follow-ups to an order, one is added with every download (pull to refresh). */
+        private val followUpReplyPayloads = listOf(
+            """
+                {
+                    "version": 3,
+                    "communicationType": "text",
+                    "transactionID": "tx-follow-up-1",
+                    "text": "Vielen Dank für Ihre Bestellung! Wir prüfen gerade, ob alle Medikamente vorrätig sind."
+                }
+            """,
+            """
+                {
+                    "version": 3,
+                    "communicationType": "reservationStatus",
+                    "transactionID": "tx-follow-up-2",
+                    "readyForCollection": "sameDay"
+                }
+            """,
+            """
+                {
+                    "version": 3,
+                    "communicationType": "text",
+                    "transactionID": "tx-follow-up-3",
+                    "text": "Gute Nachrichten: Ihre Medikamente sind eingetroffen und liegen für Sie bereit."
+                }
+            """,
+            """
+                {
+                    "version": 3,
+                    "communicationType": "pickUpCodeHR",
+                    "transactionID": "tx-follow-up-4",
+                    "pickupCodeHR": "HR-2718",
+                    "text": "Ihr Abholcode lautet HR-2718. Bitte nennen Sie ihn an der Kasse."
+                }
+            """,
+            """
+                {
+                    "version": 3,
+                    "communicationType": "paymentInfo",
+                    "transactionID": "tx-follow-up-5",
+                    "totalAmount": 500,
+                    "paymentMethods": [
+                        { "method": "Online", "url": "https://github.com/gematik/E-Rezept-App-Android" }
+                    ],
+                    "text": "Zuzahlung: 5,00 €. Sie können vor Ort oder online bezahlen."
+                }
+            """,
+            """
+                {
+                    "version": 3,
+                    "communicationType": "text",
+                    "transactionID": "tx-follow-up-6",
+                    "text": "Schön, dass Sie da waren! Gute Besserung wünscht Ihr Team der Demo-Apotheke."
+                }
+            """
+        ).map { it.trimIndent() }
+
+        fun isFollowUpReply(communication: DemoModeProfileLinkedCommunication, orderId: String) =
+            communication.orderId == orderId && communication.communicationId.startsWith("$orderId-$FOLLOW_UP_REPLY_ID-")
+
+        /**
+         * The follow-up reply number [index] (starting at 0) of the pharmacy to the order of [request],
+         * or null when all follow-ups were sent.
+         */
+        fun followUpReplyCommunication(
+            request: DemoModeProfileLinkedCommunication,
+            index: Int,
+            sentOn: Instant = Clock.System.now()
+        ): DemoModeProfileLinkedCommunication? =
+            followUpReplyPayloads.getOrNull(index)?.let { payload ->
+                DemoModeProfileLinkedCommunication(
+                    profileId = request.profileId,
+                    taskId = request.taskId,
+                    communicationId = "${request.orderId}-$FOLLOW_UP_REPLY_ID-$index",
+                    sentOn = sentOn,
+                    sender = request.sender,
+                    consumed = false,
+                    profile = ErxCommunicationReply,
+                    orderId = request.orderId,
+                    payload = payload,
+                    recipient = "Erika Mustermann",
+                    pharmacyName = request.pharmacyName ?: "Gematik Demo-Apotheke"
+                )
+            }
+
         fun requestCommunication(
             profileId: String,
             taskId: String,

@@ -115,6 +115,10 @@ class DefaultPharmacyRepository(
         pharmacyLocalDataSource.markPharmacyAsOftenUsed(pharmacy)
     }
 
+    override suspend fun updatePharmacyData(pharmacy: PharmacyErpModel) {
+        pharmacyLocalDataSource.updatePharmacyData(pharmacy)
+    }
+
     override suspend fun deleteOverviewPharmacy(overviewPharmacy: PharmacyErpModel) {
         // User intends to remove OftenUsed flag; demark or delete depending on current Favorite flag
         pharmacyLocalDataSource.deleteOftenUsedPharmacy(overviewPharmacy.telematikId)

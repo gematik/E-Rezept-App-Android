@@ -45,12 +45,13 @@ import de.gematik.ti.erp.app.pharmacy.usecase.GetOrderStateUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPharmaciesUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPharmacyByTelematikIdUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.GetPreviewMapCoordinatesUseCase
-import de.gematik.ti.erp.app.pharmacy.usecase.GetShippingContactValidationUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.IsPharmacyFavoriteUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.PharmacyMapsUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.PharmacySearchUseCase
+import de.gematik.ti.erp.app.pharmacy.usecase.ObserveShippingContactUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.SaveShippingContactUseCase
 import de.gematik.ti.erp.app.pharmacy.usecase.SetPreviewMapCoordinatesUseCase
+import de.gematik.ti.erp.app.pharmacy.usecase.UpdatePharmacyDataUseCase
 import de.gematik.ti.erp.app.redeem.repository.datasource.DefaultRedeemLocalDataSource
 import de.gematik.ti.erp.app.redeem.repository.datasource.RedeemLocalDataSource
 import de.gematik.ti.erp.app.shared.usecase.GetLocationUseCase
@@ -70,7 +71,6 @@ val pharmacyModule = DI.Module("pharmacyModule", allowSilentOverride = true) {
             instance()
         )
     }
-    bindProvider { GetShippingContactValidationUseCase() }
     bindProvider { PharmacyMapsUseCase(instance(), instance()) }
     bindProvider { PharmacySearchUseCase(instance(), instance()) }
     bindProvider { GetPharmaciesUseCase(instance()) }
@@ -81,8 +81,10 @@ val pharmacyModule = DI.Module("pharmacyModule", allowSilentOverride = true) {
     bindProvider { IsPharmacyFavoriteUseCase(instance()) }
     bindProvider { ChangePharmacyFavoriteStateUseCase(instance()) }
     bindProvider { SaveShippingContactUseCase(instance()) }
+    bindProvider { ObserveShippingContactUseCase(instance()) }
     bindProvider { GetPharmacyByTelematikIdUseCase(instance()) }
     bindProvider { DeleteOverviewPharmacyUseCase(instance()) }
+    bindProvider { UpdatePharmacyDataUseCase(instance()) }
     bindProvider<PharmacyMap> { GooglePharmacyMap() }
 }
 

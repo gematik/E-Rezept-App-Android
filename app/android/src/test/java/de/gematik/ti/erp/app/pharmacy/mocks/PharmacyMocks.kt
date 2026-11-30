@@ -86,7 +86,6 @@ internal val MOCK_ACTIVE_PROFILE = ProfileErpModel(
 internal val MOCK_SHIPPING_CONTACT = ShippingInfoErpModel(
     name = "Max Mustermann",
     street = "Musterstraße 1",
-    addressDetail = "",
     zip = "12345",
     city = "Musterstadt",
     phone = "0123456789",

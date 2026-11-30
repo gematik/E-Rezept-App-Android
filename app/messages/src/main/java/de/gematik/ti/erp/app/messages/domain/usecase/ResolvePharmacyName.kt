@@ -25,6 +25,8 @@ package de.gematik.ti.erp.app.messages.domain.usecase
 import de.gematik.ti.erp.app.messages.repository.CommunicationRepository
 import de.gematik.ti.erp.app.pharmacy.repository.PharmacyRepository
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Resolves the display name of the pharmacy identified by [telematikId] for a given
@@ -46,22 +48,62 @@ internal suspend fun resolvePharmacyName(
     communicationRepository: CommunicationRepository,
     communicationId: String,
     telematikId: String
+): String? =
+    findPharmacyName(pharmacyRepository, telematikId)?.also { name ->
+        try {
+            communicationRepository.updatePharmacyName(communicationId, name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Napier.e { "error on saving pharmacy name for $telematikId: ${e.message}" }
+        }
+    }
+
+/**
+ * Resolves pharmacy names like [resolvePharmacyName] and remembers the result per telematik id. A failed lookup is
+ * not persisted, so without this it would be repeated every time the observed communications emit again, e.g. when
+ * the messages of an order are marked as read.
+ */
+internal class CachingPharmacyNameResolver(
+    private val pharmacyRepository: PharmacyRepository,
+    private val communicationRepository: CommunicationRepository
+) {
+    // A failed lookup is kept as an empty name
+    private val pharmacyNames = ConcurrentHashMap<String, String>()
+
+    suspend fun resolve(communicationId: String, telematikId: String): String? {
+        val name = pharmacyNames[telematikId]
+            ?: resolvePharmacyName(
+                pharmacyRepository = pharmacyRepository,
+                communicationRepository = communicationRepository,
+                communicationId = communicationId,
+                telematikId = telematikId
+            ).orEmpty().also { pharmacyNames[telematikId] = it }
+        return name.ifEmpty { null }
+    }
+}
+
+/**
+ * Looks up the display name of the pharmacy identified by [telematikId] like [resolvePharmacyName], without
+ * persisting it. Used where writing to the communications would re-trigger the observing flow.
+ *
+ * Returns `null` if the pharmacy name could not be resolved from either source.
+ */
+internal suspend fun findPharmacyName(
+    pharmacyRepository: PharmacyRepository,
+    telematikId: String
 ): String? {
     if (telematikId.isBlank()) return null
 
     return try {
-        val resolvedName = pharmacyRepository.findLocalPharmacyByTelematikId(telematikId)?.name
+        pharmacyRepository.findLocalPharmacyByTelematikId(telematikId)?.name
             ?: pharmacyRepository.searchPharmacyByTelematikId(telematikId)
                 .getOrNull()
                 ?.entries
                 ?.firstOrNull()
                 ?.name
-
-        resolvedName?.let { name ->
-            communicationRepository.updatePharmacyName(communicationId, name)
-        }
-
-        resolvedName
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Throwable) {
         Napier.e { "error on resolving pharmacy name for $telematikId: ${e.message}" }
         null

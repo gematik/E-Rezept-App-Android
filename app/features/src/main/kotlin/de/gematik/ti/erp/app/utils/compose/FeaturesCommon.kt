@@ -30,13 +30,13 @@ import android.content.Intent
 import android.net.Uri
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -55,14 +55,13 @@ import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -482,11 +481,11 @@ fun InputField(
     isError: Boolean = false,
     errorText: @Composable (() -> Unit)? = null,
     singleLine: Boolean = true,
+    readOnly: Boolean = false,
     keyBoardType: KeyboardType? = null,
     leadingIcon: @Composable (() -> Unit)? = null
 ) {
-    val initialValue = rememberSaveable { value }
-    val undoDescription = stringResource(R.string.onb_undo_description)
+    val clearDescription = stringResource(R.string.a11y_deleted_text)
     Column {
         ErezeptOutlineText(
             value = value,
@@ -512,22 +511,21 @@ fun InputField(
                 }
             },
             label = label,
+            readOnly = readOnly,
             shape = RoundedCornerShape(8.dp),
             colors = colors,
             isError = isError,
             leadingIcon = leadingIcon,
-            trailingIcon = if (initialValue != value) {
-                {
+            trailingIcon = {
+                AnimatedVisibility(value.isNotBlank()) {
                     IconButton(
                         modifier = Modifier
-                            .semantics { contentDescription = undoDescription },
-                        onClick = { onValueChange(initialValue) }
+                            .semantics { contentDescription = clearDescription },
+                        onClick = { onValueChange("") }
                     ) {
-                        Icon(Icons.Rounded.Close, null)
+                        Icon(Icons.Default.Close, null)
                     }
                 }
-            } else {
-                null
             },
             supportingText = {
                 if (isError) {
@@ -566,18 +564,6 @@ fun dateWithIntroductionString(@StringRes id: Int, instant: Instant): String {
     return remember { combinedString }
 }
 
-/**
- * Shows the given content if != null labeled with a description as described in Figma for ProfileScreen.
- */
-@Composable
-fun LabeledText(description: String, content: String?) {
-    if (content != null) {
-        Text(content, style = AppTheme.typography.body1)
-        Text(description, style = AppTheme.typography.body2l)
-        SpacerMedium()
-    }
-}
-
 @Composable
 fun HealthPortalLink(
     modifier: Modifier
@@ -604,18 +590,6 @@ fun HealthPortalLink(
                     }
             },
             modifier = Modifier.align(Alignment.End)
-        )
-    }
-}
-
-@Composable
-fun rememberContentPadding(innerPadding: PaddingValues) = remember(innerPadding) {
-    derivedStateOf {
-        PaddingValues(
-            top = PaddingDefaults.Medium,
-            bottom = PaddingDefaults.Medium + innerPadding.calculateBottomPadding(),
-            start = PaddingDefaults.Medium,
-            end = PaddingDefaults.Medium
         )
     }
 }

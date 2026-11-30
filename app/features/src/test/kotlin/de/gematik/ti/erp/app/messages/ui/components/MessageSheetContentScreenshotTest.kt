@@ -38,4 +38,18 @@ class MessageSheetContentScreenshotTest(config: ScreenshotConfig) : BaseComponen
             }
         }
     }
+
+    @Test
+    fun pickUpCodeSheetContentScreenshotTest() {
+        paparazzi.snapshot("pickup_code_sheet_content") {
+            MessageBottomSheetScreenPickUpCodeContentPreview()
+        }
+    }
+
+    @Test
+    fun linkSheetContentScreenshotTest() {
+        paparazzi.snapshot("link_sheet_content") {
+            MessageBottomSheetScreenLinkContentPreview()
+        }
+    }
 }

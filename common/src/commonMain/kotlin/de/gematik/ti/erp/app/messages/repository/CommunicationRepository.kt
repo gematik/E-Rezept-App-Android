@@ -22,25 +22,16 @@
 
 package de.gematik.ti.erp.app.messages.repository
 
-import de.gematik.ti.erp.app.api.ResourcePaging
 import de.gematik.ti.erp.app.communication.model.CommunicationErpModel
 import de.gematik.ti.erp.app.profile.model.ProfileErpModel
 import de.gematik.ti.erp.app.profile.repository.ProfileIdentifier
 import de.gematik.ti.erp.app.task.model.TaskErpModel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.datetime.Instant
 
 @Suppress("TooManyFunctions")
 interface CommunicationRepository {
 
     suspend fun downloadCommunications(profileId: ProfileIdentifier): Result<Unit>
-    suspend fun downloadResource(
-        profileId: ProfileIdentifier,
-        timestamp: String?,
-        count: Int?
-    ): Result<ResourcePaging.ResourceResult<Unit>>
-
-    suspend fun syncedUpTo(profileId: ProfileIdentifier): Instant?
     fun loadSyncedByTaskId(taskId: String): Flow<TaskErpModel.Synced.Prescription?>
     fun loadScannedByTaskId(taskId: String): Flow<TaskErpModel.Scanned?>
 
@@ -62,6 +53,9 @@ interface CommunicationRepository {
     fun profileByOrderId(orderId: String): Flow<ProfileErpModel>
     fun profileByTaskId(taskId: String): Flow<ProfileErpModel>
     suspend fun setCommunicationStatus(communicationId: String, consumed: Boolean)
+
+    // Marks the dispense requests of the order and every reply to its tasks as read
+    suspend fun markOrderAsRead(orderId: String)
     suspend fun updatePharmacyName(communicationId: String, pharmacyName: String)
     suspend fun saveLocalCommunication(taskId: String, pharmacyId: String, transactionId: String)
     suspend fun saveCommunications(communicationModels: List<CommunicationErpModel>): Int

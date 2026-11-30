@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.firebase.convention)
     alias(libs.plugins.module.names)
     alias(libs.plugins.dependency.overrides)
+    alias(libs.plugins.android.application)
 }
 
 
@@ -179,6 +180,7 @@ dependencies {
     implementation(project(namesPlugin.multiplatform))
     implementation(project(namesPlugin.database))
     implementation(project(namesPlugin.pushNotifications))
+    implementation(project(namesPlugin.pkv))
     androidTestImplementation(project(namesPlugin.testActions))
     androidTestImplementation(project(namesPlugin.testTags))
     testImplementation(project(namesPlugin.multiplatform))

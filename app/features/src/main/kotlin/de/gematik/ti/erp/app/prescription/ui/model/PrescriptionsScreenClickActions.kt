@@ -30,7 +30,6 @@ data class PrescriptionsScreenContentClickAction(
     val onClickAvatar: (ProfileErpModel) -> Unit,
     val onClickArchive: () -> Unit,
     val onClickPrescription: (String, Boolean, Boolean) -> Unit,
-    val onChooseAuthenticationMethod: (ProfileErpModel) -> Unit,
     val onClickRedeem: () -> Unit,
     val onClickRefresh: () -> Unit
 )

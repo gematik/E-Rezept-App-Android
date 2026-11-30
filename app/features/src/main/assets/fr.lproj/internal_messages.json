@@ -82,5 +82,11 @@
         "text": "**🗞️ Notifications push disponibles**\nIl est désormais possible de recevoir des notifications push pour divers événements, notamment les nouvelles ordonnances électroniques, les changements de statut des ordonnances électroniques exécutées ou les messages de la pharmacie.",
         "timestamp": "2026-09-21T08:00:00.000Z",
         "version": "1.40"
+    },
+    {
+        "id": "16",
+        "text": "**✉️ Messages étendus**\nLe système de messagerie a été considérablement enrichi et rendu plus convivial. Les pharmacies peuvent désormais signaler la disponibilité d'une ordonnance électronique. Elles peuvent également envoyer des messages directs, des informations de livraison en temps réel et les options de paiement.",
+        "timestamp": "2026-11-09T08:00:00.000Z",
+        "version": "1.41.0"
     }
 ]

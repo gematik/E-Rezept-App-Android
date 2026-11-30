@@ -54,7 +54,7 @@ fun OrderUseCaseData.Message.getReplyMessageDescription(): Pair<ReplyMessageType
             content
                 ?.takeIf { it.isNotEmpty() }
                 ?.let { ReplyMessageType.Text to it }
-                ?: (ReplyMessageType.Generated to stringResource(R.string.order_pickup_general_message))
+                ?: (ReplyMessageType.Generated to stringResource(R.string.orders_code_title))
         },
         onLinkWithMessage = { ReplyMessageType.Text to content.orEmpty() },
         onLinkOnly = { ReplyMessageType.Generated to stringResource(R.string.order_message_link) },

@@ -268,6 +268,17 @@ internal class CommunicationLocalDataSourceV1(
         }
     }
 
+    override suspend fun markOrderAsRead(orderId: String) {
+        realm.write<Unit> {
+            query<CommunicationEntityV1>("consumed == false && orderId = $0", orderId).find()
+                .filter {
+                    it._profile == CommunicationProfileV1.ErxCommunicationDispReq.toString() ||
+                        it._profile == CommunicationProfileV1.ErxCommunicationReply.toString()
+                }
+                .forEach { it.consumed = true }
+        }
+    }
+
     override suspend fun updatePharmacyName(communicationId: String, pharmacyName: String) {
         realm.write<Unit> {
             queryFirst<CommunicationEntityV1>("communicationId = $0", communicationId)?.apply {

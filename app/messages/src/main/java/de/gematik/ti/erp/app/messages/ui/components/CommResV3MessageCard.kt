@@ -24,8 +24,6 @@
 
 package de.gematik.ti.erp.app.messages.ui.components
 
-import de.gematik.ti.erp.app.message.MessageActionButton
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,6 +32,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -70,6 +69,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.gematik.ti.erp.app.core.R
+import de.gematik.ti.erp.app.message.MessageActionButton
 import de.gematik.ti.erp.app.preview.LightDarkPreview
 import de.gematik.ti.erp.app.preview.PreviewTheme
 import de.gematik.ti.erp.app.task.model.TaskErpModel
@@ -224,6 +224,7 @@ private fun ColumnScope.MessageCardMainSection(
             color = AppTheme.colors.neutral700,
             textAlign = TextAlign.Center
         )
+        SpacerTiny()
     }
     Text(
         text = title,
@@ -231,7 +232,7 @@ private fun ColumnScope.MessageCardMainSection(
         color = AppTheme.colors.neutral900,
         textAlign = TextAlign.Center
     )
-
+    SpacerTiny()
     content()
 }
 
@@ -266,6 +267,7 @@ internal fun CommResV3ReceivedMessageBubbleCard(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
+    messageActionContent: (@Composable ColumnScope.() -> Unit)? = null,
     affectedPrescriptionsContent: (ColumnScope.() -> Unit)?
 ) {
     Card(
@@ -299,6 +301,9 @@ internal fun CommResV3ReceivedMessageBubbleCard(
                 style = MaterialTheme.typography.body1,
                 color = AppTheme.colors.neutral999
             )
+
+            // e.g. the translate chip, shown within the bubble right below the message it belongs to
+            messageActionContent?.invoke(this)
 
             affectedPrescriptionsContent?.let {
                 SpacerMedium()
@@ -357,7 +362,7 @@ internal fun CommResV3TextContent(
 ) {
     Text(
         text = text,
-        style = AppTheme.typography.body2l,
+        style = AppTheme.typography.caption1,
         color = AppTheme.colors.neutral700,
         textAlign = TextAlign.Start,
         modifier = Modifier.fillMaxWidth()
@@ -413,34 +418,47 @@ internal fun CommResV3DeliveryContent(
 
 @Composable
 internal fun CommResV3PaymentContent(
+    description: String,
     title: String? = null,
     details: String
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(SizeDefaults.double))
-            .background(AppTheme.colors.neutral100)
-            .padding(horizontal = PaddingDefaults.Medium, vertical = PaddingDefaults.Medium),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(PaddingDefaults.Medium)
     ) {
-        title?.let {
+        Text(
+            text = description,
+            style = AppTheme.typography.caption1,
+            color = AppTheme.colors.neutral700,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(SizeDefaults.double))
+                .background(AppTheme.colors.neutral100)
+                .padding(horizontal = PaddingDefaults.Medium, vertical = PaddingDefaults.Medium),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            title?.let {
+                Text(
+                    text = it,
+                    style = AppTheme.typography.caption1,
+                    color = AppTheme.colors.neutral700,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SpacerTiny()
+            }
             Text(
-                text = it,
-                style = AppTheme.typography.caption1,
-                color = AppTheme.colors.neutral700,
+                text = details,
+                style = AppTheme.typography.subtitle1,
+                color = AppTheme.colors.neutral900,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            SpacerTiny()
         }
-        Text(
-            text = details,
-            style = AppTheme.typography.subtitle1,
-            color = AppTheme.colors.neutral900,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 
@@ -450,14 +468,31 @@ internal fun CommResV3PaymentMethodContent(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(SizeDefaults.oneQuarter)
+        verticalArrangement = Arrangement.spacedBy(PaddingDefaults.Medium)
     ) {
-        paymentMethods.toPaymentMethodRows().forEach { row ->
-            Row(
+        if (paymentMethods.isEmpty()) {
+            Text(
+                text = stringResource(R.string.message_card_payment_method_empty),
+                style = AppTheme.typography.caption1,
+                color = AppTheme.colors.neutral700,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.message_card_payment_method_not_empty),
+                style = AppTheme.typography.caption1,
+                color = AppTheme.colors.neutral700,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SizeDefaults.oneQuarter)
+                horizontalArrangement = Arrangement.spacedBy(SizeDefaults.oneQuarter),
+                verticalArrangement = Arrangement.spacedBy(SizeDefaults.oneQuarter),
+                maxItemsInEachRow = 3
             ) {
-                row.forEach { paymentMethod ->
+                paymentMethods.forEach { paymentMethod ->
                     CommResV3PaymentMethodTile(
                         paymentMethod = paymentMethod,
                         modifier = Modifier.weight(1f)
@@ -560,17 +595,11 @@ private fun PaymentMethodTileMark(paymentMethod: PaymentMethodTile) {
     }
 }
 
-private fun List<PaymentMethodTile>.toPaymentMethodRows(): List<List<PaymentMethodTile>> =
-    when (size) {
-        0 -> emptyList()
-        4 -> listOf(take(2), drop(2))
-        else -> chunked(3)
-    }
-
 // Hint Section Layouts
 @Composable
 internal fun CommResV3HintContent(
-    hint: String
+    hint: String,
+    hintAction: (@Composable () -> Unit)? = null
 ) {
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -586,6 +615,7 @@ internal fun CommResV3HintContent(
             style = AppTheme.typography.body1,
             color = AppTheme.colors.neutral900
         )
+        hintAction?.invoke()
     }
 }
 

@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -70,7 +70,6 @@ class GetExternalInAppMessagesUseCaseTest {
 
     private val dispReqByProfileFlow = MutableStateFlow(listOf(dispReqCommunication))
     private val repliesByProfileFlow = MutableStateFlow(emptyList<de.gematik.ti.erp.app.communication.model.CommunicationErpModel>())
-    private val repliesByTaskFlow = MutableStateFlow(emptyList<de.gematik.ti.erp.app.communication.model.CommunicationErpModel>())
 
     private val useCase = GetExternalInAppMessagesUseCase(
         getMessagesUseCase = GetMessagesUseCase(
@@ -94,36 +93,32 @@ class GetExternalInAppMessagesUseCaseTest {
         every { profileRepository.profiles() } returns flowOf(listOf(API_MOCK_PROFILE))
         every { communicationRepository.loadDispReqCommunicationsByProfileId(API_MOCK_PROFILE.id) } returns dispReqByProfileFlow
         every { communicationRepository.loadRepliedCommunicationsByProfileId(API_MOCK_PROFILE.id) } returns repliesByProfileFlow
-        every { communicationRepository.taskIdsByOrder("order-1") } returns flowOf(listOf(TASK_ID))
         every { communicationRepository.loadSyncedByTaskId(TASK_ID) } returns flowOf(null)
         every { communicationRepository.loadScannedByTaskId(TASK_ID) } returns flowOf(null)
-        every { communicationRepository.hasUnreadDispenseMessage(listOf(TASK_ID), "order-1") } returns flowOf(false)
-        coEvery { communicationRepository.hasUnreadRepliedMessages(listOf(TASK_ID), dispReqCommunication.recipient) } returns flowOf(false)
         every { invoiceRepository.hasUnreadInvoiceMessages(listOf(TASK_ID)) } returns flowOf(false)
         every { invoiceRepository.invoiceByTaskId(TASK_ID) } returns flowOf(null)
-        every { communicationRepository.loadDispReqCommunications("order-1") } returns flowOf(listOf(dispReqCommunication))
-        every { communicationRepository.loadAllRepliedCommunications(listOf(TASK_ID)) } returns repliesByTaskFlow
-        every { communicationRepository.loadDispReqCommunicationsByTaskId(TASK_ID) } returns flowOf(listOf(dispReqCommunication))
         coEvery { pharmacyRepository.findLocalPharmacyByTelematikId(any()) } returns null
         coEvery { pharmacyRepository.searchPharmacyByTelematikId(any()) } returns Result.failure(Exception("not found"))
 
         useCase.invoke().test {
+            advanceUntilIdle()
             assertEquals(InAppMessageStatus.ORDERED, awaitItem().single().orderStatus)
 
-            repliesByTaskFlow.value = listOf(
+            repliesByProfileFlow.value = listOf(
                 communicationDataReply(
                     taskId = TASK_ID,
                     telematikId = dispReqCommunication.recipient,
                     communicationId = "reply-1",
                     date = DATE_3023_12_31
                 ).copy(
+                    orderId = "order-1",
                     payload = CommunicationReplyTextPayloadErpModel(
                         text = "Ihre Bestellung wird bearbeitet"
                     )
                 )
             )
 
-            runCurrent()
+            advanceUntilIdle()
 
             var updatedStatus = awaitItem().single().orderStatus
             if (updatedStatus != InAppMessageStatus.PENDING) {

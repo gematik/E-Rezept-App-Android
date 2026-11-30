@@ -34,4 +34,5 @@ object DebugScreenNavigation {
     object PharmacyVzdSelectionScreen : Routes("PharmacyVzdSelectionScreen")
     object DebugDatabaseEncryption : Routes("DebugDatabaseEncryption")
     object DebugPushNotifications : Routes("DebugPushNotifications")
+    object DebugSsoToken : Routes("DebugSsoToken")
 }

@@ -7,8 +7,6 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import de.gematik.ti.erp.app.plugins.dependencies.overrides
 import de.gematik.ti.erp.app.tasks.generateSchemaMigrationsFile
 import org.jetbrains.kotlin.util.capitalizeDecapitalize.capitalizeAsciiOnly
-import java.io.ByteArrayOutputStream
-
 plugins {
     alias(libs.plugins.base.kmp.library)
     alias(libs.plugins.compose.compiler)
@@ -22,12 +20,10 @@ fun getGitHash(): String {
         return "n/a"
     }
     return try {
-        val stdout = ByteArrayOutputStream()
-        exec {
-            commandLine = listOf("git", "rev-parse", "--short", "HEAD")
-            standardOutput = stdout
-        }
-        stdout.toString().trim()
+        providers.exec {
+            commandLine("git", "rev-parse", "--short", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.map { it.trim() }.getOrElse("n/a")
     } catch (e: Exception) {
         println("Failed to retrieve git hash: ${e.message}")
         "n/a"

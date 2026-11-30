@@ -36,6 +36,7 @@
     <string name="a11y_messages_empty_state">אין הודעות</string>
     <string name="a11y_messages_error_state">שגיאה בטעינת הודעות</string>
     <string name="a11y_messages_loading">ההודעות נטענות</string>
+    <string name="a11y_messages_reveal_medication">הצג תרופה</string>
     <string name="a11y_not_selected">לא נבחר</string>
     <string name="a11y_onboarding_progress_description">עמוד %1$d מתוך %2$d</string>
     <string name="a11y_open_link_submit">פתח קישור באתר חיצוני</string>
@@ -551,8 +552,11 @@
     <string name="edit_shipping_contact_calling_code_search">קידומת בינלאומית או חיפוש מדינה</string>
     <string name="edit_shipping_contact_calling_code_title">בחר קוד מדינה</string>
     <string name="edit_shipping_contact_city">מקום</string>
+    <string name="edit_shipping_contact_city_optional">עיר (אופציונלי)</string>
     <string name="edit_shipping_contact_country">מְדִינָה</string>
+    <string name="edit_shipping_contact_country_optional">מדינה (אופציונלי)</string>
     <string name="edit_shipping_contact_delivery_information">הוראות משלוח (לא חובה)</string>
+    <string name="edit_shipping_contact_delivery_information_optional">הוראות משלוח (אופציונלי)</string>
     <string name="edit_shipping_contact_empty_city">אנא ציינו את מקום מגוריכם כדי ליצור איתנו קשר.</string>
     <string name="edit_shipping_contact_empty_country">אנא הזן קידומת מדינה.</string>
     <string name="edit_shipping_contact_empty_first_name">אנא הזן שם פרטי.</string>
@@ -563,29 +567,34 @@
     <string name="edit_shipping_contact_empty_phone">אנא ספק מספר טלפון ליצירת קשר.</string>
     <string name="edit_shipping_contact_empty_postal_code">אנא ספק את המיקוד שלך כדי ליצור איתנו קשר.</string>
     <string name="edit_shipping_contact_first_name">שֵׁם פְּרַטִי</string>
-    <string name="edit_shipping_contact_invalid_city">אנא הזן מקסימום 50 תווים.</string>
+    <string name="edit_shipping_contact_first_name_optional">שם פרטי (אופציונלי)</string>
+    <string name="edit_shipping_contact_invalid_city">יש להזין 2 עד 100 תווים.</string>
     <string name="edit_shipping_contact_invalid_country">אנא הזן קידומת מדינה בת שתי ספרות (לדוגמה, DE).</string>
-    <string name="edit_shipping_contact_invalid_delivery_information">אנא הזן מקסימום 500 תווים.</string>
+    <string name="edit_shipping_contact_invalid_delivery_information">אנא הזן מקסימום 100 תווים.</string>
     <string name="edit_shipping_contact_invalid_first_name">אנא הזן מקסימום 45 תווים.</string>
     <string name="edit_shipping_contact_invalid_last_name">אנא הזן מקסימום 45 תווים.</string>
-    <string name="edit_shipping_contact_invalid_line1">אנא הזן מקסימום 50 תווים.</string>
-    <string name="edit_shipping_contact_invalid_line2">אנא הזן מקסימום 50 תווים.</string>
+    <string name="edit_shipping_contact_invalid_line1">יש להזין 3 עד 100 תווים.</string>
     <string name="edit_shipping_contact_invalid_mail">כתובת האימייל שהוזנה אינה חוקית.</string>
-    <string name="edit_shipping_contact_invalid_name">אנא הזן מקסימום 50 תווים.</string>
-    <string name="edit_shipping_contact_invalid_phone">נא להזין עד 25 תווים. מותר להשתמש רק במספרים ובתווים - + \' /.</string>
-    <string name="edit_shipping_contact_invalid_postal_code">אנא הזן מקסימום 8 ספרות ללא תווים מיוחדים.</string>
+    <string name="edit_shipping_contact_invalid_name">אנא הזן מקסימום 100 תווים.</string>
+    <string name="edit_shipping_contact_invalid_phone">נא להזין עד 32 תווים. מותר להשתמש רק במספרים ובתווים - + \' /.</string>
+    <string name="edit_shipping_contact_invalid_postal_code">יש להזין 3 עד 10 תווים.</string>
     <string name="edit_shipping_contact_last_name">שֵׁם מִשׁפָּחָה</string>
-    <string name="edit_shipping_contact_line2">כתובת נוספת (אופציונלי)</string>
+    <string name="edit_shipping_contact_last_name_optional">שם משפחה (אופציונלי)</string>
     <string name="edit_shipping_contact_mail">כתובת אימייל (אופציונלי)</string>
+    <string name="edit_shipping_contact_mail_optional">כתובת דוא\"ל (אופציונלי)</string>
     <string name="edit_shipping_contact_name">שם פרטי ושם משפחה</string>
+    <string name="edit_shipping_contact_name_optional">שם פרטי ושם משפחה (אופציונלי)</string>
     <string name="edit_shipping_contact_phone">מספר טלפון</string>
     <string name="edit_shipping_contact_phone_optional">מספר טלפון (אופציונלי)</string>
     <string name="edit_shipping_contact_postal_code">מיקוד</string>
+    <string name="edit_shipping_contact_postal_code_optional">מיקוד (אופציונלי)</string>
     <string name="edit_shipping_contact_save">להציל</string>
     <string name="edit_shipping_contact_title_address">כתובת למשלוח</string>
     <string name="edit_shipping_contact_title_contact">איש קשר</string>
     <string name="edit_shipping_contact_title_line1">מספר רחוב ובית</string>
+    <string name="edit_shipping_contact_title_line1_optional">רחוב ומספר בית (אופציונלי)</string>
     <string name="edit_shipping_contact_top_bar_title">פרטי התקשרות וכתובת</string>
+    <string name="edit_shipping_open_country_selection">פתח את בחירת המדינה</string>
     <string name="empty_dosage_info_body">אין מידע על אופן נטילת התרופה במרשם שלך.</string>
     <string name="empty_dosage_info_dosage_text">לא מוגדר</string>
     <string name="empty_medication_plan_info">באפשרותך להגדיר תזכורות לתרופות שלך. לשם כך, עבור למרשם הרלוונטי ובחר \"תזכורת תרופות\".</string>
@@ -855,6 +864,15 @@
     <string name="invoice_details_submit">שלח</string>
     <string name="invoice_details_supply_shortage_fee">צוואר בקבוק במשלוח תעריף קבוע</string>
     <string name="invoice_details_t_prescription_fee">דמי מרשם T</string>
+    <string name="invoice_error_400">לא ניתן היה לעבד את חשבונית בית המרקחת. נסו שוב.</string>
+    <string name="invoice_error_401">אין לך הרשאה לגשת לחשבונית בית מרקחת זו.</string>
+    <string name="invoice_error_403">הגישה לחשבונית בית מרקחת זו נדחתה.</string>
+    <string name="invoice_error_404">לא ניתן היה למצוא את חשבונית בית המרקחת. אם השגיאה נמשכת, פנו לתמיכה.</string>
+    <string name="invoice_error_405">פעולה זו אינה מותרת עבור חשבוניות בית מרקחת.</string>
+    <string name="invoice_error_408">חלף הזמן הקצוב לעיבוד חשבונית בית המרקחת. נסו שוב מאוחר יותר.</string>
+    <string name="invoice_error_409">אירעה התנגשות בעת עיבוד חשבונית בית המרקחת.</string>
+    <string name="invoice_error_410">חשבונית בית המרקחת אינה זמינה עוד ונמחקה.</string>
+    <string name="invoice_error_429">נשלחו יותר מדי בקשות. המתינו רגע ונסו שוב.</string>
     <string name="invoice_header_delete">לִמְחוֹק</string>
     <string name="invoice_header_select">בחר</string>
     <string name="invoice_header_share">לַחֲלוֹק</string>
@@ -986,6 +1004,10 @@
     </plurals>
     <string name="medication_plan_notification_description_now" formatted="false">קח %s %s עכשיו</string>
     <string name="medication_plan_notification_description_today" formatted="false">לקחת בשעה %s %s %s</string>
+    <string name="medication_plan_notifications_disabled_alert_cancel">לְבַטֵל</string>
+    <string name="medication_plan_notifications_disabled_alert_message">ההתראות שלך מושבתות בהגדרות המכשיר שלך. כדי לקבל תזכורות, אנא הפעל התראות בהגדרות שלך.</string>
+    <string name="medication_plan_notifications_disabled_alert_open_settings">פתח את ההגדרות</string>
+    <string name="medication_plan_notifications_disabled_alert_title">להפעיל התראות דחיפה?</string>
     <string name="medication_plan_overview">סקירת הכנסה</string>
     <string name="medication_plan_reminder_duration_header">משך הזמן</string>
     <string name="medication_plan_reminder_interval_daily">יוֹמִי</string>
@@ -1018,8 +1040,9 @@
     <string name="message_card_completed_shipping_content">התרופה שלך הגיעה. החלמה מהירה!</string>
     <string name="message_card_completed_shipping_title">ההזמנה נמסרה</string>
     <string name="message_card_delivery_action_tracking">מעקב משלוחים</string>
+    <string name="message_card_delivery_eta_date">%1$s, %2$s - %3$s</string>
     <string name="message_card_delivery_eta_label">זמן אספקה ​​משוער</string>
-    <string name="message_card_delivery_eta_today">הַיוֹם, %1$s - %2$s שָׁעוֹן</string>
+    <string name="message_card_delivery_eta_today">היום, %1$s - %2$s</string>
     <string name="message_card_delivery_incident_pharmacy_closed"> סגור כרגע</string>
     <string name="message_card_delivery_incident_pharmacy_open"> פתוח כרגע</string>
     <string name="message_card_delivery_incident_pharmacy_prefix">בית המרקחת הוא </string>
@@ -1028,7 +1051,7 @@
     <string name="message_card_delivery_status_in_transport_content">ניתן לעקוב אחר ההזמנה שלך באתר האינטרנט של ספק המשלוחים:</string>
     <string name="message_card_delivery_status_incident">המשלוח מתעכב.</string>
     <string name="message_card_delivery_status_incident_content">אנא צרו קשר עם בית המרקחת לקבלת מידע נוסף.</string>
-    <string name="message_card_delivery_status_preparing">ההזמנה נמצאת בהכנה</string>
+    <string name="message_card_delivery_status_preparing">בתהליך אריזה</string>
     <string name="message_card_delivery_status_unknown">סטטוס משלוח לא ידוע</string>
     <string name="message_card_invoice_button">צפה בחשבון בית המרקחת</string>
     <string name="message_card_invoice_content">קיבלת חשבון מבית המרקחת עבור התרופה שלך.</string>
@@ -1052,6 +1075,8 @@
     <string name="message_card_payment_method_bankaccount">חשבון בנק</string>
     <string name="message_card_payment_method_cash">תשלום במזומן</string>
     <string name="message_card_payment_method_creditcard">כרטיס אשראי</string>
+    <string name="message_card_payment_method_empty">אנא שלמו את הסכום ישירות בבית המרקחת.</string>
+    <string name="message_card_payment_method_not_empty">ניתן לשלם את הסכום כרגיל באתר או לשלם מראש באופן נוח באינטרנט. בית המרקחת מציע את אפשרויות התשלום המקוונות הבאות:</string>
     <string name="message_card_payment_method_paypal">פייפאל</string>
     <string name="message_card_payment_method_unknown">לֹא יְדוּעַ</string>
     <string name="message_card_payment_methods_description">ניתן לשלם את הסכום כרגיל באתר או לשלם מראש באופן נוח באינטרנט. בית המרקחת מציע את אפשרויות התשלום המקוונות הבאות:</string>
@@ -1059,7 +1084,6 @@
     <string name="message_card_payment_required_title">נדרש תשלום</string>
     <string name="message_card_pharmacy_hint_title">הערה מבית המרקחת:</string>
     <string name="message_card_pickupcode_button">קוד איסוף</string>
-    <string name="message_card_pickupcode_content">🎉 ההזמנה שלך מוכנה לאיסוף. אנא הצג את קוד האיסוף לצורך זיהוי.</string>
     <string name="message_card_pickupcode_title">תרופות מוכנות לאיסוף</string>
     <string name="message_card_received_title" formatted="false">%s אֶל %s</string>
     <string name="message_card_reservation_state_immediatly_content">🎉 ההזמנה שלך מוכנה לאיסוף. אנא הצג את קוד האיסוף לצורך זיהוי.</string>
@@ -1078,7 +1102,6 @@
     <string name="message_card_reservation_state_unknown_title">הוזמנה תרופה</string>
     <string name="message_list_time_state_hours">השעה %s</string>
     <string name="message_reply_input_placeholder">הזן הודעה</string>
-    <string name="messages_active_profile_name_prefix">עֲבוּר %s</string>
     <string name="messages_archived_label">הועבר לארכיון</string>
     <string name="messages_bottombar">חֲדָשׁוֹת</string>
     <string name="messages_cart_title">להזמין</string>
@@ -1091,9 +1114,11 @@
     <string name="messages_history_title">חֲדָשׁוֹת</string>
     <string name="messages_search_clear">נקה חיפוש</string>
     <string name="messages_search_hint">חיפוש הודעות</string>
+    <string name="messages_select_all_visible">בחר הכל</string>
     <string name="messages_status_picked_up">נאסף</string>
     <string name="messages_status_ready_tomorrow">מוכן לאיסוף מחר</string>
     <string name="messages_title">הודעות</string>
+    <string name="messages_total_thread_count">בְּסַך הַכֹּל: %1$d</string>
     <string name="mini_cdw_fasttrack_next">נוסף</string>
     <string name="mini_cdw_fasttrack_search">לחפש</string>
     <string name="mini_cdw_intro_description">מטעמי אבטחה, החיבור לשרת המתכונים מתנתק לאחר 12 שעות. כדי להתחבר מחדש, תזדקק לכרטיס בריאות ו-PIN עבור כל תהליך חיבור.</string>
@@ -1233,7 +1258,6 @@
     <string name="order_onb_how_to_online">שלח לבית מרקחת</string>
     <string name="order_onb_how_to_online_desc">הזמן או שלח אותו</string>
     <string name="order_onb_how_to_title">איך לפדות?</string>
-    <string name="order_pickup_general_message">🎉 ההזמנה שלך מוכנה לאיסוף. אנא הצג את קוד האיסוף הזה כדי להזדהות.</string>
     <string name="orders_cart_ready">עגלת הקניות מוכנה</string>
     <string name="orders_cart_ready_info">המתכון התווסף לעגלת הקניות שלך. נא להיכנס לאתר בית המרקחת להשלמת ההזמנה.</string>
     <string name="orders_cart_title">הסדר</string>
@@ -1245,6 +1269,7 @@
     <string name="orders_generic_pharmacy_name">בֵּית מִרקַחַת</string>
     <string name="orders_history_title">קוּרס</string>
     <string name="orders_label_new">חָדָשׁ</string>
+    <string name="orders_link_info">על ידי לחיצה על קישור זה, תעזבו את אפליקציית המרשמים האלקטרוניים. הקישור יוביל אתכם לאתר האינטרנט הבא:</string>
     <string name="orders_no_message">אנא צור קשר עם בית המרקחת שלך ( %s ).</string>
     <string name="orders_no_message_title">אין אפשרות להציג את ההודעה</string>
     <string name="orders_open_cart_link">קישור לבית המרקחת שלך</string>
@@ -1516,6 +1541,8 @@
     <string name="prescription_phrase_generic">אני רוצה לממש מרשם גרמני.</string>
     <string name="prescription_status_completed">נפדה</string>
     <string name="prescription_status_deleted">נמחק</string>
+    <string name="prescription_status_delivered">נמסר</string>
+    <string name="prescription_status_delivery_delayed">המשלוח מתעכב</string>
     <string name="prescription_status_direct_assignment_closed">נגאל עבורך</string>
     <string name="prescription_status_direct_assignment_ready">יגאל עבורך</string>
     <string name="prescription_status_expired">לא תקף יותר</string>
@@ -1523,12 +1550,15 @@
     <string name="prescription_status_in_progress">נמצא בעיבוד</string>
     <string name="prescription_status_in_redemption">בגאולה</string>
     <string name="prescription_status_later_redeemable">ניתן למימוש מאוחר יותר</string>
+    <string name="prescription_status_not_deliverable">לא זמין</string>
+    <string name="prescription_status_on_the_way">בדרך</string>
     <string name="prescription_status_ordered">הוזמן</string>
     <string name="prescription_status_pending">ממתין לתשובה</string>
     <string name="prescription_status_ready">פָּדִי</string>
     <string name="prescription_status_ready_for_pickup">מוכן לאיסוף</string>
     <string name="prescription_status_self_pay">€</string>
     <string name="prescription_status_sent">פורסם</string>
+    <string name="prescription_status_shipped">נשלח</string>
     <string name="prescription_status_unknown">לא ידוע</string>
     <string name="prescription_unknown_problem">לא ניתן היה לעבד את המתכון. אנא נסה שוב מאוחר יותר.</string>
     <string name="prescription_unknown_problem_title">שגיאה לא ידועה</string>

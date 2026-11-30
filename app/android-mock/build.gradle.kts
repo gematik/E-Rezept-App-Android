@@ -72,6 +72,7 @@ dependencies {
     implementation(project(namesPlugin.database))
     implementation(project(namesPlugin.eurezept))
     implementation(project(namesPlugin.pushNotifications))
+    implementation(project(namesPlugin.pkv))
     implementation(libs.bundles.crypto)
     implementation(libs.bundles.accompanist)
     implementation(libs.bundles.database)

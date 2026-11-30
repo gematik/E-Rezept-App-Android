@@ -48,8 +48,8 @@ internal fun FhirReplyCommunicationEntryErpModel.toErpCommunicationEntity(
         orderId = orderId ?: "",
         taskId = task.taskId,
         profileId = profileId,
-        telematikId = sender?.identifier ?: "",
-        kvnr = recipient?.identifier ?: "",
+        telematikId = pharmacyTelematikId(CommunicationProfileV1.ErxCommunicationReply, sender = sender?.identifier, recipient = recipient?.identifier),
+        kvnr = patientKvnr(CommunicationProfileV1.ErxCommunicationReply, sender = sender?.identifier, recipient = recipient?.identifier),
         consumed = false,
         payload = payload?.let { CommunicationPayloadParser.extract(it, isRequest = false) },
         profile = CommunicationProfileV1.ErxCommunicationReply,
@@ -70,8 +70,8 @@ internal fun FhirDispenseCommunicationEntryErpModel.toErpCommunicationEntity(
         orderId = orderId ?: "",
         taskId = task.taskId,
         profileId = profileId,
-        telematikId = sender?.identifier ?: "",
-        kvnr = recipient?.identifier ?: "",
+        telematikId = pharmacyTelematikId(CommunicationProfileV1.ErxCommunicationDispReq, sender = sender?.identifier, recipient = recipient?.identifier),
+        kvnr = patientKvnr(CommunicationProfileV1.ErxCommunicationDispReq, sender = sender?.identifier, recipient = recipient?.identifier),
         consumed = false,
         payload = payload?.let { CommunicationPayloadParser.extract(it, isRequest = true) },
         profile = CommunicationProfileV1.ErxCommunicationDispReq,
@@ -82,23 +82,40 @@ internal fun FhirDispenseCommunicationEntryErpModel.toErpCommunicationEntity(
     )
 }
 
-internal fun CommunicationErpModel.toErpCommunicationEntity(): ErpCommunicationEntity =
-    ErpCommunicationEntity(
+internal fun CommunicationErpModel.toErpCommunicationEntity(): ErpCommunicationEntity {
+    val entityProfile = profile.toEntityValue() ?: CommunicationProfileV1.ErxCommunicationDispReq
+    return ErpCommunicationEntity(
         communicationId = communicationId,
         orderId = orderId,
         taskId = taskId,
         profileId = profileId ?: "",
-        telematikId = senderTelematikId,
-        kvnr = recipient,
+        telematikId = pharmacyTelematikId(entityProfile, sender = senderTelematikId, recipient = recipient),
+        kvnr = patientKvnr(entityProfile, sender = senderTelematikId, recipient = recipient),
         consumed = consumed,
         payload = payload,
-        profile = profile.toEntityValue() ?: CommunicationProfileV1.ErxCommunicationDispReq,
+        profile = entityProfile,
         recipient = recipient,
         // TODO CommResV3 CleanUp of Migration: DB Insurance is the wrong name here, should be insurant or profileId
         insuranceId = profileId,
         timeStamp = timeStamp ?: Clock.System.now(),
         pharmacyName = pharmacyName
     )
+}
+
+/**
+ * The pharmacy of a communication, stored as `telematikId`. A dispense request is sent by the patient to the
+ * pharmacy, every other communication (reply) is sent by the pharmacy to the patient.
+ */
+internal fun pharmacyTelematikId(profile: CommunicationProfileV1, sender: String?, recipient: String?): String =
+    if (profile == CommunicationProfileV1.ErxCommunicationDispReq) recipient.orEmpty() else sender.orEmpty()
+
+/** The patient of a communication, stored as `kvnr`. See [pharmacyTelematikId]. */
+internal fun patientKvnr(profile: CommunicationProfileV1, sender: String?, recipient: String?): String =
+    if (profile == CommunicationProfileV1.ErxCommunicationDispReq) sender.orEmpty() else recipient.orEmpty()
+
+/** The sender of a stored communication, the inverse of [pharmacyTelematikId] and [patientKvnr]. */
+internal fun ErpCommunicationEntity.senderIdentifier(): String =
+    if (profile == CommunicationProfileV1.ErxCommunicationDispReq) kvnr else telematikId
 
 fun CommunicationEntityV1.toErpModel(profileId: String? = null): CommunicationErpModel {
     return CommunicationErpModel(
