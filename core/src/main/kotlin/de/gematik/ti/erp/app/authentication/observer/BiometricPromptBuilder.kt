@@ -22,6 +22,7 @@
 
 package de.gematik.ti.erp.app.authentication.observer
 
+import android.os.Build
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -71,30 +72,32 @@ open class BiometricPromptBuilder(val activity: AppCompatActivity) {
         negativeButton: String = "Cancel",
         method: BiometricMethod
     ): BiometricPrompt.PromptInfo {
-        val authenticators = when (method) {
-            BiometricMethod.StrongBiometric -> BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            BiometricMethod.WeakBiometric -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            BiometricMethod.DeviceCredential -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            BiometricMethod.None -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        }
+        val authenticators = allowedAuthenticators(method, Build.VERSION.SDK_INT)
 
         Napier.i(
             tag = "Biometric",
             message = "Building prompt info with authenticators: $authenticators"
         )
 
-        val builder = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .setDescription(description)
-            .setAllowedAuthenticators(authenticators)
-            .setConfirmationRequired(false)
+        return try {
+            val builder = BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setDescription(description)
+                .setAllowedAuthenticators(authenticators)
+                .setConfirmationRequired(false)
 
-        // Only set a cancel button if device credential is not the method
-        if ((authenticators and BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS) {
-            builder.setNegativeButtonText(negativeButton)
+            // Only set a cancel button if device credential is not allowed
+            if ((authenticators and BiometricManager.Authenticators.DEVICE_CREDENTIAL) == 0) {
+                builder.setNegativeButtonText(negativeButton)
+            }
+
+            builder.build()
+        } catch (e: IllegalArgumentException) {
+            // The library rejects authenticator combinations that a device or API level does not support.
+            // This runs during composition, so never let it crash the app.
+            Napier.e(tag = "Biometric", message = "Unsupported prompt configuration, using fallback", throwable = e)
+            buildPromptInfoWithAllAuthenticatorsAvailable(title, description)
         }
-
-        return builder.build()
     }
 
     fun buildPromptInfoWithAllAuthenticatorsAvailable(
@@ -117,4 +120,27 @@ open class BiometricPromptBuilder(val activity: AppCompatActivity) {
         onError: ((String, Int) -> Unit)? = null
     ): BiometricPrompt =
         BiometricPrompt(activity, executor, authenticationCallback(onSuccess, onFailure, onError))
+}
+
+/**
+ * Authenticators accepted by [BiometricPrompt.PromptInfo.Builder.build] for the given [sdkInt]:
+ * - `DEVICE_CREDENTIAL` alone is only supported on API 30+
+ * - `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` is not supported on API 28 and 29
+ *
+ * On those API levels a weak biometric is allowed in addition to the device credential, as the library does.
+ */
+internal fun allowedAuthenticators(method: BiometricMethod, sdkInt: Int): Int {
+    val strongOrCredential = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    val weakOrCredential = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    val credentialOnly = BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+    return when (method) {
+        BiometricMethod.StrongBiometric ->
+            if (sdkInt == Build.VERSION_CODES.P || sdkInt == Build.VERSION_CODES.Q) weakOrCredential else strongOrCredential
+
+        BiometricMethod.WeakBiometric,
+        BiometricMethod.DeviceCredential,
+        BiometricMethod.None ->
+            if (sdkInt < Build.VERSION_CODES.R) weakOrCredential else credentialOnly
+    }
 }
