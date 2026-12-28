@@ -183,7 +183,7 @@ class DefaultIdpRepository(
             authorizationEndpoint = overwriteEndpoint(discoveryDocumentBody.authorizationUrl),
             ssoEndpoint = overwriteEndpoint(discoveryDocumentBody.ssoUrl),
             tokenEndpoint = overwriteEndpoint(discoveryDocumentBody.tokenUrl),
-            pairingEndpoint = discoveryDocumentBody.pairingUrl,
+            pairingEndpoint = discoveryDocumentBody.pairingUrl ?: "",
             authenticationEndpoint = overwriteEndpoint(discoveryDocumentBody.authenticationUrl),
             pukIdpEncEndpoint = overwriteEndpoint(discoveryDocumentBody.uriPukIdpEnc),
             pukIdpSigEndpoint = overwriteEndpoint(discoveryDocumentBody.uriPukIdpSig),

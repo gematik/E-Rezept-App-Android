@@ -1,3 +1,9 @@
+# Release 1.41.7
+
+### 🐛 Bug Fixes
+
+- Fix login failing in TU/RU because the discovery document no longer provides the pairing endpoints
+
 # Release 1.41.6
 
 ### 🐛 Bug Fixes

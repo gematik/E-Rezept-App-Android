@@ -42,8 +42,9 @@ data class IdpDiscoveryInfo(
     @SerialName("authorization_endpoint") val authorizationUrl: String,
     @SerialName("sso_endpoint") val ssoUrl: String,
     @SerialName("token_endpoint") val tokenUrl: String,
-    @SerialName("uri_pair") val pairingUrl: String,
-    @SerialName("auth_pair_endpoint") val authenticationUrl: String,
+    // pairing endpoints are no longer provided by every IDP environment
+    @SerialName("uri_pair") val pairingUrl: String? = null,
+    @SerialName("auth_pair_endpoint") val authenticationUrl: String? = null,
     @SerialName("uri_puk_idp_enc") val uriPukIdpEnc: String,
     @SerialName("uri_puk_idp_sig") val uriPukIdpSig: String,
     @SerialName("exp") val expirationTime: Long,
