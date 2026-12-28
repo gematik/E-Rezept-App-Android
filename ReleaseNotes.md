@@ -1,3 +1,9 @@
+# Release 1.41.6
+
+### 🐛 Bug Fixes
+
+- Fix the app crashing on start on Android 9 and 10 because of an unsupported biometric prompt configuration
+
 # Release 1.41.5
 
 ### ✨ New Features
