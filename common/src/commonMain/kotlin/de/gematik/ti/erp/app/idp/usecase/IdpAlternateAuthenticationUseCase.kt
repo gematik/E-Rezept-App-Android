@@ -69,6 +69,9 @@ class IdpAlternateAuthenticationUseCase(
         encodeDefaults = true
     }
 
+    private fun String.requireEndpoint(name: String): String =
+        ifBlank { throw MissingIdpEndpointException(name) }
+
     suspend fun registerDeviceWithHealthCard(
         initialData: IdpInitialData,
         accessToken: String,
@@ -108,7 +111,7 @@ class IdpAlternateAuthenticationUseCase(
         )
 
         return repository.postPairing(
-            config.pairingEndpoint,
+            config.pairingEndpoint.requireEndpoint(PAIRING_ENDPOINT),
             encryptedRegistrationData.compactSerialization,
             encryptedAccessToken.compactSerialization
         ).getOrThrow()
@@ -127,7 +130,7 @@ class IdpAlternateAuthenticationUseCase(
         )
 
         val pairedDevices = repository.getPairing(
-            config.pairingEndpoint,
+            config.pairingEndpoint.requireEndpoint(PAIRING_ENDPOINT),
             encryptedAccessToken.compactSerialization
         ).getOrThrow()
 
@@ -166,7 +169,7 @@ class IdpAlternateAuthenticationUseCase(
             codeLines = 6
         )
         repository.deletePairing(
-            url = config.pairingEndpoint,
+            url = config.pairingEndpoint.requireEndpoint(PAIRING_ENDPOINT),
             token = encryptedAccessToken.compactSerialization,
             alias = deviceAlias
         ).getOrThrow()
@@ -237,7 +240,7 @@ class IdpAlternateAuthenticationUseCase(
             )
 
         val redirect = postAlternateSignedChallengeAndGetRedirect(
-            config.authenticationEndpoint,
+            config.authenticationEndpoint.requireEndpoint(AUTH_PAIR_ENDPOINT),
             codeChallenge = encryptedAuthData,
             state = state
         )
@@ -438,5 +441,10 @@ class IdpAlternateAuthenticationUseCase(
             key = idpPukEncKey
             this.payload = payload
         }
+    }
+
+    private companion object {
+        const val PAIRING_ENDPOINT = "uri_pair"
+        const val AUTH_PAIR_ENDPOINT = "auth_pair_endpoint"
     }
 }
